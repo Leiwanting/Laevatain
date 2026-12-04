@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "batch": "b192",
+    "purpose": "Rust/PHP 混淆独立运行裁判固化向量",
+    "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09) 编译后本机执行",
+    "php": "php-wasm 8.3 (PHP 8.3.36) runStream 实跑",
+    "criterion": "原始与混淆后源码 stdout 与退出码逐字节一致，且变换确有生效",
+    "header_regen": "b202：署名两行版本随 VERSION 更新（4.1.0+b202）；语义载荷与 b192 rustc/php-wasm 向量逐字节不变"
+  },
+  "cases": [
+    {
+      "id": "rust-obf-min#1",
+      "lang": "rust",
+      "variant": "min",
+      "src_b64": "Ly8gbGVhZGluZwpmbiBtYWluKCkgewogICAgLyogYmxvY2sgKi8KICAgIGxldCB4ID0gNyAqIDY7IC8vIHRyYWlsaW5nCiAgICBwcmludGxuISgiTFNDVCB7fSIsIHgpOwp9Cg==",
+      "out_b64": "Ly8gLS0tIExhZXZhdGFpbl9za3kncyBDcnlwdG9ncmFwaHkgVG9vbEJveChMc0NUKSDor43ms5XljovnvKnnrpfms5Xmt7fmt4YKLy8gLS0tIEJ5IExzQ1QoVmVyc2lvbjQuMS4wIGIyMDIpIExhZXZhdGFpbihPd25lcikKCmZuIG1haW4oKSB7CiAgICAKICAgIGxldCB4ID0gNyAqIDY7IAogICAgcHJpbnRsbiEoIkxTQ1Qge30iLCB4KTsKfQo=",
+      "stdout": "LSCT 42\n",
+      "exit": 0,
+      "judge": "rustc 1.100.0 native"
+    },
+    {
+      "id": "rust-obf-concat#2",
+      "lang": "rust",
+      "variant": "concat",
+      "src_b64": "Zm4gbWFpbigpIHsgcHJpbnRsbiEoInt9IiwgIkhlbGxvIExTQ1QiKTsgfQo=",
+      "out_b64": "Ly8gLS0tIExhZXZhdGFpbl9za3kncyBDcnlwdG9ncmFwaHkgVG9vbEJveChMc0NUKSDlrZfnrKbkuLLmi4bliIbnrpfms5Xmt7fmt4YKLy8gLS0tIEJ5IExzQ1QoVmVyc2lvbjQuMS4wIGIyMDIpIExhZXZhdGFpbihPd25lcikKZm4gbWFpbigpIHsgcHJpbnRsbiEoInt9IiwgY29uY2F0ISgiSGVsbG8iLCAiIExTQ1QiKSk7IH0K",
+      "stdout": "Hello LSCT\n",
+      "exit": 0,
+      "judge": "rustc 1.100.0 native"
+    },
+    {
+      "id": "rust-obf-radix#3",
+      "lang": "rust",
+      "variant": "radix",
+      "src_b64": "Zm4gbWFpbigpIHsgbGV0IG4gPSA0MjsgcHJpbnRsbiEoIkxTQ1Qge30iLCBuICogMik7IH0K",
+      "out_b64": "Ly8gLS0tIExhZXZhdGFpbl9za3kncyBDcnlwdG9ncmFwaHkgVG9vbEJveChMc0NUKSDov5vliLbmlbDlrZfnvJbnoIHnrpfms5Xmt7fmt4YKLy8gLS0tIEJ5IExzQ1QoVmVyc2lvbjQuMS4wIGIyMDIpIExhZXZhdGFpbihPd25lcikKZm4gbWFpbigpIHsgbGV0IG4gPSAweDJhOyBwcmludGxuISgiTFNDVCB7fSIsIG4gKiAweDIpOyB9Cg==",
+      "stdout": "LSCT 84\n",
+      "exit": 0,
+      "judge": "rustc 1.100.0 native"
+    },
+    {
+      "id": "rust-obf-radix#4",
+      "lang": "rust",
+      "variant": "radix",
+      "src_b64": "Zm4gbWFpbigpIHsgbGV0IGEgPSAxMDA7IGxldCBiID0gNzsgcHJpbnRsbiEoIkxTQ1Qge30iLCBhIC0gYik7IH0K",
+      "out_b64": "Ly8gLS0tIExhZXZhdGFpbl9za3kncyBDcnlwdG9ncmFwaHkgVG9vbEJveChMc0NUKSDov5vliLbmlbDlrZfnvJbnoIHnrpfms5Xmt7fmt4YKLy8gLS0tIEJ5IExzQ1QoVmVyc2lvbjQuMS4wIGIyMDIpIExhZXZhdGFpbihPd25lcikKZm4gbWFpbigpIHsgbGV0IGEgPSAweDY0OyBsZXQgYiA9IDB4NzsgcHJpbnRsbiEoIkxTQ1Qge30iLCBhIC0gYik7IH0K",
+      "stdout": "LSCT 93\n",
+      "exit": 0,
+      "judge": "rustc 1.100.0 native"
+    },
+    {
+      "id": "rust-obf-min#5",
+      "lang": "rust",
+      "variant": "min",
+      "src_b64": "Zm4gbWFpbigpIHsKICAgIC8vIOS4reaWh+azqOmHiuS5n+W6lOWuieWFqOWIoOmZpAogICAgcHJpbnRsbiEoIkxTQ1Qg5Lit5paHIHt9IiwgMyArIDQpOwp9Cg==",
+      "out_b64": "Ly8gLS0tIExhZXZhdGFpbl9za3kncyBDcnlwdG9ncmFwaHkgVG9vbEJveChMc0NUKSDor43ms5XljovnvKnnrpfms5Xmt7fmt4YKLy8gLS0tIEJ5IExzQ1QoVmVyc2lvbjQuMS4wIGIyMDIpIExhZXZhdGFpbihPd25lcikKZm4gbWFpbigpIHsKICAgIAogICAgcHJpbnRsbiEoIkxTQ1Qg5Lit5paHIHt9IiwgMyArIDQpOwp9Cg==",
+      "stdout": "LSCT 中文 7\n",
+      "exit": 0,
+      "judge": "rustc 1.100.0 native"
+    },
+    {
+      "id": "php-obf-xstr#6",
+      "lang": "php",
+      "variant": "xstr",
+      "src_b64": "PD9waHAgZWNobyAiSGVsbG8gTFNDVCI7ID8+Cg==",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOWNgeWFrei/m+WItuWtl+espuS4sueul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiBlY2hvICJceDQ4XHg2NVx4NmNceDZjXHg2Zlx4MjBceDRjXHg1M1x4NDNceDU0IjsgPz4K",
+      "stdout": "Hello LSCT",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    },
+    {
+      "id": "php-obf-xstr#7",
+      "lang": "php",
+      "variant": "xstr",
+      "src_b64": "PD9waHAgJHMgPSAiYWJjIjsgZWNobyAkcyAuICJMU0NUIjsgPz4K",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOWNgeWFrei/m+WItuWtl+espuS4sueul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiAkcyA9ICJceDYxXHg2Mlx4NjMiOyBlY2hvICRzIC4gIlx4NGNceDUzXHg0M1x4NTQiOyA/Pgo=",
+      "stdout": "abcLSCT",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    },
+    {
+      "id": "php-obf-eval#8",
+      "lang": "php",
+      "variant": "eval",
+      "src_b64": "PD9waHAgJGEgPSA3ICogNjsgZWNobyAiTFNDVCIgLiAkYTsgPz4K",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOaVtOWdl+Wwgeijheeul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiBldmFsKCI/PiIgLiBiYXNlNjRfZGVjb2RlKCJQRDl3YUhBZ0pHRWdQU0EzSUNvZ05qc2daV05vYnlBaVRGTkRWQ0lnTGlBa1lUc2dQejRLIikpOyA/Pgo=",
+      "stdout": "LSCT42",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    },
+    {
+      "id": "php-obf-eval#9",
+      "lang": "php",
+      "variant": "eval",
+      "src_b64": "PD9waHAgZWNobyAxICsgMjsgPz4K",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOaVtOWdl+Wwgeijheeul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiBldmFsKCI/PiIgLiBiYXNlNjRfZGVjb2RlKCJQRDl3YUhBZ1pXTm9ieUF4SUNzZ01qc2dQejRLIikpOyA/Pgo=",
+      "stdout": "3",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    },
+    {
+      "id": "php-obf-opaque#10",
+      "lang": "php",
+      "variant": "opaque",
+      "src_b64": "PD9waHAgZWNobyA0MiArIDE7ID8+Cg==",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOS4jemAj+aYjuW4uOmHj+eul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiBlY2hvICgyMSArIDIxKSArIDE7ID8+Cg==",
+      "stdout": "43",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    },
+    {
+      "id": "php-obf-opaque#11",
+      "lang": "php",
+      "variant": "opaque",
+      "src_b64": "PD9waHAgJHggPSAxMDA7IGVjaG8gJHggLSA1ODsgPz4K",
+      "out_b64": "PD9waHAKIyAtLS0gTGFldmF0YWluX3NreSdzIENyeXB0b2dyYXBoeSBUb29sQm94KExzQ1QpIOS4jemAj+aYjuW4uOmHj+eul+azlea3t+a3hgojIC0tLSBCeSBMc0NUKFZlcnNpb240LjEuMCBiMjAyKSBMYWV2YXRhaW4oT3duZXIpCiAkeCA9ICg1MCArIDUwKTsgZWNobyAkeCAtICgyOSArIDI5KTsgPz4K",
+      "stdout": "42",
+      "exit": 0,
+      "judge": "php-wasm 8.3"
+    }
+  ]
+}

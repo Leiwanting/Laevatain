@@ -1,130 +1,240 @@
-# LaevatainSky
+<p align="center">
+  <img src="LsCT_logo_clean.svg" alt="LsCT" width="360">
+</p>
 
-Roblox 脚本中心 / 功能库。ESP、自瞄、子追、飞行，8 国语言界面，开箱即用。
+<h1 align="center">Laevatain_sky's Cryptography Toolbox</h1>
 
-**作者**：Laevatain · **仓库**：[Leiwanting/Laevatain](https://github.com/Leiwanting/Laevatain)
+<p align="center">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" height="28">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" height="28">
+  <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" height="28">
+  <img src="https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge" alt="Post-Quantum: ML-KEM / ML-DSA / SPHINCS+" height="28">
+  <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
+  <img src="https://img.shields.io/static/v1?label=i18n&message=8%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 8 Languages" height="28">
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-blue?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0-only" height="28">
+  <img src="https://img.shields.io/badge/Version-4.1.0--b202-1a56a8?style=for-the-badge" alt="4.1.0 b202" height="28">
+  <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
+</p>
+
+<!-- 顶部 logo 是仓库内相对路径的 SVG（LsCT_logo_clean.svg，纯 path、零字体依赖），不联网；
+     徽章来自 shields.io，本质只是返回 SVG 图片的 URL，用 <img> 嵌进 Markdown 即可。
+     它们都只用于文档展示，不会被 index.html 加载；运行时依旧零外链、零上传。 -->
+
+## 加密 / 解密工具箱
+
+一个**纯前端、离线可用**的密码学工具箱，单页 HTML 应用，无需后端、无需联网、不上传任何数据。
+
+当前内置 **596 个算法条目**（32 个门类，以 `算法清单.txt` 的 `TOTAL|596` 为准），覆盖编码、哈希、对称加密、非对称、后量子、椭圆曲线与高级代数、门限密码、认证加密、校验和、以及 18 类代码混淆。
+
+- **许可**：**GPL-3.0-only**（GNU GPL v3 全文见 `LICENSE`；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
+- **第三方来源**：见 `THIRD_PARTY_NOTICES.md`
+- **版本**：`4.1.0 / b202`（2026-11-23，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
+- **正式名称**：`Laevatain_sky's Cryptography Toolbox`（八种语言均不翻译）
+
+> **许可变更**：b202 之后本项目原创部分由 MIT 改为 **GPL-3.0-only**。
+> 根目录 `LICENSE` 是 GPL-3.0 全文；`CryptoJS/` 下每个 JS 文件头部都带
+> `SPDX-License-Identifier: GPL-3.0-only` 声明。唯一的例外是第三方 vendor
+> `CryptoJS/luaparse.js`（MIT），它**不被重授权**，头部明确标注了这一例外。
+> 其余第三方组件（Botan / liboqs / PQClean / arkworks / Google Adiantum 等）
+> 仍按各自原许可保留，逐项列在 `THIRD_PARTY_NOTICES.md`。
 
 ---
 
-## 加载
+## 快速开始
 
-三个源，哪个能通就用哪个：
+直接用浏览器打开 `index.html` 即可，**不需要构建、不需要服务器**。
 
-```lua
--- 1. jsDelivr（国内推荐，一般都能通）
-loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/Leiwanting/Laevatain@main/LaevatainSky.lua"))()
-
--- 2. GitHub raw
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Leiwanting/Laevatain/main/LaevatainSky.lua"))()
-
--- 3. Gitee 镜像（需先在 Gitee 导入本仓库）
-loadstring(game:HttpGet("https://gitee.com/Leiwanting/Laevatain/raw/main/LaevatainSky.lua"))()
+```
+git clone <仓库地址>
+cd <仓库目录>
+# 双击 index.html，或：
+python3 -m http.server 8000   # 然后访问 http://localhost:8000
 ```
 
-无任何卡密、无白名单，谁都能用。
-
-**注意**：`raw.githubusercontent.com` 在部分地区会被拦截（表现为连接被重置 / 超时）。
-如果执行后没有任何反应，优先换 jsDelivr 链接。
-
-脚本内置可见提示：开始加载会弹「脚本已开始加载…」，界面库获取失败会弹「加载失败」并说明原因，
-方便判断是网络问题还是脚本问题。
+> 部分浏览器对 `file://` 下的 WebCrypto 有限制；若遇到「SHA-384 不可用」等提示，
+> 用上面的本地服务器方式打开即可。
 
 ---
 
-## 功能
+## 主要特性
 
-| 模块 | 内容 |
-|---|---|
-| 介绍 | 账号信息、服务器信息、复制 UID / JobId、脚本诊断 |
-| ESP | 方框 / 名字 / 距离 / 血条 / 追踪线、距离单位切换（stud / m / km） |
-| ESP 扩展 | 骨架、3D 立体框、原生高亮穿墙描边、头顶圈、视野线、屏幕外箭头、武器 / 队伍 / 血量数字、雷达 |
-| 自瞄 | CFrame / Mouse 两种模式、FOV 圈、平滑度、部位选择、相机诊断、自动开火（TriggerBot） |
-| 子追 | Hook / Mouse 两种实现、射线重定向 / 命中点覆盖 / 抛射物重定向 / Remote 改写、穿墙、Hitbox 扩大 |
-| 飞行 | BodyGyro + BodyVelocity 驱动，穿墙、速度档位、停止自动脱困 |
-| 通用 | 移动速度、跳跃力、生命上限、无限跳跃、重力、穿墙、视野 FOV、夜视、防 AFK 踢出、透视、传送到玩家、一键重置 |
-| 设置 | 8 国语言切换、外观主题、配置保存 / 读取 |
-| 脚本 | 脚本库：收录第三方脚本，按服务器分类，支持自定义 URL 加载 |
+- **纯前端**：所有运算在浏览器内完成，密钥与明文**不会离开本机**
+- **离线可用**：不依赖 CDN、不请求网络（README 徽章只是文档图片，不参与运行）
+- **596 个算法 / 32 类**：从古典密码到后量子（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 参数集 / FrodoKEM（640/976/1344） / Falcon 验签·签名·密钥生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256），另含 18 类代码混淆（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
+- **国密完整**：SM2（签名/加密/密钥协商）、SM3、SM4、SM9（标识密码）、ZUC-128
+- **官方向量验证**：核心算法均对照 RFC / NIST / BIP / 3GPP / 官方参考实现验证
+- **内置自检**：界面内置自检按钮，可一键检查各算法可用性
 
 ---
 
-## 依赖
+## 算法覆盖
 
-运行时自动拉取界面库 **WindUI**（KingScriptAE），无需手动准备。
+下表按 `算法清单.txt` 的 32 个门类统计，合计 **596**（与文件末尾 `TOTAL|596` 一致）；
+b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等条目已计入。
 
-若网络不通导致加载失败，可在文件顶部填写加速域名：
+| 门类 | 数量 | 代表 |
+|---|---|---|
+| 编码 | 26 | Base64/32/58/85/91、Bech32/32m、BIP-39、Punycode、CBOR |
+| 古典密码 | 6 | 维吉尼亚、Atbash、仿射、栅栏、Playfair、培根 |
+| 单向哈希 | 105 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| 对称加密 | 137 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| 非对称加密 | 39 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
+| 数字签名 | 9 | ECDSA、DSA、SM2 签名、PASETO v2/v4.public |
+| 密钥工具 | 6 | keygen（19 种）、密钥导出、X25519、TLS 1.3 HKDF-Expand-Label、age keygen |
+| 校验和 | 10 | CRC-8/16/24/32/32C/64、Adler32、FNV-1a |
+| 后量子密码 | 71 | ML-KEM/DSA、SPHINCS+、HQC、sntrup761、McEliece（全 5 参数集）、FrodoKEM、BIKE、MAYO、MQOM |
+| 椭圆曲线与高级代数 | 29 | BLS12-381/377、BN254、Ed448/X448、KZG、Verkle、Bulletproofs |
+| 分布式与门限密码 | 13 | Shamir 拆分/还原、Feldman VSS、Pedersen DKG、GG18/CGGMP21 九条 Π 证明 |
+| 认证加密 | 20 | Ascon-128a、AES-128/192/256-EAX、AEGIS、Deoxys、OCB、XEX 等 |
+| 密钥派生 | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
+| 后量子（签名与密钥生成） | 30 | Falcon 验签/签名/密钥生成、XMSS、LMS、SLH-DSA |
+| 代码混淆（18 类） | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
+| **合计** | **596** | 与 `TOTAL|596` 一致 |
 
-```lua
-local PROXY = "https://你的加速域名"
+完整清单见 `算法清单.txt`（项目根目录，含实测耗时）。
+
+---
+
+## 验证与质量
+
+本项目对算法实现采取「**没有权威向量就不上线**」的原则：
+
+- 优先使用 **RFC / NIST CAVP / BIP / 3GPP / 官方参考实现**提供的测试向量
+- 拿不到官方向量时，编译官方 C 参考实现在沙盒内自产向量（如 McEliece、FrodoKEM、sntrup761、Adiantum）
+- 关键算法做**双向**验证：不仅自己往返通过，还与独立实现（Python `gmalg`、`pycryptodome`、
+  Botan、Google Adiantum 等）交叉比对字节一致性
+
+测试脚本位于仓库中的 `t_*.js`，可用 Node 直接运行；`testvectors/` 存放已固化的官方向量。
+`CryptoJS/` 下的算法脚本按 `index.html` 的加载顺序合并为 `bundle-*.js`，
+`testscript/t_bundle.js` 会校验 bundle 与源文件逐字节一致。
+
+---
+
+## ⚠️ 安全免责声明
+
+**本项目定位是密码学学习与工程验证工具，不是面向生产环境的安全产品。**
+
+1. 部分算法**已被认为不安全**（DES、RC4、MD5、SHA-1、CAST5、RC2、Tiger 等），
+   仅为兼容历史数据 / 教学对照而保留，界面内已标注安全提示，**请勿用于新系统**。
+2. 未经专业安全审计。
+3. 随机数依赖浏览器 `crypto.getRandomValues`；涉及高敏感场景请使用专业密码库。
+4. 后量子算法中，部分参数集仍在标准化进程中，实现以官方参考版本为准。
+5. **使用者需自行评估合规性风险**；本程序按 GPL-3.0 第 15–17 条「**不提供任何担保**」提供，
+   作者不对任何损失负责（全文见 `LICENSE`）。
+
+---
+
+## 🛡 威胁模型（侧信道）
+
+本项目**不提供侧信道防护**。本节如实说明哪些风险已缓解、哪些无法规避，
+避免使用者误以为「能正确加解密」等于「抗攻击」。
+
+### 已缓解（算法层）
+
+| 位置 | 原风险 | 处理 |
+|---|---|---|
+| Blowfish π 常量 | 运行时用 BigInt 展开 π，若展开精度不足会静默产生**非标准常量**——能加解密、与自身往返全绿，却与别的实现不互通 | 改为硬编码标准的 8336 位十六进制展开，启动时校验 4 个锚点值 + P / S / 整表三个 FNV-1a 校验和 |
+| 模幂 `modPow` | 经典「平方-乘」**仅在指数位为 1 时做乘法**，分支与私钥位相关，可被高精度计时区分 | 改为 **Montgomery ladder**，每步恒定做两次乘法 + 一次常量时间选择（`x1 ^ (m & (x1 ^ x2))`），消除分支泄漏 |
+| IDEA `ideaMul` | `a === 0` 与 `x < 0` 的分支随输入数据变化 | 全部改为掩码运算（`v & -(cond)`），执行路径与输入无关 |
+
+### 无法规避（JS 运行时层）
+
+以下问题**不是实现缺陷，而是 JavaScript 语言的固有限制**，任何纯 JS 密码库都面临同样处境：
+
+1. **BigInt 运算不是常量时间**。即使算法层做到无分支，引擎底层的乘法、取模耗时仍随操作数大小变化，且不受代码控制。
+2. **S 盒查表的缓存侧信道无法防御**。JS 无法控制数组内存布局，也没有 `prefetch` 之类的手段，查表命中/缺失的时间差可被 Flush+Reload 类攻击利用。
+3. **JIT 编译与 GC 引入的噪声不可控**，同一段代码多次运行的耗时分布本身不稳定。
+4. **椭圆曲线标量乘仍是变时的**。目前各处仍用「倍点+条件加点」的朴素实现
+   （涉及 SM2 / SM9 / BLS12-377 / BN254 / Ed25519 / X448 等），**尚未**改为 Montgomery ladder。
+   改造需要对每种曲线做条件交换与无穷远点处理，风险较高，故单独排期；在此之前这些曲线运算的耗时与私钥位相关。
+
+因此，即便算法层已消除分支泄漏，也**不能宣称抗时序攻击**。
+
+### 结论
+
+- ✅ 适用于：学习、教学、工程验证、离线数据处理、与其他实现的互操作性测试。
+- ❌ 不适用于：攻击者**能在同一台设备上运行高精度计时代码**的场景（例如恶意脚本配合 `SharedArrayBuffer` 计时器），以及任何需要抗物理/侧信道攻击的生产环境。
+
+> 需要真正抗侧信道的场景，请使用经过审计的原生密码库（如 libsodium、OpenSSL 的常量时间实现），
+> 而非浏览器 JavaScript。
+
+---
+
+## 第三方来源与许可
+
+实现过程参考了 Botan、Google Adiantum、Ascon 官方参考、BLAKE2 官方参考、liboqs、PQClean、
+arkworks-rs、RHash、gmalg、TES、ocb3 等项目的**常量表与官方测试向量**，
+以及 RFC / NIST / IEEE / BIP / 3GPP 的规范性数值。
+
+详见 `THIRD_PARTY_NOTICES.md`，其中逐项列明原始许可证与兼容性。
+本项目原创部分改用 GPL-3.0-only 后，第三方组件**仍按各自原许可保留**；
+MIT / BSD / CC0 组件与 GPL-3.0 兼容，不构成重授权。
+`CryptoJS/luaparse.js` 是随包分发的第三方 MIT vendor，头部有明确的许可例外声明。
+
+需要说明的是：算法参数（S 盒、曲线参数、NIST 常量等）属于各标准组织公布的**规范性数值**，
+为事实性数据，不受版权约束。
+
+---
+
+## 关于 README 徽章
+
+顶部字标 `LsCT_logo_clean.svg` 是**仓库内的相对路径引用**（Inter Display Bold 字形转曲、
+纯 path、零字体依赖），不联网；下面那排彩色胶囊是 [shields.io](https://shields.io) 的
+**静态徽章**：一个带查询参数的 URL 返回一个 SVG 图片，Markdown 里用 `![说明](URL)` 或
+HTML `<img src="URL">` 嵌进去即可，GitHub / GitLab 渲染 README 时会显示。例如：
+
+```
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+```
+
+内容较长、需要「左灰右彩」双段时，用 `static/v1` 的 query 参数写法（对应截图里
+`LICENSE | LGPL-3.0`、`CODE SIZE | 5.3 MiB` 那种），例如顶部这三个：
+
+```
+![Post-Quantum](https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge)
+![Vectors](https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge)
+![i18n](https://img.shields.io/static/v1?label=i18n&message=8%20Languages&color=e07b39&labelColor=555&style=for-the-badge)
+```
+
+- `badge/左文字-右文字-颜色` 决定胶囊内容与底色；`--` 表示文字里的连字符
+- `static/v1` 是 `label` + `message` + `color` + `labelColor` 分开传，长文字不用跟连字符转义较劲；
+  空格写 `%20`、`/` 写 `%2F`、`+` 写 `%2B`
+- `logo=html5` / `logo=javascript` / `logo=css3` 取自 Simple Icons；`logoColor` 控制图标颜色
+- `style=for-the-badge` 是截图里那种大号圆角胶囊；还有 `flat` / `flat-square` / `plastic`
+- 想完全离线：把返回的 SVG 存成 `badge-html5.svg`，改成 `![HTML5](badge-html5.svg)` 相对路径即可
+- 顶部字标同理，直接引用仓库内 `LsCT_logo_clean.svg`，本身就是离线矢量文件
+
+这些徽章**只存在于 README**，不会被 `index.html` 加载，不影响「零 CDN / 零上传」的运行时承诺。
+
+---
+
+## 目录结构
+
+```
+index.html                     主界面
+style.css                      样式
+Encryption_and_decryption_logic.js   主逻辑与算法注册表
+crypto_*.js                    各门类算法实现（按 index.html 中的顺序加载）
+b377_*.js                      BLS12-377 配对与哈希到曲线
+bls_const.js / pqc_*.js        配对常量与后量子核心
+CryptoJS/                      核心算法脚本（每个文件头部有 GPL-3.0-only 声明）
+bundle-*.js                    由上述脚本按加载顺序合并而成
+version.js / VERSION           版本单一真源
+算法清单.txt                   596 条完整清单（TOTAL|596）
+LICENSE                        GNU GPL v3.0 全文
+THIRD_PARTY_NOTICES.md         第三方来源与许可声明
+testvectors/                   固化的官方向量
+t_*.js                         测试脚本（Node 运行）
 ```
 
 ---
 
-## 常见问题
+## 致谢
 
-**某个页面显示 "This tab is empty"**
+- 各标准组织（IETF、NIST、IEEE、3GPP、BIP）公开的规范与测试向量
+- 上述开源密码学库的作者们
+- 开发过程由 Laevatian 主导，AI 协作完成实现与验证
 
-脚本内置了构建自检：加载 1.2 秒后会在控制台打印 `===== LaevatainSky 构建自检 =====` 并列出失败项，同时弹窗提示。把错误内容提交 issue 即可定位。
-
-**ESP 扩展功能没反应**
-
-检查「ESP 扩展」页的「最小模式」开关——开启时只保留基础 5 项，会暂停全部扩展绘制。
-
-**中文名字显示为问号**
-
-Drawing 默认字体不支持中文。在 ESP 页「名字显示」里切换字体（System / Plex 通常可以），或保持默认用户名模式。
-
----
-
-## 二次开发
-
-脚本末尾返回模块表，可直接拿到内部状态：
-
-```lua
-local Sky = loadstring(game:HttpGet("https://raw.githubusercontent.com/Leiwanting/Laevatain/main/LaevatainSky.lua"))()
-print(Sky.Version)        -- 1.0.0
-Sky.State.ESP.Box = false -- 关闭方框
-Sky.SetLanguage("en")     -- 切英文
-```
-
----
-
-## 说明
-
-本项目仅用于学习 Roblox Lua / Luau 脚本编写与 UI 开发，请在遵守游戏服务条款的前提下使用。作者不对任何使用后果负责。
-
----
-
-## 如何往脚本库里加脚本
-
-打开 `LaevatainSky.lua`，搜索 `SCRIPT_LIB`，往数组里加一项：
-
-```lua
-local SCRIPT_LIB = {
-    {
-        Name    = "脚本名称",            -- 显示名，必填
-        Author  = "作者名",              -- 可留空
-        Game    = "适用服务器/游戏",     -- 分类名，相同的自动归到一组
-        Desc    = "一句话说明",          -- 可留空
-        Url     = "https://...",         -- 脚本直链，必填
-        Confirm = true,                  -- 加载前弹确认框
-    },
-
-    -- 继续加
-    -- {
-    --     Name = "xxx Hub",
-    --     Author = "某人",
-    --     Game = "某个服务器",
-    --     Desc = "功能说明",
-    --     Url  = "https://raw.githubusercontent.com/xxx/yyy/main/xxx.lua",
-    -- },
-}
-```
-
-**要点**
-
-- `Url` 必须是能直接返回 Lua 文本的直链：`raw.githubusercontent.com`、`gist` 的 `/raw/` 等
-- **不能**用 GitHub 网页地址（`github.com/xxx/blob/...`），那会返回 HTML 导致解析失败
-- `Game` 字段相同的条目会自动归入同一分类，界面上先选分类再选脚本
-- 加完保存，重新执行脚本即可看到新条目，无需改动其他代码
-
-界面里也有「自定义脚本」入口，可临时粘贴 URL 直接加载，不必写进代码。
+Copyright (C) 2026 Laevatain_sky (Laevatian) · 原创部分以 **GPL-3.0-only** 授权，全文见 `LICENSE`。
