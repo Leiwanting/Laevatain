@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 112" width="320" height="112" role="img" aria-labelledby="t">
   <title id="t">LsCT — Laevatain_sky's Cryptography Toolbox</title>
   <!-- 字形轮廓：Inter Display Bold (Inter Project Authors, SIL OFL 1.1) 转曲；
-       设计部分 LsCT 项目 GPL-3.0-only。纯 path，零字体依赖、零外链。
+       设计部分 LsCT 项目 AGPL-3.0-only。纯 path，零字体依赖、零外链。
        定稿为纯字标：不加底线、不加针脚、不加装饰。 -->
   <g fill="#0f6d5c" transform="translate(85.27 79.25)">
     <path d="M3.46875 0.0H34.25V-8.25H13.09375V-46.5625H3.46875Z"/>

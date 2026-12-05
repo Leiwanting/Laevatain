@@ -4,10 +4,11 @@
  * It is NOT relicensed: MIT is kept for this file. SPDX-License-Identifier: MIT
  *
  * The project LsCT (Laevatain_sky's Cryptography Toolbox) as a whole is
- * licensed under GPL-3.0-only — SPDX-License-Identifier: GPL-3.0-only
+ * licensed under AGPL-3.0-only — SPDX-License-Identifier: AGPL-3.0-only
  * for all other files; see the LICENSE file at the project root and
- * THIRD_PARTY_NOTICES.md. This MIT file is GPL-3.0-compatible and is
- * distributed alongside, not as a replacement of, its original notice.
+ * THIRD_PARTY_NOTICES.md. This MIT notice is retained verbatim: MIT-licensed
+ * code may be included in an AGPL-3.0-only work without being relicensed.
+ * It is distributed alongside, not as a replacement of, its original notice.
  * ============================================================ */
 /* luaparse.js —— Lua 5.1/5.2/5.3 解析器（第三方 vendor，MIT）
  * 来源：https://github.com/fstirlitz/luaparse  (v0.3.1, 82 KB 单文件 UMD)

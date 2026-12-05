@@ -1,0 +1,64 @@
+# NOTICE — Laevatain_sky's Cryptography Toolbox (LsCT)
+
+本文件汇总版权归属、许可口径与许可证全文的完整性校验方式。
+它**不授予、也不缩减**任何权利；若与 `LICENSE` 有不一致，以 `LICENSE` 全文为准。
+
+## 1. 版权与许可
+
+- Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+- 本项目原创部分以 **GNU Affero General Public License, version 3 only** 授权：
+  `SPDX-License-Identifier: AGPL-3.0-only`。许可证全文见仓库根目录 `LICENSE`。
+- AGPL-3.0 第 13 条（Remote Network Interaction）适用：若修改本程序并让用户
+  通过网络与之交互，须向这些用户提供该修改版的 Corresponding Source。
+- **当前仅提供上述一种授权，未提供商业双授权或其他许可例外**；
+  后续若开放将另行公告。
+- 第三方组件保留各自原始许可，逐项列于 `THIRD_PARTY_NOTICES.md`。
+  `CryptoJS/luaparse.js` 为 MIT 许可的第三方 vendor，其文件头另有许可例外声明，
+  **不被重授权**。
+- 字标 `LsCT_logo_clean.svg` 的字形轮廓来自 Inter Display Bold（SIL OFL 1.1），
+  设计部分为 AGPL-3.0-only；该文件为纯 path，零字体依赖、零外链。
+
+## 2. 版本选择：仅第 3 版
+
+`LICENSE` 是 GNU AGPL v3 的**逐字（verbatim）官方全文**。许可证明文规定
+「允许复制和分发逐字副本，但不得更改」，因此本仓库不改动其任何文字，
+包括末尾「How to Apply These Terms to Your New Programs」附录中的示例通告：
+
+```
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+```
+
+该句是 FSF 为开发者提供的**通用模板示例**，用于说明如何书写文件头通告；
+它不是本项目的版本选择，也不构成 `AGPL-3.0-or-later` 授权。
+
+本项目实际贴在源码文件头的通告采用「仅第 3 版」口径：
+
+```
+ * ... under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * SPDX-License-Identifier: AGPL-3.0-only
+```
+
+`CryptoJS/` 下 **144 个 JS** 文件头部均按此口径，无一处含
+`any later version`；README 的 `AGPL-3.0-only` 标识与之完全一致。
+审计时若在 `LICENSE` 附录中看到模板示例句，以源码文件头的 SPDX 标识与
+本节说明为准，请勿改动 `LICENSE` 本身。
+
+## 3. 许可证全文与完整性校验
+
+- 官方纯文本：https://www.gnu.org/licenses/agpl-3.0.txt
+- 本仓库 `LICENSE` 为该文件的逐字副本：**34,523 B**
+  sha256 `0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0`
+- 本机自查（第一条应**无输出**）：
+
+```bash
+curl -s https://www.gnu.org/licenses/agpl-3.0.txt | diff - LICENSE
+sha256sum LICENSE   # 应等于 0d96a4ff…cb0
+```
+
+- 离线场景以上述 sha256 摘要为准。仓库内的许可核验将该摘要作为固定锚点，
+  校验根目录、`dist/`、`_stage/` 及交付包四处 `LICENSE` 逐字节一致。
+- SPDX `license-list-data` 的 `text/AGPL-3.0-only.txt` 是**规范化排版文本**
+  （34,020 B）：条款相同，但空白与折行不同于官方 .txt。本仓库采用官方
+  .txt 逐字全文，上述 `diff` 校验方能成立。

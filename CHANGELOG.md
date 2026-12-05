@@ -6,6 +6,33 @@
 > 踩坑复盘不再逐批堆在这里。交付包 md5 与文件数以交付卡片为准。
 
 
+## NOTICE 与 LICENSE 基准切换（不改版本号，2026-12-05）
+
+- 补 `NOTICE`：版权归属、第三方/字标归属、`-only` 口径、商业双授权现状、LICENSE 校验方式。
+- **许可证附录模板**：`LICENSE` 是 verbatim 官方全文，末尾「How to Apply」附录里
+  `either version 3 of the License, or / (at your option) any later version.` 是
+  FSF 通用模板示例，不改动、也不构成 `-or-later`；实际 144 个 JS 头部均为
+  `version 3` + `AGPL-3.0-only`，**0 处** `any later version`。口径说明写入 `NOTICE`。
+- **LICENSE 全文基准**：由 SPDX 规范化文本（34,020 B）切换为
+  **FSF 官方 .txt 逐字全文（34,523 B / sha256 `0d96a4ff…cb0`）**。旧基准排版不同，
+  会让 `curl -s https://www.gnu.org/licenses/agpl-3.0.txt | diff - LICENSE` 报差异；
+  换基准后该命令才真正无差异，可作合规审计硬证据。
+- 根 / `dist` / `_stage` / 交付包四处 NOTICE 与 LICENSE 同步；`_verify_license.py`
+  的 sha256 锚点、144 头断言、包结构断言全部更新。
+- 仅为许可文档与 NOTICE 新增，**算法实现、版本号、KAT 与验收结论一个字节未改**。
+
+## 许可变更：GPL-3.0-only → AGPL-3.0-only（不改版本号，2026-12-05）
+
+- 原创部分许可再改为 **AGPL-3.0-only**（GNU Affero GPL v3），补上 GPLv3 的 SaaS 缺口：
+  AGPLv3 §13「Remote Network Interaction」要求修改版经网络提供服务时向用户提供 Corresponding Source。
+- 根目录 / dist / _stage / 交付包内 `LICENSE` 统一换成 AGPL-3.0 全文
+  （34,523 B，FSF 官方 `agpl-3.0.txt` 逐字副本，sha256 `0d96a4ff…cb0`）。
+- `CryptoJS/` **144 个 JS** 头部 SPDX 全部改为 `AGPL-3.0-only`，并补 §13 网络条款提示；
+  `bundle-algo.js` 按新源文件重建（138 成员），`luaparse.js` 仍为 MIT 例外、不被重授权。
+- README / THIRD_PARTY_NOTICES / 徽章 / 字标与生成脚本的许可声明同步。
+- **当前仅 AGPL-3.0-only 单一授权，未提供商业双授权**；后续若开放会另行公告。
+- 仅为许可与文档变更，**算法实现、版本号、KAT 与验收结论一个字节未改**。
+
 ## 文档 / 许可变更（不改版本号，2026-12-05）
 
 - 原创部分许可由 **MIT** 改为 **GPL-3.0-only**：`LICENSE` 换成 GNU GPL v3 全文

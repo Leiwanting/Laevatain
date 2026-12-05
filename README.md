@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge" alt="Post-Quantum: ML-KEM / ML-DSA / SPHINCS+" height="28">
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=8%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 8 Languages" height="28">
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-blue?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0-only" height="28">
+  <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
   <img src="https://img.shields.io/badge/Version-4.1.0--b202-1a56a8?style=for-the-badge" alt="4.1.0 b202" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
@@ -26,17 +26,25 @@
 
 当前内置 **596 个算法条目**（32 个门类，以 `算法清单.txt` 的 `TOTAL|596` 为准），覆盖编码、哈希、对称加密、非对称、后量子、椭圆曲线与高级代数、门限密码、认证加密、校验和、以及 18 类代码混淆。
 
-- **许可**：**GPL-3.0-only**（GNU GPL v3 全文见 `LICENSE`；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
+- **许可**：**AGPL-3.0-only**（GNU AGPL v3 全文见 `LICENSE`；§13 网络条款覆盖 SaaS 场景；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
+- **商业授权**：当前**未提供**商业双授权；版权持有人后续若开放会单独公告
 - **第三方来源**：见 `THIRD_PARTY_NOTICES.md`
 - **版本**：`4.1.0 / b202`（2026-11-23，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
 - **正式名称**：`Laevatain_sky's Cryptography Toolbox`（八种语言均不翻译）
 
-> **许可变更**：b202 之后本项目原创部分由 MIT 改为 **GPL-3.0-only**。
-> 根目录 `LICENSE` 是 GPL-3.0 全文；`CryptoJS/` 下每个 JS 文件头部都带
-> `SPDX-License-Identifier: GPL-3.0-only` 声明。唯一的例外是第三方 vendor
-> `CryptoJS/luaparse.js`（MIT），它**不被重授权**，头部明确标注了这一例外。
+> **许可变更**：b202 原创部分由 MIT 改为 GPL-3.0-only；本次再改为 **AGPL-3.0-only**
+> （GNU Affero GPL v3），补上 GPLv3 的 SaaS 缺口。GPLv3 的源码提供义务由「分发」触发，
+> 把本项目改成托管服务对外提供时并不触发；AGPLv3 的 **§13 Remote Network Interaction**
+> 明确要求：修改版经网络与用户交互，必须向这些用户提供 Corresponding Source。
+> 根目录 `LICENSE` 是 FSF 官方 `agpl-3.0.txt` 的逐字全文（34,523 B / sha256 `0d96a4ff…`），
+> **不得改动**：末尾「How to Apply」附录里的 `or later version` 只是 FSF 通用模板示例，
+> 不构成本项目授权；`-only` 口径与 LICENSE 全文校验方式见 `NOTICE`。
+> `CryptoJS/` 下每个 JS 文件头部都带
+> `SPDX-License-Identifier: AGPL-3.0-only` 声明，并写明 §13 网络条款。唯一的例外是
+> 第三方 vendor `CryptoJS/luaparse.js`（MIT），它**不被重授权**，头部明确标注了这一例外。
 > 其余第三方组件（Botan / liboqs / PQClean / arkworks / Google Adiantum 等）
 > 仍按各自原许可保留，逐项列在 `THIRD_PARTY_NOTICES.md`。
+> **当前仅 AGPL-3.0-only 一种授权，未提供商业例外**；后续若开放商业双授权会另行公告。
 
 ---
 
@@ -119,7 +127,7 @@ b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等
 2. 未经专业安全审计。
 3. 随机数依赖浏览器 `crypto.getRandomValues`；涉及高敏感场景请使用专业密码库。
 4. 后量子算法中，部分参数集仍在标准化进程中，实现以官方参考版本为准。
-5. **使用者需自行评估合规性风险**；本程序按 GPL-3.0 第 15–17 条「**不提供任何担保**」提供，
+5. **使用者需自行评估合规性风险**；本程序按 AGPL-3.0 第 15–17 条「**不提供任何担保**」提供，
    作者不对任何损失负责（全文见 `LICENSE`）。
 
 ---
@@ -167,9 +175,10 @@ arkworks-rs、RHash、gmalg、TES、ocb3 等项目的**常量表与官方测试�
 以及 RFC / NIST / IEEE / BIP / 3GPP 的规范性数值。
 
 详见 `THIRD_PARTY_NOTICES.md`，其中逐项列明原始许可证与兼容性。
-本项目原创部分改用 GPL-3.0-only 后，第三方组件**仍按各自原许可保留**；
-MIT / BSD / CC0 组件与 GPL-3.0 兼容，不构成重授权。
+本项目原创部分改用 AGPL-3.0-only 后，第三方组件**仍按各自原许可保留**；
+MIT / BSD / CC0 等宽松许可组件可并入 AGPL-3.0-only 作品，不构成重授权。
 `CryptoJS/luaparse.js` 是随包分发的第三方 MIT vendor，头部有明确的许可例外声明。
+版权归属、`-only` 口径说明、字标字体归属与 `LICENSE` 全文校验命令见 `NOTICE`。
 
 需要说明的是：算法参数（S 盒、曲线参数、NIST 常量等）属于各标准组织公布的**规范性数值**，
 为事实性数据，不受版权约束。
@@ -189,8 +198,8 @@ HTML `<img src="URL">` 嵌进去即可，GitHub / GitLab 渲染 README 时会显
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ```
 
-内容较长、需要「左灰右彩」双段时，用 `static/v1` 的 query 参数写法（对应截图里
-`LICENSE | LGPL-3.0`、`CODE SIZE | 5.3 MiB` 那种），例如顶部这三个：
+内容较长、需要「左灰右彩」双段时，用 `static/v1` 的 query 参数写法
+（例如 `LICENSE | LGPL-3.0`、`CODE SIZE | 5.3 MiB` 这类），顶部三个新徽章即采用此式：
 
 ```
 ![Post-Quantum](https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge)
@@ -202,7 +211,7 @@ HTML `<img src="URL">` 嵌进去即可，GitHub / GitLab 渲染 README 时会显
 - `static/v1` 是 `label` + `message` + `color` + `labelColor` 分开传，长文字不用跟连字符转义较劲；
   空格写 `%20`、`/` 写 `%2F`、`+` 写 `%2B`
 - `logo=html5` / `logo=javascript` / `logo=css3` 取自 Simple Icons；`logoColor` 控制图标颜色
-- `style=for-the-badge` 是截图里那种大号圆角胶囊；还有 `flat` / `flat-square` / `plastic`
+- `style=for-the-badge` 是大号圆角胶囊；还有 `flat` / `flat-square` / `plastic`
 - 想完全离线：把返回的 SVG 存成 `badge-html5.svg`，改成 `![HTML5](badge-html5.svg)` 相对路径即可
 - 顶部字标同理，直接引用仓库内 `LsCT_logo_clean.svg`，本身就是离线矢量文件
 
@@ -219,12 +228,13 @@ Encryption_and_decryption_logic.js   主逻辑与算法注册表
 crypto_*.js                    各门类算法实现（按 index.html 中的顺序加载）
 b377_*.js                      BLS12-377 配对与哈希到曲线
 bls_const.js / pqc_*.js        配对常量与后量子核心
-CryptoJS/                      核心算法脚本（每个文件头部有 GPL-3.0-only 声明）
+CryptoJS/                      核心算法脚本（每个文件头部有 AGPL-3.0-only 与 §13 声明）
 bundle-*.js                    由上述脚本按加载顺序合并而成
 version.js / VERSION           版本单一真源
 算法清单.txt                   596 条完整清单（TOTAL|596）
-LICENSE                        GNU GPL v3.0 全文
+LICENSE                        GNU AGPL v3.0 全文（FSF 官方 .txt 逐字，34,523 B）
 THIRD_PARTY_NOTICES.md         第三方来源与许可声明
+NOTICE                         版权归属 / -only 口径 / LICENSE 校验
 testvectors/                   固化的官方向量
 t_*.js                         测试脚本（Node 运行）
 ```
@@ -237,4 +247,4 @@ t_*.js                         测试脚本（Node 运行）
 - 上述开源密码学库的作者们
 - 开发过程由 Laevatian 主导，AI 协作完成实现与验证
 
-Copyright (C) 2026 Laevatain_sky (Laevatian) · 原创部分以 **GPL-3.0-only** 授权，全文见 `LICENSE`。
+Copyright (C) 2026 Laevatain_sky (Laevatian) · 原创部分以 **AGPL-3.0-only** 授权，全文见 `LICENSE`。

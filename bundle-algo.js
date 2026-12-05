@@ -147,18 +147,23 @@
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -315,18 +320,23 @@ salsaStreamReg('salsa20-8', 'Salsa20/8（降轮变体）', 8,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -472,18 +482,23 @@ if (typeof OUT_FORMATS === 'object') {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -743,18 +758,23 @@ function ed448Verify(msg, sig, pubBytes) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -941,18 +961,23 @@ reg({ id: 'ed448', name: 'Ed448 签名', group: '椭圆曲线与高级代数', k
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -1270,18 +1295,23 @@ function hctr2Entry(b, k, p, encrypt, fmt) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -2094,18 +2124,23 @@ regSym({ id: 'cast6', name: 'CAST-256 / CAST6', group: '对称加密',
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -2422,18 +2457,23 @@ reg({ id: 'bip32', name: 'BIP-32 HD 钱包派生', group: '椭圆曲线与高级
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -2751,18 +2791,23 @@ function bnFqFromBytes(b) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -3126,18 +3171,23 @@ reg({ id: 'bls12-377-hash-to-field', name: 'BLS12-377 哈希到域（RFC 9380 XM
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -3526,18 +3576,23 @@ reg({ id: 'bls12-377-hash-to-curve-g2', name: 'BLS12-377 哈希到曲线 G2（SS
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -3740,18 +3795,23 @@ reg({ id: 'dkg', name: 'Pedersen DKG 分布式密钥生成', group: '分布式�
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -3828,18 +3888,23 @@ reg({ id: 'hpke', name: 'ECDH+HKDF+AEAD 混合加密', group: '非对称加密',
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -4015,18 +4080,23 @@ reg({ id: 'zuc', name: 'ZUC-128（国密流密码）', group: '对称加密', ke
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -4190,18 +4260,23 @@ reg({
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -4513,18 +4588,23 @@ if (typeof oneway === 'function') {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -4657,18 +4737,23 @@ function ed25519SplitParam(p, needCtx) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -4891,18 +4976,23 @@ reg({ id: 'ristretto255-dh', name: 'Ristretto255 密钥协商', group: '非对�
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -5056,18 +5146,23 @@ reg({ id: 'sm2-keyxchg', name: 'SM2 密钥协商（国密）', group: '非对称
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -5214,18 +5309,23 @@ reg({ id: 'decaf448-dh', name: 'Decaf448 密钥协商', group: '非对称加密'
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -5432,18 +5532,23 @@ reg({ id: 'kzg-pairing', name: 'BN254 配对', group: '椭圆曲线与高级代�
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -6171,18 +6276,23 @@ reg({ id: 'sm9-enc', name: 'SM9 标识公钥加密', group: '非对称加密', k
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -6468,18 +6578,23 @@ function mlkemDecaps(k, dk, c) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -6859,18 +6974,23 @@ function mldsaVerify(level, pk, msg, sig) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -7180,18 +7300,23 @@ function spxVerify(msg, sig, pk) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -7232,18 +7357,23 @@ if (typeof blsInitSwu === 'function') {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -7657,18 +7787,23 @@ if (typeof SWU_ISO11_MAP !== 'undefined') {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -8197,18 +8332,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -8592,18 +8732,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -8856,18 +9001,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -9216,18 +9366,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -9668,18 +9823,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -10084,18 +10244,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -10540,18 +10705,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -10836,18 +11006,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -11197,18 +11372,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -11508,18 +11688,23 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -11936,18 +12121,23 @@ if (typeof reg === 'function') {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -12236,18 +12426,23 @@ var VERKLE_BASIS = [
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -13201,18 +13396,23 @@ function vPointToHex(P) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -13718,18 +13918,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -14168,18 +14373,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -14447,18 +14657,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -14853,18 +15068,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -15343,18 +15563,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -15700,18 +15925,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -16464,18 +16694,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -16651,18 +16886,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -17080,18 +17320,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -17229,18 +17474,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -17468,18 +17718,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -17621,18 +17876,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19141,18 +19401,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19367,18 +19632,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19489,18 +19759,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19604,18 +19879,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19817,18 +20097,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -19944,18 +20229,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20084,18 +20374,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20259,18 +20554,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20404,18 +20704,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20597,18 +20902,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20773,18 +21083,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -20908,18 +21223,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -21095,18 +21415,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -21379,18 +21704,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -21533,18 +21863,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -21654,18 +21989,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -21896,18 +22236,23 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -22413,18 +22758,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -22750,18 +23100,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -23075,18 +23430,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -23316,18 +23676,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -23543,18 +23908,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -23781,18 +24151,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -24173,18 +24548,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -24359,18 +24739,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -24846,18 +25231,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -25027,18 +25417,23 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -25051,18 +25446,23 @@ globalThis.BIP39_WORDS=["abandon","ability","able","about","above","absent","abs
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -25494,18 +25894,23 @@ globalThis.BIP39_WORDS=["abandon","ability","able","about","above","absent","abs
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -26238,18 +26643,23 @@ globalThis.BIP39_WORDS=["abandon","ability","able","about","above","absent","abs
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -27340,18 +27750,23 @@ function mkKeygen(tag) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -27807,18 +28222,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -28676,18 +29096,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -29036,18 +29461,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -29661,18 +30091,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -30882,18 +31317,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -31087,18 +31527,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -31309,18 +31754,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -31771,18 +32221,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -32558,18 +33013,23 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -32679,18 +33139,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -33053,18 +33518,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -33238,18 +33708,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -33573,18 +34048,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -33877,18 +34357,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -34182,18 +34667,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -34377,18 +34867,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -35102,18 +35597,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -35267,18 +35767,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -35337,18 +35842,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -35662,18 +36172,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -36079,18 +36594,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -36500,18 +37020,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -36846,18 +37371,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -37253,18 +37783,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -38150,18 +38685,23 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -38707,18 +39247,23 @@ function computeH(f, g) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -39460,18 +40005,23 @@ function computeH(f, g) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -39635,18 +40185,23 @@ if (typeof module !== 'undefined' && module.exports) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -39936,18 +40491,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -40200,18 +40760,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -40536,18 +41101,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -41341,18 +41911,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -41507,18 +42082,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -41871,18 +42451,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -42527,18 +43112,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -42716,18 +43306,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -42894,18 +43489,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -43603,18 +44203,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -44185,18 +44790,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -44373,18 +44983,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -44560,18 +45175,23 @@ async function ageEncrypt(plain, recipient, armor) {
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -45502,18 +46122,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -45672,18 +46297,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -46653,18 +47283,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -46834,18 +47469,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -46999,18 +47639,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -47583,18 +48228,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -48127,10 +48777,11 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * It is NOT relicensed: MIT is kept for this file. SPDX-License-Identifier: MIT
  *
  * The project LsCT (Laevatain_sky's Cryptography Toolbox) as a whole is
- * licensed under GPL-3.0-only — SPDX-License-Identifier: GPL-3.0-only
+ * licensed under AGPL-3.0-only — SPDX-License-Identifier: AGPL-3.0-only
  * for all other files; see the LICENSE file at the project root and
- * THIRD_PARTY_NOTICES.md. This MIT file is GPL-3.0-compatible and is
- * distributed alongside, not as a replacement of, its original notice.
+ * THIRD_PARTY_NOTICES.md. This MIT notice is retained verbatim: MIT-licensed
+ * code may be included in an AGPL-3.0-only work without being relicensed.
+ * It is distributed alongside, not as a replacement of, its original notice.
  * ============================================================ */
 /* luaparse.js —— Lua 5.1/5.2/5.3 解析器（第三方 vendor，MIT）
  * 来源：https://github.com/fstirlitz/luaparse  (v0.3.1, 82 KB 单文件 UMD)
@@ -50894,18 +51545,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -51660,18 +52316,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -51865,18 +52526,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -52077,18 +52743,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -52646,18 +53317,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -53304,18 +53980,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
@@ -53741,18 +54422,23 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
  * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
  * This file is part of LsCT and is licensed under the
- * GNU General Public License, version 3 (GPL-3.0) ONLY.
- * SPDX-License-Identifier: GPL-3.0-only
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of version 3 of the GNU General Public License
+ * it under the terms of version 3 of the GNU Affero General Public License
  * as published by the Free Software Foundation.
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * GNU Affero General Public License for more details.
  *
- * The full text of GPL-3.0 is in the LICENSE file at the project root.
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
