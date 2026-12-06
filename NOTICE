@@ -8,8 +8,8 @@
 - Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
 - 本项目原创部分以 **GNU Affero General Public License, version 3 only** 授权：
   `SPDX-License-Identifier: AGPL-3.0-only`。许可证全文见仓库根目录 `LICENSE`。
-- AGPL-3.0 第 13 条（Remote Network Interaction）适用：若修改本程序并让用户
-  通过网络与之交互，须向这些用户提供该修改版的 Corresponding Source。
+- AGPL-3.0 第 13 条（Remote Network Interaction）适用：若修改本程序并经网络对外提供交互，
+  须按该条提供该修改版的 Corresponding Source。
 - **当前仅提供上述一种授权，未提供商业双授权或其他许可例外**；
   后续若开放将另行公告。
 - 第三方组件保留各自原始许可，逐项列于 `THIRD_PARTY_NOTICES.md`。

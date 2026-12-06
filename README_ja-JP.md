@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.4--b217-1a56a8?style=for-the-badge" alt="4.2.4 b217" height="28">
+  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -31,13 +31,13 @@
 - **ライセンス**：**AGPL-3.0-only**（GNU AGPL v3 全文は `LICENSE`。§13 のネットワーク条項は SaaS を対象。第三者コンポーネントは各自のライセンスを保持。`THIRD_PARTY_NOTICES.md` 参照）
 - **商用ライセンス**：現在**提供していません**。著作権者が将来開放する場合は別途告知します
 - **第三者由来**：`THIRD_PARTY_NOTICES.md` 参照
-- **バージョン**：`4.2.4 / b217`（2026-12-07、VERSION / version.js 参照。SemVer 準拠、コード名なし）
+- **バージョン**：`4.2.5 / b218`（2026-12-07、VERSION / version.js 参照。SemVer 準拠、コード名なし）
 - **正式名称**：`Laevatain_sky's Cryptography Toolbox`（12 言語すべてで翻訳しません）
 
 > **ライセンス変更の経緯**：b202 でオリジナル部分を MIT から GPL-3.0-only へ、今回さらに **AGPL-3.0-only**
 > （GNU Affero GPL v3）へ変更し、GPLv3 の SaaS 抜け穴を塞ぎました。GPLv3 のソース提供義務は「頒布」で発生するため、
 > 本プロジェクトをホスティングサービスとして提供しても発生しませんでしたが、AGPLv3 の **§13 Remote Network Interaction** は
-> 改変版がネットワーク経由で利用者とやり取りする場合、その利用者へ Corresponding Source を提供することを明示的に要求します。
+> 改変版がネットワーク経由で提供される場合、Corresponding Source を提供することを明示的に要求します。
 > ルートの `LICENSE` は FSF 公式 `agpl-3.0.txt` の逐字全文（34,523 B / sha256 `0d96a4ff…`）で、
 > **改変してはいけません**。末尾の「How to Apply」付録にある `or later version` は FSF の汎用テンプレート例にすぎず、
 > 本プロジェクトの許諾ではありません。`-only` の扱いと LICENSE 全文の検証方法は `NOTICE` を参照してください。
@@ -128,7 +128,7 @@ b202 で追加した SIPHash-128、TupleHash、ParallelHash、Makefile/jq/sed �
 2. 専門のセキュリティ監査は受けていません。
 3. 乱数はブラウザの `crypto.getRandomValues` に依存します。機微度の高い場面では専門の暗号ライブラリを使ってください。
 4. 耐量子アルゴリズムの一部パラメータは標準化途中です。実装は公式参照版に準拠します。
-5. **コンプライアンス上のリスクは利用者自身が評価してください**。本プログラムは AGPL-3.0 第 15–17 条「**いかなる保証も提供しない**」に基づき提供され、
+5. **コンプライアンス上のリスクは事前に評価してください**。本プログラムは AGPL-3.0 第 15–17 条「**いかなる保証も提供しない**」に基づき提供され、
    作者は一切の損害について責任を負いません（全文は `LICENSE`）。
 
 ---

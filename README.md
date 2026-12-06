@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.4--b217-1a56a8?style=for-the-badge" alt="4.2.4 b217" height="28">
+  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -31,13 +31,13 @@ It ships **623 algorithm entries** across 32 categories (authoritative count: `T
 - **License**: **AGPL-3.0-only** (full GNU AGPL v3 text in `LICENSE`; §13 covers SaaS; third-party components keep their own licenses, see `THIRD_PARTY_NOTICES.md`)
 - **Commercial licensing**: **not offered** at present; the copyright holder will announce it separately if that changes
 - **Third-party sources**: see `THIRD_PARTY_NOTICES.md`
-- **Version**: `4.2.4 / b217` (2026-12-07, see VERSION / version.js; SemVer, no codename)
+- **Version**: `4.2.5 / b218` (2026-12-07, see VERSION / version.js; SemVer, no codename)
 - **Official name**: `Laevatain_sky's Cryptography Toolbox` (never translated, in any of the twelve languages)
 
 > **License history**: at b202 the original code moved from MIT to GPL-3.0-only; it has now moved to **AGPL-3.0-only**
 > (GNU Affero GPL v3), closing GPLv3's SaaS gap. GPLv3 triggers the source-offering duty on *distribution*,
 > so turning this project into a hosted service did not trigger it; AGPLv3 **§13 Remote Network Interaction**
-> explicitly requires offering Corresponding Source to users who interact with a modified version over a network.
+> explicitly requires offering Corresponding Source when a modified version is served over a network.
 > The root `LICENSE` is the verbatim FSF official `agpl-3.0.txt` (34,523 B / sha256 `0d96a4ff…`) and
 > **must not be edited**: the `or later version` in the closing "How to Apply" appendix is only FSF's generic
 > template example and does not grant such permission here; see `NOTICE` for the `-only` wording and how to verify LICENSE.
@@ -127,7 +127,7 @@ and `testscript/t_bundle.js` verifies the bundles are byte-identical to their so
 2. No professional security audit has been performed.
 3. Randomness relies on the browser's `crypto.getRandomValues`; use a vetted native library for highly sensitive scenarios.
 4. Some post-quantum parameter sets are still in standardisation; implementations follow the official reference versions.
-5. **Users must assess compliance risk themselves**; the program is provided under AGPL-3.0 §§15–17 "**without any warranty**" and the author accepts no liability (full text in `LICENSE`).
+5. **Compliance risk is to be assessed independently**; the program is provided under AGPL-3.0 §§15–17 "**without any warranty**" and the author accepts no liability (full text in `LICENSE`).
 
 ---
 

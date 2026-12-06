@@ -47817,7 +47817,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
    * 独立测试 VM 未加载 version.js 时回退到发布期快照，t_obf_head 会钉住它与 VERSION 一致。 */
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.4 b217';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.5 b218';
   }
   function headText(lang, label) {
     var c = COMMENT[lang] || COMMENT.js;
@@ -49195,7 +49195,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
    * 独立测试 VM 未加载 version.js 时回退到发布期快照，t_obf_head 会钉住它与 VERSION 一致。 */
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.4 b217';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.5 b218';
   }
   function headerBytes(label) {
     return utf8(HEAD + String(label || '') + '算法混淆\n--- By LsCT(' +

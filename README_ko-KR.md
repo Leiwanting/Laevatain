@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.4--b217-1a56a8?style=for-the-badge" alt="4.2.4 b217" height="28">
+  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -31,13 +31,13 @@
 - **라이선스**: **AGPL-3.0-only**(GNU AGPL v3 전문은 `LICENSE`. §13 네트워크 조항이 SaaS를 포괄. 제3자 구성요소는 각자 라이선스 유지. `THIRD_PARTY_NOTICES.md` 참조)
 - **상업 라이선스**: 현재 **제공하지 않습니다**. 저작권자가 추후 개방하면 별도 공지합니다
 - **제3자 출처**: `THIRD_PARTY_NOTICES.md` 참조
-- **버전**: `4.2.4 / b217`(2026-12-07, VERSION / version.js 참조. SemVer 준수, 코드명 없음)
+- **버전**: `4.2.5 / b218`(2026-12-07, VERSION / version.js 참조. SemVer 준수, 코드명 없음)
 - **정식 명칭**: `Laevatain_sky's Cryptography Toolbox`(12개 언어 모두 번역하지 않음)
 
 > **라이선스 변경 내역**: b202에서 자작 부분을 MIT에서 GPL-3.0-only로 바꾸었고, 이번에 다시 **AGPL-3.0-only**
 > (GNU Affero GPL v3)로 변경해 GPLv3의 SaaS 공백을 메웠습니다. GPLv3의 소스 제공 의무는 '배포'로 발생하므로
 > 이 프로젝트를 호스팅 서비스로 제공해도 발생하지 않았지만, AGPLv3 **§13 Remote Network Interaction**은
-> 수정판이 네트워크를 통해 이용자와 상호작용하면 그 이용자에게 Corresponding Source를 제공하도록 명시합니다.
+> 수정판이 네트워크를 통해 원격 접근되는 경우 Corresponding Source를 제공하도록 명시합니다.
 > 루트 `LICENSE`는 FSF 공식 `agpl-3.0.txt`의 원문 그대로(34,523 B / sha256 `0d96a4ff…`)이며
 > **수정해서는 안 됩니다**. 끝의 "How to Apply" 부록에 있는 `or later version`은 FSF 범용 템플릿 예시일 뿐
 > 이 프로젝트의 허가가 아닙니다. `-only` 표기와 LICENSE 전문 검증 방법은 `NOTICE`를 보세요.
@@ -128,7 +128,7 @@ b202에서 추가된 SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed 난�
 2. 전문 보안 감사를 받지 않았습니다.
 3. 난수는 브라우저의 `crypto.getRandomValues`에 의존합니다. 민감도가 높은 장면에서는 검증된 전문 라이브러리를 쓰세요.
 4. 양자내성 알고리즘 중 일부 파라미터는 아직 표준화 진행 중이며, 구현은 공식 참조 버전을 따릅니다.
-5. **규정 준수 위험은 이용자가 스스로 평가해야 합니다**. 본 프로그램은 AGPL-3.0 제15–17조 "**어떠한 보증도 제공하지 않음**"에 따라 제공되며,
+5. **규정 준수 위험은 사전에 평가해야 합니다**. 본 프로그램은 AGPL-3.0 제15–17조 "**어떠한 보증도 제공하지 않음**"에 따라 제공되며,
    저자는 어떤 손실에도 책임지지 않습니다(전문은 `LICENSE`).
 
 ---
@@ -272,13 +272,13 @@ Copyright (C) 2026 Laevatain_sky (Laevatian) · 자작 부분은 **AGPL-3.0-only
 - `xor=.. xorq=.. xorstep=31 xorpad=2 xoroff=..`(XOR 문자열 풀)
 - `iv=165 a=37 b=71`(Chain / Affine), `layers=3 perm=1,4,3,2,5`(Onion / VM)
 - `order=0,5,4,1,2,3 start=2 keep=1`(제어 흐름 평탄화 / FSM)
-- `names=_jjh7:myA` / `names=myA,myB` / `prefix=Foo`(사용자 변수명)
+- `names=_jjh7:myA` / `names=myA,myB` / `prefix=Foo`(변수명 지정)
 - `report=1 lang=lua`(복원 보고서 첨부, 주석 기호 지정)
 
 런타임 계층은 "압축·이름 변경 후의 등가 소스"까지만 복원되며 원본 입력 파일이 아닙니다. 식별자 대응, 주석,
 공백, 원래 블록 구조는 산출물에 보존되지 않습니다. LsCT 자체 산출물만 다루고 산출물 코드를 실행하지 않으며 순수 JS·네트워크 0입니다.
 
-## 사용자 변수명(난독화·역난독화 공통)
+## 변수명 지정(난독화·역난독화 공통)
 
 LsCT 소스 난독화는 `_k64a` / `_z7nb` / `_jjh7` 같은 내부 짧은 이름을 무작위로 만듭니다.
 **파라미터 칸**에 아래를 넣으면 원하는 이름으로 바꿀 수 있습니다. 비워 두면 산출물은 원본과 바이트 단위로 동일합니다.
@@ -288,7 +288,7 @@ LsCT 소스 난독화는 `_k64a` / `_z7nb` / `_jjh7` 같은 내부 짧은 이름
 - `prefix=Laevatain` —— 전부 `Laevatain_1`, `Laevatain_2`, … 로 변경
 - `rename=myA,myB` —— 역난독화 측 별칭. 복원 결과의 깨진 지역명 변경(`report=1`에서 `old→new` 확인 가능)
 
-**난독화 항목**에서는 생성 시 곧바로 사용자 이름으로, **역난독화 항목**(`deobf`)에서는 복원 결과의 이름을 일괄 변경합니다.
+**난독화 항목**에서는 생성 시 곧바로 지정한 이름으로, **역난독화 항목**(`deobf`)에서는 복원 결과의 이름을 일괄 변경합니다.
 양쪽이 같은 어휘적으로 안전한 치환을 공유하며, 문자열 리터럴과 주석 안의 같은 이름은 그대로 보존하고 페이로드 바이트는 건드리지 않습니다.
 코드 영역의 LsCT 무작위 짧은 이름만 바꾸고 `_Ls*` 고정 디코더 골격과 `_G`/`_VERSION`/`_ENV`는 보호하므로 바꾼 뒤에도 역난독화가 정상 동작합니다.
 새 이름은 올바른 Lua 식별자여야 하고, 키워드가 아니어야 하며, 산출물의 기존 식별자와 충돌하거나 서로 중복되면 안 됩니다.

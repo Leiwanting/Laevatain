@@ -1,6 +1,6 @@
 # CLEFIA 官方参照向量
 # 来源：索尼官方参考代码 clefia_ref.c Version 1.0.1 (2008-08-26) 编译后的可执行程序输出
-#       由用户提供（/data/inputs/Sony CLEFIA ReferenceCodev1.0.1.txt），gcc -O2 编译，
+#       由外部提供（/data/inputs/Sony CLEFIA ReferenceCodev1.0.1.txt），gcc -O2 编译，
 #       未做任何修改。这是本文件里 1200 组随机用例的裁判来源，不是我另写一份实现自证。
 # 另有 3 组来自 RFC 6114 / CLEFIA 规范 v1.0 附录 A 的公开向量（见 OFFICIAL 段）。
 # 格式（每行）：keylen(bits) keyhex pthex cthex

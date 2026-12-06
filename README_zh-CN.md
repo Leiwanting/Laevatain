@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.4--b217-1a56a8?style=for-the-badge" alt="4.2.4 b217" height="28">
+  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -33,13 +33,13 @@
 - **许可**：**AGPL-3.0-only**（GNU AGPL v3 全文见 `LICENSE`；§13 网络条款覆盖 SaaS 场景；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
 - **商业授权**：当前**未提供**商业双授权；版权持有人后续若开放会单独公告
 - **第三方来源**：见 `THIRD_PARTY_NOTICES.md`
-- **版本**：`4.2.4 / b217`（2026-12-07，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
+- **版本**：`4.2.5 / b218`（2026-12-07，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
 - **正式名称**：`Laevatain_sky's Cryptography Toolbox`（十二种语言均不翻译）
 
 > **许可变更**：b202 原创部分由 MIT 改为 GPL-3.0-only；本次再改为 **AGPL-3.0-only**
 > （GNU Affero GPL v3），补上 GPLv3 的 SaaS 缺口。GPLv3 的源码提供义务由「分发」触发，
 > 把本项目改成托管服务对外提供时并不触发；AGPLv3 的 **§13 Remote Network Interaction**
-> 明确要求：修改版经网络与用户交互，必须向这些用户提供 Corresponding Source。
+> 明确要求：修改版经网络对外提供交互时，须据此提供 Corresponding Source。
 > 根目录 `LICENSE` 是 FSF 官方 `agpl-3.0.txt` 的逐字全文（34,523 B / sha256 `0d96a4ff…`），
 > **不得改动**：末尾「How to Apply」附录里的 `or later version` 只是 FSF 通用模板示例，
 > 不构成本项目授权；`-only` 口径与 LICENSE 全文校验方式见 `NOTICE`。
@@ -131,7 +131,7 @@ b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等
 2. 未经专业安全审计。
 3. 随机数依赖浏览器 `crypto.getRandomValues`；涉及高敏感场景请使用专业密码库。
 4. 后量子算法中，部分参数集仍在标准化进程中，实现以官方参考版本为准。
-5. **使用者需自行评估合规性风险**；本程序按 AGPL-3.0 第 15–17 条「**不提供任何担保**」提供，
+5. **合规性风险须自行评估**；本程序按 AGPL-3.0 第 15–17 条「**不提供任何担保**」提供，
    作者不对任何损失负责（全文见 `LICENSE`）。
 
 ---
@@ -139,7 +139,7 @@ b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等
 ## 🛡 威胁模型（侧信道）
 
 本项目**不提供侧信道防护**。本节如实说明哪些风险已缓解、哪些无法规避，
-避免使用者误以为「能正确加解密」等于「抗攻击」。
+避免把「能正确加解密」误当成「抗攻击」。
 
 ### 已缓解（算法层）
 
