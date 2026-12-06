@@ -1,9 +1,10 @@
 /* i18n_algo_mayo_more.js —— MAYO-2/3/5 共 9 条条目说明的多语言翻译
  *
- * 顺序与 i18n.js 的 LANGS 严格一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
+ * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * 由 testscript/_gen_mayo_more_i18n.js 生成：zh-CN 用 vm 捕获条目 info 原文，
  * 其余 7 语言用通用模板（尺寸数字交给条目说明，不做跨语言数字替换）。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

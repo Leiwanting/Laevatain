@@ -1,0 +1,177 @@
+{
+ "source": "RFC 4503 Appendix A.1 / B.2 (RFC Editor)",
+ "noiv": [
+  {
+   "key": "00000000000000000000000000000000",
+   "ks": "b15754f036a5d6ecf56b45261c4af70288e8d815c59c0c397b696c4789c68aa7f416a1c3700cd451da68d1881673d696",
+   "stream": "02f74a1c26456bf5ecd6a536f05457b1a78ac689476c697b390c9cc515d8e88896d6731688d168da51d40c70c3a116f4",
+   "layout": "rfc_print_big_endian"
+  },
+  {
+   "key": "912813292e3d36fe3bfc62f1dc51c3ac",
+   "ks": "3d2df3c83ef627a1e97fc38487e2519cf576cd61f4405b8896bf53aa8554fc19e5547473fbdb43508ae53b20204d4c5e",
+   "stream": "9c51e28784c37fe9a127f63ec8f32d3d19fc5485aa53bf96885b40f461cd76f55e4c4d20203be58a5043dbfb737454e5",
+   "layout": "rfc_print_big_endian"
+  },
+  {
+   "key": "8395741587e0c733e9e9ab01c09b0043",
+   "ks": "0cb10dcda041cdac32eb5cfd02d0609b95fc9fca0f17015a7b7092114cff3ead9649e5de8bfc7f3f924147ad3a947428",
+   "stream": "9b60d002fd5ceb32accd41a0cd0db10cad3eff4c1192707b5a01170fca9ffc952874943aad4741923f7ffc8bdee54996",
+   "layout": "rfc_print_big_endian"
+  }
+ ],
+ "cryptoPP": [
+  {
+   "key": "00000000000000000000000000000000",
+   "pt": "0000000000000000000000000000000000000000000000000000000000000000",
+   "ct": "02f74a1c26456bf5ecd6a536f05457b1a78ac689476c697b390c9cc515d8e888"
+  },
+  {
+   "key": "c21fcf3881cd5ee8628accb0a9890df8",
+   "pt": "0000000000000000000000000000000000000000000000000000000000000000",
+   "ct": "3d02e0c730559112b473b790dee018dfcd6d730ce54e19f0c35ec4790eb6c74a"
+  },
+  {
+   "key": "1d272c6a2d8e3dfcac14056b78d633a0",
+   "pt": "0000000000000000000000000000000000000000000000000000000000000000",
+   "ct": "a3a97abb80393820b7e50c4abb53823dc4423799c2efc9ffb3a4125f1f4c99a8"
+  }
+ ],
+ "iv_setup": {
+  "key": "912813292eed36fe3bfc62f1dc51c3ac",
+  "iv": "c373f575c1267e59",
+  "after_iv_expansion": {
+   "x": [
+    "1d059312",
+    "bddc3e45",
+    "f440927d",
+    "50cbb553",
+    "36709423",
+    "0b6f0711",
+    "3ada3a7b",
+    "eb9800c8"
+   ],
+   "c": [
+    "9c87910e",
+    "e19af009",
+    "1fdf0af2",
+    "6e22faa3",
+    "ccc242d5",
+    "7f25b89e",
+    "a0f7ee39",
+    "7be35df3"
+   ]
+  },
+  "after_first_iteration": {
+   "x": [
+    "c4ff831a",
+    "ef5cd094",
+    "c5933855",
+    "c05a5c03",
+    "4a50522f",
+    "df487be4",
+    "a45fa013",
+    "05531179"
+   ],
+   "c": [
+    "e9bc645b",
+    "b4e824dc",
+    "54b25827",
+    "bb57cdf0",
+    "a00f77a8",
+    "b3f905d3",
+    "ee2cc186",
+    "4f3092c6"
+   ]
+  }
+ },
+ "rfc4503_appendix": {
+  "note": "RFC 4503 附录 A 把 16 字节输出按 128 位大端整数打印；eSTREAM 参考 C 与 Crypto++ 的字节流是 4 个 u32 的小端拼接，两者相差「每 16 字节块整体反序」。官方勘误 EID 2504 确认 B.1/B.2 的 key 应为 2E 3D（附录 A 本就正确）。",
+  "A1_no_iv": [
+   {
+    "key": "00000000000000000000000000000000",
+    "print": "b15754f036a5d6ecf56b45261c4af70288e8d815c59c0c397b696c4789c68aa7f416a1c3700cd451da68d1881673d696",
+    "stream": "02f74a1c26456bf5ecd6a536f05457b1a78ac689476c697b390c9cc515d8e88896d6731688d168da51d40c70c3a116f4"
+   },
+   {
+    "key": "912813292e3d36fe3bfc62f1dc51c3ac",
+    "print": "3d2df3c83ef627a1e97fc38487e2519cf576cd61f4405b8896bf53aa8554fc19e5547473fbdb43508ae53b20204d4c5e",
+    "stream": "9c51e28784c37fe9a127f63ec8f32d3d19fc5485aa53bf96885b40f461cd76f55e4c4d20203be58a5043dbfb737454e5"
+   },
+   {
+    "key": "8395741587e0c733e9e9ab01c09b0043",
+    "print": "0cb10dcda041cdac32eb5cfd02d0609b95fc9fca0f17015a7b7092114cff3ead9649e5de8bfc7f3f924147ad3a947428",
+    "stream": "9b60d002fd5ceb32accd41a0cd0db10cad3eff4c1192707b5a01170fca9ffc952874943aad4741923f7ffc8bdee54996"
+   }
+  ],
+  "A2_with_iv": [
+   {
+    "key": "00000000000000000000000000000000",
+    "iv": "0000000000000000",
+    "print": "c6a7275ef85495d87ccd5d376705b7ed5f29a6ac04f5efd47b8f293270dc4a8d2ade822b29de6c1ee52bdb8a47bf8f66",
+    "stream": "edb70567375dcd7cd89554f85e27a7c68d4adc7032298f7bd4eff504aca6295f668fbf478adb2be51e6cde292b82de2a"
+   },
+   {
+    "key": "00000000000000000000000000000000",
+    "iv": "c373f575c1267e59",
+    "print": "1fcd4eb9580012e2e0dccc9222017d6da75f4e10d12125017b2499ffed936f2eebc112c393e738392356bdd012029ba7",
+    "stream": "6d7d012292ccdce0e2120058b94ecd1f2e6f93edff99247b012521d1104e5fa7a79b0212d0bd56233938e793c312c1eb"
+   },
+   {
+    "key": "00000000000000000000000000000000",
+    "iv": "a6eb561ad2f41727",
+    "print": "445ad8c805858dbf70b6af23a151104d96c8f27947f42c5baeae67c6acc35b039fcbfc895fa71c173df034f01551cb",
+    "stream": "4d1051a123afb670bf8d8505c8d85a44035bc3acc667aeae5b2cf44779f2c896cb5115f034f03d171ca75f89fccb9f"
+   }
+  ]
+ },
+ "eSTREAM_short": [
+  {
+   "key": "2923be84e16cd6ae529049f1f1bbe9eb",
+   "pt": "b3",
+   "ct": "53"
+  },
+  {
+   "key": "a6db3c870c3e99245e0d1c06b747deb3",
+   "pt": "124d",
+   "ct": "1c4d"
+  },
+  {
+   "key": "c843bb8ba61f035a7d0938251f5dd4cb",
+   "pt": "fc96f5",
+   "ct": "0f58c9"
+  }
+ ],
+ "layout_note": "RFC 4503 Appendix A.1 的字节序/字序与 eSTREAM 参考实现不同：Crypto++ 源码注释已记录；本实现 rfcLayoutKeystream（大端+四字逆序）可逐字复现 RFC 三组。",
+ "note": "b204 已上线：RFC 4503 §2.3~§2.7。Key setup 为奇偶交叉 + 从密钥末尾往前的大端 K_j；extraction 必须先 next_state 再按 S[127..0] 大端输出（4 word 倒序）。A.1 三组与 B.1 48 字节全过。",
+ "acceptance": {
+  "rfc_appendix": "RFC 4503 A.1 三组 + A.2 三组：附录按【大端】打印 key/IV/输出，eSTREAM 参考实现按【小端】解释整段字节序列，故 key（16B）/ IV（8B）需整体反序后喂入；所得字节流 = stream，按 16 字节块反序后 = RFC 原文 print。",
+  "estream": "Crypto++ 三组 + eSTREAM rabbit.c 三组短向量，用默认 keystream（小端 u32）逐字节复现",
+  "equivalence": "rfcLayoutKeystream 输出 ≡ 默认字节流按「每 16 字节块整体反序」",
+  "errata": "RFC 官方勘误 EID 2504 确认 B.1/B.2 示例 key 应为 2E 3D",
+  "note": " A.2 #3 已按勘误修正。"
+ },
+ "cryptoPP_note": "Crypto++ rabbit.txt 的三组是 eSTREAM rabbit.c 自行生成、与 RFC 发布向量不一致，不作验收基准，仅保留作历史参考。",
+ "b1_48bytes": "3d2df3c83ef627a1e97fc38487e2519cf576cd61f4405b8896bf53aa8554fc19e5547473fbdb43508ae53b20204d4c5e",
+ "a2_with_iv": [
+  {
+   "key": "00000000000000000000000000000000",
+   "iv": "0000000000000000",
+   "print": "c6a7275ef85495d87ccd5d376705b7ed5f29a6ac04f5efd47b8f293270dc4a8d2ade822b29de6c1ee52bdb8a47bf8f66",
+   "stream": "edb70567375dcd7cd89554f85e27a7c68d4adc7032298f7bd4eff504aca6295f668fbf478adb2be51e6cde292b82de2a"
+  },
+  {
+   "key": "00000000000000000000000000000000",
+   "iv": "c373f575c1267e59",
+   "print": "1fcd4eb9580012e2e0dccc9222017d6da75f4e10d12125017b2499ffed936f2eebc112c393e738392356bdd012029ba7",
+   "stream": "6d7d012292ccdce0e2120058b94ecd1f2e6f93edff99247b012521d1104e5fa7a79b0212d0bd56233938e793c312c1eb"
+  },
+  {
+   "key": "00000000000000000000000000000000",
+   "iv": "a6eb561ad2f41727",
+   "print": "445ad8c805858dbf70b6af23a151104d96c8f27947f42c5baeae67c6acc35b039fcbfc895fa71c17313df034f01551cb",
+   "stream": "4d1051a123afb670bf8d8505c8d85a44035bc3acc667aeae5b2cf44779f2c896cb5115f034f03d31171ca75f89fccb9f",
+   "note": "RFC 4503 附录 A.2 #3 原文漏印 2 位十六进制（13），按 eSTREAM 参考实现与官方勘误 EID 2504 修正；原文长度 94 字符，修正后 96 字符。"
+  }
+ ]
+}

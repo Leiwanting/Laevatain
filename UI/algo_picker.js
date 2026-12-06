@@ -64,7 +64,10 @@ var ALGO_CATS = [
       { id: 'c-obf-sql',  name: 'SQL 混淆',   en: 'SQL Obfuscation',   byGroup: ['SQL 混淆'] },
       { id: 'c-obf-make', name: 'Makefile 混淆', en: 'Makefile Obfuscation', byGroup: ['Makefile 混淆'] },
       { id: 'c-obf-jq',   name: 'jq 混淆',     en: 'jq Obfuscation',     byGroup: ['jq 混淆'] },
-      { id: 'c-obf-sed',  name: 'sed 混淆',    en: 'sed Obfuscation',    byGroup: ['sed 混淆'] }
+      { id: 'c-obf-sed',  name: 'sed 混淆',    en: 'sed Obfuscation',    byGroup: ['sed 混淆'] },
+      /* b211：反混淆与混淆共用文件输出通道，但方向相反，单独一个子分类；
+         c-obf 有 subs 时顶层 byGroup 故意不写，不加这个 sub 会掉进「其他」。 */
+      { id: 'c-obf-de',   name: '反混淆',      en: 'De-obfuscation',     byGroup: ['反混淆'] }
     ] }
 ];
 

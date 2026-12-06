@@ -740,3 +740,21 @@ reg({ id: 'sm9-enc', name: 'SM9 标识公钥加密', group: '非对称加密', k
       ? hexToBytes(new TextDecoder().decode(b).trim()) : b;
     return sm9DecryptBytes(ct, de, uid);
   } });
+
+
+/* ============================================================
+ * b206 测试钩子：供 SM9 密钥交换条目与独立裁判复用内核。
+ * ⚠ 只导出引用，不改动上面任何算法逻辑/常量。
+ * ============================================================ */
+if (typeof window !== 'undefined') {
+  window.__sm9Test = {
+    pairing: sm9Pairing, etob: sm9Etob, kdf: sm9Kdf, sm3: (typeof sm3Digest !== 'undefined' ? sm3Digest : null),
+    g1ToHex: sm9G1ToHex, hexToG1: sm9HexToG1, parseG1: sm9ParseG1Hex,
+    g2ToHex: sm9G2ToHex, hexToG2: sm9HexToG2, parseG2: sm9ParseG2Hex,
+    g1Mul: sm9g1Mul, g1Add: sm9g1Add, g1IsOn: sm9g1IsOn,
+    g2Mul: sm9g2Mul, g2Add: sm9g2Add, g2IsOn: sm9g2IsOn,
+    f12pow: sm9f12pow, f12mul: sm9f12mul, h1: sm9H1,
+    N: SM9_N, G1: SM9_G1, G2: SM9_G2, HID_E: SM9_HID_E, HASH_LEN: SM9_HASH_LEN,
+    genSkEnc: sm9GenSkEnc, genMpkEnc: sm9GenMpkEnc, modN: sm9ModN
+  };
+}

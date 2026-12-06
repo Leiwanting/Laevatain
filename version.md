@@ -7,14 +7,14 @@
 
 | 项 | 值 |
 |---|---|
-| **当前版本** | **v4.1.0**（b202） |
+| **当前版本** | **v4.2.4**（b217） |
 | 版本规则 | `版本规则.md`（SemVer，无代号） |
 | 正式名称 | `Laevatain_sky's Cryptography Toolbox` |
-| 生成时间 | 2026-11-23 18:10:40 CST |
-| 算法条目总数 | **596** |
+| 生成时间 | 2026-12-07 04:12:42 CST |
+| 算法条目总数 | **623** |
 | index.html 引用脚本数 | 12 |
 | 交付包 md5 | 见交付卡片（写进文件后重新打包会让该值自相矛盾） |
-| 当前批次 | b202 |
+| 当前批次 | b217 |
 
 校验方式：解压后在 `index.html` 同级执行 `node testscript/t_ivbox.js` 等任一脚本，
 条目总数应与上表一致。
@@ -36,18 +36,18 @@
 
 | 分组 | 条目数 |
 |---|---:|
-| 编码 | 26 |
-| 单向哈希 | 105 |
-| 对称加密 | 137 |
-| 非对称加密 | 39 |
+| 编码 | 31 |
+| 单向哈希 | 106 |
+| 对称加密 | 148 |
+| 非对称加密 | 40 |
 | 数字签名 | 9 |
-| 密钥工具 | 6 |
+| 密钥工具 | 8 |
 | 古典密码 | 6 |
 | 校验和 | 10 |
 | 后量子密码 | 71 |
 | 椭圆曲线与高级代数 | 29 |
 | 分布式与门限密码 | 13 |
-| 认证加密 | 20 |
+| 认证加密 | 26 |
 | 密钥派生 | 3 |
 | 后量子 | 30 |
 | C++ 混淆 | 5 |
@@ -68,14 +68,15 @@
 | Makefile 混淆 | 3 |
 | jq 混淆 | 3 |
 | sed 混淆 | 3 |
-| **合计** | **596** |
+| 反混淆 | 1 |
+| **合计** | **623** |
 
 ## 三、各算法使用的参数
 
 > `块` = 分组长度；`密钥` = 密钥长度（字节）；`IV/nonce` 与 `标签` 取自条目说明。
 > 分组密码（**对称加密**组）的 IV 由模式层自动生成并前置，条目本身不单独声明。
 
-### 编码（26）
+### 编码（31）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -104,9 +105,14 @@
 | `bech32` | Bech32 地址编码（BIP-173） | — | — | — | Bech32 地址编码（BIP-173，比特币原生隔离见证地址用）。加密：输入 Hex，参数栏填人类可读前缀（如 bc）→ 输出 bech32；解密：输入 bech32 → 输出前缀与数据 Hex。向量来自 BIP… |
 | `bech32m` | Bech32m 地址编码（BIP-350） | — | — | — | Bech32m 地址编码（BIP-350），校验和常量改为 0x2bc830a3，用于 Taproot 等见证版本 1+。用法同 Bech32。⚠ 与 Bech32 不兼容：同一数据用两种编码得到的串不同。 |
 | `base58check` | Base58Check 编码（比特币地址） | — | — | — | 在 Base58 基础上追加 4 字节校验和（SHA-256d 的前 4 字节），用于比特币地址与 WIF 私钥。 【验证】Botan base58c.vec 官方向量 4/4（含空输入 → 3QJmnh）。 【说… |
+| `wif` | WIF（钱包导入格式） | — | — | — | Wallet Import Format：0x80 版本字节 + 32 字节私钥（+ 0x01 压缩标志）+ 双 SHA-256 前 4 字节校验和，再做 Base58Check。参照 BIP-0032 的 Bas… |
+| `bip85` | BIP-85（确定性熵派生） | — | — | — | BIP-0085：从 BIP32 根密钥经专用 hardened 路径派生确定性熵，输出 = HMAC-SHA512(key="bip-entropy-from-k", msg=派生私钥) 的前 32 字节。可稳定… |
+| `slip10` | SLIP-0010（ed25519 派生） | — | — | — | SLIP-0010：ed25519 的确定性私钥派生。主密钥 = HMAC-SHA512(key="ed25519 seed", msg=种子)，子密钥 = HMAC-SHA512(key=链码, msg=0x00… |
+| `strkey` | StrKey（Stellar / XRP） | — | — | — | Stellar / XRP StrKey：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) 再做 Base58。编码/解码双向，CRC 不符明确报错。独立 Python … |
+| `ss58` | SS58（Polkadot 地址） | — | — | — | Polkadot SS58：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body) 前 2 字节校验和，再做 Base58。校验和不符明确报错。独立 Python … |
 | `bip39-mnemonic` | BIP-39 助记词 | — | — | — | BIP-39 助记词（比特币/以太坊钱包标准）。加密：输入熵 Hex（16/20/24/28/32 字节）→ 12~24 个助记词；解密：输入助记词 → 还原熵并校验校验和，篡改会报错。词表为 bitcoin/bi… |
 
-### 单向哈希（105）
+### 单向哈希（106）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -212,11 +218,12 @@
 | `gost3411tp` | GOST R 34.11-94（TestParam） | — | — | — | 同上，改用 RFC 4357 的 TestParam 参数集 OID 1.2.643.2.2.31.0。底层 GOST 28147-89 两套参数集均通过 Botan 官方分组向量 28/28。与 CryptoPr… |
 | `ctr-drbg` | CTR-DRBG（NIST SP 800-90A） | — | — | — | NIST SP 800-90A 的 CTR-DRBG：以 AES-CTR 为内核的确定性随机数发生器。给定同样的熵/nonce/附加输入即得到同样的输出，因此只用于复现官方向量与教学。 【验证·实测】OpenSSL… |
 | `hash-drbg` | Hash-DRBG（NIST SP 800-90A） | — | — | — | NIST SP 800-90A 的 Hash-DRBG：V/C 各 55 字节（440 bit，与摘要长度无关），生成时 V += H(0x03‖V) + C + 计数。给定同样的熵/nonce/附加输入即得到同样… |
+| `eip712` | EIP-712（结构化数据哈希） | — | — | — | EIP-712 typed structured data：encodeType → typeHash = keccak256(encodeType)，hashStruct = keccak256(typeHash… |
 | `bip39-seed` | BIP-39 种子派生 | — | — | — | BIP-39 助记词 → BIP-32 根种子：PBKDF2-HMAC-SHA512(助记词, "mnemonic"+口令, 2048 轮, 64 字节)。输入助记词，参数栏填口令（官方向量用 "TREZOR"），… |
 | `blake2bp` | BLAKE2bp-512（并行） | — | — | — | BLAKE2 的 4 路并行变体，512 位摘要。消息按 128 字节块轮转分给 4 个叶子，各出 64 字节后由根节点汇总。官方 KAT 256 组（密钥 00..3f）全部通过。 |
 | `blake2sp` | BLAKE2sp-256（并行） | — | — | — | BLAKE2 的 8 路并行变体，256 位摘要。消息按 64 字节块轮转分给 8 个叶子，各出 32 字节后由根节点汇总。官方 KAT 256 组全部通过。 |
 
-### 对称加密（137）
+### 对称加密（148）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -357,8 +364,19 @@
 | `paseto-v4-local-dec` | PASETO v4.local 解密 | — | — | — | 重算 BLAKE2b 认证标签并常量时间比对，不匹配直接报错（不解密）。输入框填完整 token（v4.local.xxx）。参照 pyseto 1.10.0。 |
 | `paseto-v2-local-enc` | PASETO v2.local 加密 | — | — | — | PASETO v2.local：n(24)，XChaCha20-Poly1305(key, n)，AAD = PAE(header, n, footer)，tag 内联在 token 末尾（16 字节）。与 v4 … |
 | `paseto-v2-local-dec` | PASETO v2.local 解密 | — | — | — | 校验 XChaCha20-Poly1305 内联 tag（含 PAE 前缀作为 AAD），失败直接报错。输入框填完整 token（v2.local.xxx）。参照 pyseto 1.10.0。 |
+| `chacha20-djb` | ChaCha20 原始版（djb 2008） | — | — | ✅ | ChaCha20 原始版（djb 2008）：64 位 counter + 64 位 nonce，与 RFC 7539 的 32 位 counter + 96 位 nonce 不同，两者密文不兼容。官方向量来自 g… |
+| `chacha20-8` | ChaCha8（djb 2008 降轮版） | — | — | ✅ | ChaCha8（djb 2008 布局的降轮变体）：64 位 counter + 64 位 nonce，与 RFC 7539 的 chacha20 不兼容；与已上线的 chacha20-djb 同布局，仅双轮次数由… |
+| `chacha20-12` | ChaCha12（djb 2008 降轮版） | — | — | ✅ | ChaCha12（djb 2008 布局的降轮变体）：64 位 counter + 64 位 nonce，与 RFC 7539 的 chacha20 不兼容；与已上线的 chacha20-djb 同布局，仅双轮次数… |
+| `zuc256` | ZUC-256（3GPP TS 35.246） | — | — | ✅ | ZUC-256 流密码（3GPP TS 35.246 / 35.247，keystream mode）。256 位密钥、128 位 IV，初始化 48 轮后丢弃首字。与已上线的 ZUC-128（GM/T 0001.… |
+| `rabbit` | Rabbit（RFC 4503） | — | — | ✅ | Rabbit 流密码（RFC 4503 / eSTREAM Profile 1）。128 位密钥、可选 64 位 IV，每轮输出 16 字节密钥流。本条目默认采用 RFC 4503 口径（S[127..0] 大端输… |
+| `snow3g` | SNOW 3G（3GPP UEA2 / UIA2） | — | — | ✅ | SNOW 3G 流密码（ETSI TS 35.216，3GPP UEA2 机密性 / UIA2 完整性算法）。128 位密钥、128 位 IV，16 级 32-bit LFSR + 三寄存器 FSM，初始化 32 … |
+| `rc4-drop1536` | RC4-drop1536 | — | — | — | RC4 的 drop-1536 变体：标准 RC4 KSA/PRGA 后丢弃前 1536 字节密钥流再异或，用于规避 RC4 初期密钥流偏差。与已上线 RC4 密文不兼容。逐字节对拍由独立 Python 裁判（b2… |
+| `rc4-drop3072` | RC4-drop3072 | — | — | — | RC4 的 drop-3072 变体：标准 RC4 KSA/PRGA 后丢弃前 3072 字节密钥流再异或，用于规避 RC4 初期密钥流偏差。与已上线 RC4 密文不兼容。逐字节对拍由独立 Python 裁判（b2… |
+| `eme` | EME（EME-32 原版） | — | — | — | EME（ECB-Mask-ECB，Halevi–Rogaway 2003 / ePrint 2003/147）：可并行的宽块可调整加密，明文需 1..128 个 16 字节整块，长度保持。与已上线 eme2（IEE… |
+| `xcb-v1` | XCB v1（2004/278） | — | — | — | XCB v1（IEEE P1619 提案 / ePrint 2004/278）：带关联数据的长度保持宽块加密。轮密钥为链式派生（K_i=AES_K(0^96‖K_{i-1} 低 32 位)），GHASH 长度块为 … |
+| `fnr` | FNR（小域保形加密） | — | — | — | FNR（Dara–Fluhrer，ePrint 2014/421）：小域（8..32 bit）保形加密，PwIP_{A,B}(X)=X·A⊕B → 7 轮 Feistel → PwIP^{-1}，轮常数 00/03… |
 
-### 非对称加密（39）
+### 非对称加密（40）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -385,6 +403,7 @@
 | `sm9-keygen-enc` | SM9 加密密钥生成 | — | — | — | SM9 标识加密（GM/T 0004-2016）的密钥生成。主公钥 mpk_e = [msk_e]P1 在 G1，用户加密私钥 de = [msk_e·(H1(ID‖3)+msk_e)^-1]P2 在 G2——与签… |
 | `sm9-kem` | SM9 密钥封装（IBE-KEM） | — | — | — | SM9 标识加密的密钥封装：只需对方标识即可封装出一个共享密钥，无需证书。C = [r]Q（Q = [H1(ID‖3)]P1 + mpk_e），K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID… |
 | `sm9-enc` | SM9 标识公钥加密 | — | — | — | SM9 标识加密（GM/T 0004-2016）：公钥就是对方标识，无需证书。密文 = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(与明文等长)。加密方只需主公钥，解密方持 KGC 签发的私钥。已与… |
+| `sm9-keyxchg` | SM9 密钥交换（GM/T 0044.3） | — | — | — | SM9 标识密码密钥交换协议，GM/T 0044.3-2016【第 3 部分】（0044.4 是密钥封装/公钥加密，勿混）。A 用对方标识与自身加密私钥经两次/可选三次传递商定会话密钥。hid = 0x02（交换专… |
 | `ibe-setup` | IBE 主密钥生成（Boneh-Franklin） | — | — | — | Boneh-Franklin 基于身份加密的主密钥建立。输出主私钥 s（必须离线保管）与公开参数 Ppub = s·P₂（可公开）。之后任何身份的私钥都由 s 派生。 |
 | `ibe-extract` | IBE 用户私钥提取 | — | — | — | 用主私钥为某个身份派生私钥 d_ID = s·H₁(ID) ∈ G1。身份可以是邮箱、手机号等任意字符串——这正是 IBE 无需证书的原因。输出 64 字节 G1 点。 |
 | `ibe-encrypt` | IBE 加密（向某身份） | — | — | — | Boneh-Franklin IBE 加密。无需对方证书，只要知道身份字符串即可加密。密文 = U(r·P₂，128 字节) ‖ 密文主体。⚠ BF-IBE 只能加密短消息（此处用 XOR 流），实际应封装一个对称密钥。 |
@@ -416,7 +435,7 @@
 | `paseto-v2-public-sign` | PASETO v2.public 签发（Ed25519） | — | — | — | PASETO v2.public：对 PAE("v2.public.", payload, footer) 做 Ed25519 签名。与 v4 的差别是没有 implicit assertion 字段。参照 pys… |
 | `paseto-v2-public-verify` | PASETO v2.public 验签（Ed25519） | — | — | — | 验证 v2.public token 的 Ed25519 签名并返回原文。参照 pyseto 1.10.0。 |
 
-### 密钥工具（6）
+### 密钥工具（8）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -426,6 +445,8 @@
 | `jose-jwk` | JWK 解析与指纹（RFC 7517/7638） | — | — | — | JWK（RFC 7517）：按 RFC 7638 计算 JWK SHA-256 Thumbprint —— 只取【必需成员】按字典序序列化后取摘要，oct 用 k、RSA 用 e/kty/n、EC 用 crv/kt… |
 | `hkdf-expand-label` | TLS 1.3 HKDF-Expand-Label（RFC 8446） | — | — | — | HKDF-Expand-Label：info = BE16(输出长度)‖len(label)‖label‖len(context)‖context。prefix=tls13（默认）加 "tls13 " 前缀，已用 … |
 | `age-keygen` | age 密钥对生成（v1 身份 + 收件人） | — | — | — | 生成 age v1 的 X25519 身份：随机 32 字节并按 X25519 规范钳位（sk[0]&=248, sk[31]&=127, sk[31]／=64），公钥 = 基点(9) 的标量乘。私钥编码为 bec… |
+| `luks2-hdr` | LUKS2 头解析（只读） | — | — | — | LUKS2 on-disk 头只读解析：校验 magic/version，读出 JSON area 的 label / uuid / cipher / AF 参数 / Argon2 KDF / segment of… |
+| `essiv-sha256` | ESSIV salt（SHA-256） | — | — | — | ESSIV（Encrypted Salt-Sector IV）：IV salt = SHA-256(主密钥)，复用页面已上线的 sha256Bytes 内核。供 CBC-ESSIV / dm-crypt 复用；本条… |
 
 ### 古典密码（6）
 
@@ -581,7 +602,7 @@
 | `sss-split` | Shamir 门限拆分（SSS） | — | — | — | Shamir 秘密共享（GF(256)，AES 域多项式 0x11B）。加密：输入秘密，参数栏填「t,n」拆成 n 份（编号从 1 起，任意 t 份可还原）；解密：粘贴任意 t 份（每行「编号:Hex」），参数栏填… |
 | `sss-recover` | Shamir 门限还原（SSS） | — | — | — | Shamir 秘密共享还原（GF(256)）。输入区粘贴份额，每行一条「编号:Hex」，参数栏填门限 t。⚠ 份数不足时不会报错，只会给出错误结果。 |
 
-### 认证加密（20）
+### 认证加密（26）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -605,6 +626,12 @@
 | `eax-aes128` | AES-128-EAX（认证加密，可变 tag） | — | — | — | EAX 模式（Bellare-Rogaway-Wagner）：CTR 加密 + 两个 CMAC，输出 = nonce ‖ 密文 ‖ tag。tag 长度可变（8/12/16 字节），默认 16——注意 OMAC^t… |
 | `eax-aes192` | AES-192-EAX（认证加密，可变 tag） | — | — | — | EAX 模式（Bellare-Rogaway-Wagner）：CTR 加密 + 两个 CMAC，输出 = nonce ‖ 密文 ‖ tag。tag 长度可变（8/12/16 字节），默认 16——注意 OMAC^t… |
 | `eax-aes256` | AES-256-EAX（认证加密，可变 tag） | — | — | — | EAX 模式（Bellare-Rogaway-Wagner）：CTR 加密 + 两个 CMAC，输出 = nonce ‖ 密文 ‖ tag。tag 长度可变（8/12/16 字节），默认 16——注意 OMAC^t… |
+| `chacha20poly1305-nonce` | ChaCha20-Poly1305（全 nonce 长度） | — | — | ✅ | ChaCha20-Poly1305 的 nonce 长度可配：12 字节走 RFC 7539 / 8439 标准构造；24 字节走 XChaCha20（HChaCha20 派生子密钥）；8 字节走原始 djb 布局… |
+| `chaskey` | Chaskey-12 MAC | — | — | — | Chaskey-12：基于 ARX 置换的轻量 MAC（12 轮）。子密钥 K1=2K、K2=2K1（GF(2^128)），整块末块 XOR K1、非整块 10* 填充后 XOR K2，末状态 XOR K 输出 1… |
+| `chaskey-lts` | Chaskey-LTS MAC | — | — | — | Chaskey-LTS：基于 ARX 置换的轻量 MAC（16 轮）。子密钥 K1=2K、K2=2K1（GF(2^128)），整块末块 XOR K1、非整块 10* 填充后 XOR K2，末状态 XOR K 输出 … |
+| `pmac` | PMAC（AES-128 并行 MAC） | — | — | — | Rogaway PMAC：L=E_K(0)，L_i=dbl(L_{i-1})，Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。可并行认证。本条目仅接受 16 字节整块消息；非整块请… |
+| `xcbc` | XCBC-MAC（AES-128） | — | — | — | Black–Rogaway XCBC：K1/K2/K3 = E_K(0x01/0x02/0x03 ×16)，CBC-MAC(K1)，整块末块 XOR K2、非整块 10* 填充后 XOR K3。任意长度消息无需额外… |
+| `aez-v5` | AEZ v5（AEAD / 宽块） | — | — | — | AEZ v5（Hoang–Krovetz–Rogaway，规格 Figure 3/4 / ePrint 2014/793）：RAE 宽块认证加密，AES4/AES10 降轮 TBC + AEZ-hash + AEZ… |
 
 ### 密钥派生（3）
 
@@ -830,6 +857,12 @@
 | `sed-obf-cmt` | Cmt 行注释擦除 | — | — | — | sed 源码混淆（Cmt 行注释擦除）：删除行首整行注释（define 块、字符串、s# 分隔符内的同名符号一律跳过）。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输出文件首部… |
 | `sed-obf-cls` | Cls 单字符类改写 | — | — | — | sed 源码混淆（Cls 单字符类改写）：把 [X] 单字符类改写成等价的 X，仅放行字母数字（放行正则元字符会改变语义）。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输出文件… |
 | `sed-obf-del` | Del 替换分隔符改写 | — | — | — | sed 源码混淆（Del 替换分隔符改写）：把 s/a/b/ 的分隔符改写成等价的 s／a／b／；模式或替换里含 ／、\ 的跳过。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输… |
+
+### 反混淆（1）
+
+| id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
+|---|---|---:|---:|:--:|---|
+| `deobf` | 反混淆（LsCT 产物还原） | — | — | — | 把 LsCT 自家混淆产物还原成可读源码。不填参数自动识别档位；需手动指定参数见 README「反混淆参数」。运行期层只能还原成压缩/重命名后的等价源码，不是原始输入文件。 |
 
 ## 四、常见算法参数速查
 

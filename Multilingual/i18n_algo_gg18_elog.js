@@ -1,13 +1,14 @@
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十三片：GG18 Π^elog
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
- * 数组顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru，与 i18n.js 的 LANGS 一致。
+ * 数组顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  *
  * ⚠ zh-CN 那一格由条目 info 原文直接导出，不是手抄。
  *   testscript/t_i18n_algo.js 会逐字比对，算法说明一改而译文没跟上就会报「原文漂移」。
  *
  * ⚠ 专有名词不翻：GG18 / CGGMP21 / Π^elog / ElGamal / MtA / Schnorr / Π^dec / Π^log。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

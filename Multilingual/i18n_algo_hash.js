@@ -1,12 +1,13 @@
 /* i18n_algo_hash.js —— 算法说明多语言（第二片：单向哈希）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
- * 数组顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru，与 i18n.js 的 LANGS 一致。
+ * 数组顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  *
  * ⚠ 本片只收录「纯单行、且原文不含【验证】分节」的较短条目。
  *   长篇条目（ctr-drbg / hash-drbg / bcrypt / bip39-seed / ascon-* …）单独一片，
  *   因为它们的 zh-CN 必须与运行期 info 逐字相同（含 \n），混在一起更难维护。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

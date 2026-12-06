@@ -1,0 +1,11 @@
+{
+ "source": "GM/T 0044.4 · gmalg (纯 Python 国密实现, 含 SM9 密钥交换) · GmSSL 3.1.1 本地副本",
+ "note": "GmSSL 3.1.1 实测只有 sign/enc/KEM，无 exchange API；官方 KAT 未取得，本批不接线",
+ "existing_sm9": [
+  "sm9-pairing",
+  "sm9-sign",
+  "sm9-keygen-enc",
+  "sm9-kem",
+  "sm9-enc"
+ ]
+}

@@ -2,7 +2,8 @@
  * 顺序与 i18n.js 的 LANGS 一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
  * zh-CN 由生成脚本从运行时 INFO 原文直接注入，不手抄（避免原文漂移）。
  * 用 push 注册：写成挂属性会让译文片根本不被加载而测试仍绿。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

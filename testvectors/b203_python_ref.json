@@ -1,0 +1,17 @@
+{
+ "wif_uncompressed": "5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf",
+ "wif_compressed": "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn",
+ "bip85": {
+  "seed": "000102030405060708090a0b0c0d0e0f",
+  "derived_priv": "057d84dbdd03f68af95cbb252a4f16af68650d416eafe2b5d2e326c65c8583e0",
+  "entropy": "a8117f2ba9ed92d57c35e5997ecf9ca82107c595084725ecac4ffbc1ee1ba722"
+ },
+ "slip10": {
+  "seed": "000102030405060708090a0b0c0d0e0f",
+  "master_key": "2b4be7f19ee27bbf30c667b642d5f4aa69fd169872f8fc3059c08ebae2eb19e7",
+  "master_chain": "90046a93de5380a72b5e45010748567d5ea02bbf6522f979e05c0d8d8ca9fffb",
+  "path": "m/0'/1'/2147483647'",
+  "final_key": "905a0524d571df92dcf3765144be37e6b9cf60c72893fe093a3cfad14556f5be",
+  "final_chain": "dda664bc428f579503512dea9abb2bc52bbf15613ea6b39839313972dce31106"
+ }
+}

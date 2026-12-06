@@ -1,7 +1,8 @@
 /* i18n_algo_obf_b190.js —— b190 新增/挂回档位的八语译文
  * 顺序：zh-CN / zh-TW / en / ja / ko / fr / de / ru；zh-CN 取自运行时 INFO 原文。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
   var INFO = {

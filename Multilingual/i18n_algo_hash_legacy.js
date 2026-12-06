@@ -1,7 +1,8 @@
 /* i18n_algo_hash_legacy.js —— b191 五个哈希条目的八语译文
  * zh-CN 取自运行时 ALGOS[i].info（由 _b191_genjs.py 同串生成，不手抄）。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
   var INFO = {

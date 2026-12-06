@@ -14,7 +14,8 @@
  *    缺译那一格留空串 ''，会自动回退 zh-CN。
  * 4. 【校验】testscript/t_i18n_algo.js 会逐条比对「本表的 zh-CN」与「运行期 ALGOS[i].info」。
  *    算法说明一旦改动而译文没跟上，测试会直接报「原文漂移」——不会静默显示旧译文。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 
@@ -361,7 +362,8 @@
     return -1;
   }
 
-  /* 取某条算法说明的译文。未收录的条目原样返回中文原文（增量覆盖的关键）。 */
+  /* 取某条算法说明的译文。未收录的条目原样返回中文原文（增量覆盖的关键）。
+     es / pt-BR / it / id 为后加语言，本表仍为 8 列；索引越界时优先回退英文（见 README 覆盖说明）。 */
   I18N.algoInfo = function (id, fallback) {
     var i = langIndex();
     if (i < 0) i = 0;
@@ -369,7 +371,9 @@
       var row = TABLES[t][id];
       if (!row) continue;
       var v = row[i];
-      if (v === undefined || v === null || v === '') v = row[0];   /* 缺译回退 zh-CN */
+      /* es / pt-BR / it / id 的增量表仍是 8 列：越界时优先回退英文，不机翻、不退回中文墙 */
+      if (v === undefined || v === null || v === '') v = row[2];
+      if (v === undefined || v === null || v === '') v = row[0];
       if (v === undefined || v === null || v === '') v = fallback;
       return v;
     }

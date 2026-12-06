@@ -1,0 +1,2110 @@
+{
+ "source": "google/adiantum official test_vectors (ChaCha / ChaCha20RFC)",
+ "sets": {
+  "ChaCha20_16.json": [
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 1)",
+    "input": {
+     "key_hex": "0e1cac747a2c4d4aca96dfbd0a97e5c4",
+     "nonce_hex": "c59d134767c56c35"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "5d5a495f40de1feaa56222372de6f24b59fd29ea805b4b7f1a046f6dcc732f588df412cfe590220dc6f297c032136372838063e64b77fec588cc2cda66206f84"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "f3f0dc7a4df0a4fed5c2bc69af44920a71cb94c83952885662306cd9d970efcd86426eab9e275c0d3ac828614fc5edb5619e8ca6875f1cb3f15710c5a93eb7a4"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "7041b0b6b118872807c33a91357c1d040b94470729d328de7a47abfd2ee428bc98976c8b82764b7ada8f87d38f30fd4ed015c91c87da205a2e9154fd97f33666"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "b1e87887ab4abd130824312c4a1710f83c7c14aed8e84daf64f3fff9e4a251645ec22441f28719de713b8e1bdbc2a7d71fb9b954db858abd72d1227f1d9aca1e"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "083ceb7b74fd4f96455a4745656c4d2f8ab2c8092bde540c36e5d935b3ae52e10b3cf131dfda8b2b99e96f9bd9d1d99476eb2a1d8e50819edb52aaa58c072a4a"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 2)",
+    "input": {
+     "key_hex": "2ca6db3d175b388eec6b350976313b8a",
+     "nonce_hex": "f303bcf6a70ab0cd"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "50290888ccf5315137aead84171616acdd3c914525b6e562be81d88108dcc9d30a21429ba4da40c954a3fec25f2b0e04aec956a644ad4fac2fc99619666c36e4"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "48b53a5bebb03fc3bb4572d540bfff8bc82a65b87935be10f9ded4895a34dafea6e0175a97a691a2b74a7509ef32a948eccd2177f155b17d7612ffc25d242d0e"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "6fcd1e8da89172203097cf9d052f1de5a3ca20006877526ab91515a47d2a6798e221c380b4940438d03185ffab0b0a3a80ba3e2a129960b9c509bfc8d1938e8a"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "d9aa15c0c4ae6416278eca458a8a6a9b383f5df69f371010c8c07ac5059d4fb2189ce83ce75a1cc495ca3d0202e680dd8030453d10f5ecd70a87c35e82af5f35"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "d942d167b4d8bd6ff140b84f6709baa756ede25b5c5f6f94b2a04fdf64244ed036384c030fd2c05b62c4d4340a059f419d76767de6c804d6becfaaffee92c812"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 3)",
+    "input": {
+     "key_hex": "9df6a07af42e3acd3951b9ae6c29e86c",
+     "nonce_hex": "bf1d6181b935c3db"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "94585a922c4192eed7b3bbb982094a7b21f80b7c6fcc01e03c4c8cbf0ab5902bddc5bb02b7f7226caa3925cfc7a22fbca8ab7cbcff56096494b12a2debedabf6"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "f42986ba963459b2a7ef5f82cd56d7780c3e78d55509fb8484f40b6f98b15a5dd60d0415e6152cf5f53393aa9f2b89b61d2ef16c0278c35acc57fbb64cf711c0"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "405b50a94e8c2f0e3756e8b2e0a98243ea84cd8d41f0c24f3d34189d9aeec70bcd2d3f80e70f4a4a6d5a94d43097a519a55749b186e07940ff979c9c3cac6da1"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "70610fdd08e4b632b4ac124561b90aaf43c25fb32d2f74661b7e56ec746deff690162fb44812f36ff9aaa560b7d6ef59a20063e6e0c1cf4c64beab0d2b52d748"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "8798bd99e38a0d4e1d363fb4bb75d1486c175037784284f20f8b8286da7a37ea6ae7c863d04389bb28d08ca9e53890d57ea22ffb524a5a888ee56d37f80676fc"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 4)",
+    "input": {
+     "key_hex": "47ce0167e89361a22d55396c94a7354b",
+     "nonce_hex": "829aa86650c19556"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "2d7cf349e8134be9130b075e13cb8ffe885ffedc98b9985ed6b31004d7e9508e645b1f22befe77747a5eab5892b46c151de8bf25bca42e61571ee3ffee73b0ec"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "bfbdc8aef89620bb0425443e2ad81d4a5873b582fe255ea015df41fa8bcf10a2cf4e2134f5b05422dabc1193f33405fad8d21618fe56cfba2bb0c2f114ac5777"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "01e4033f55c08756662d9f21c7f99e7c2cdf354ddc57015cf14192b2756dbed45315193aa39999a26e1219b5dfaf7fbc1cad8e67e08528a5bbeae3c269145ae4"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "2bc277df94005edf39588957e3e7b4db5756b35ae8b3e84e2078febf4dd8f68c8cc5b959178d7489d0c64abd7e73b78fd30672712a21b4fc9d2cfdb170a5a5d7"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "91507fdfc08ec5d1772d1bea458118790ef924d648727bfb5fda8dedf000d3feb14c542f5a1016fd175186f98bceee776047c7c9342334f9abca9818cd11cbe3"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 5)",
+    "input": {
+     "key_hex": "69457f961ad8e7c52d66957289f62ad0",
+     "nonce_hex": "a32871b60ba146dd"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "c9b114342d419fd9ae64edd6920ddcee64e6f0a8f36ac5622df607399aa4e61480157f44fdaf2928cffc9e867c3ce0493794d869c79d14dd3b35d6e74893d02a"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "88bb372bd85de8b382bd23ad4b275334a14b7747cf5aeb921e96b1abf4eba60d8abdfe199e1be0a1fb946ecebf67b549fcc2668d6bc996f4ed451372a7796109"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "64cb8a439f7ca9c6106273fe7c5c321639249016bf8cab45573b4d99e612fa141062469f0829e1d985cbe583648aa07157d1074ed5c35211b53c528c5c051a58"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "3d6518bfafdd08696d562dc24df1ffc8f05c3e77d808e9bf541bc3c16de18f71b1de245fae798b0dfe2495deac3b83b564763c8d59b5db9793b5fdd8e6ba7f67"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "13397ba92cd43ced866bb683291484c883c7b028329731db71056196e42b4803facbf1982878cfc09f1b0cbf6efb0a60007314283fcac3525ef9ec38859b8547"
+     }
+    ]
+   }
+  ],
+  "ChaCha20_32.json": [
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 1)",
+    "input": {
+     "key_hex": "bb46d11f8c91035334e5259c8104211c3b295461ee7a79a775f102e9b3aed61a",
+     "nonce_hex": "43715a0da0dd6096"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "f620113a9fa0bab071de4a981f75665d70e007716da809ee10c7f8ee9c238fc4f81c0fb4c6c03fcb0f45b92ce4ca776a04b301cafd9707c92f30e7c4f7072599"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "4be88e58fb78936194931d1ffcb53724d31d8e291f41192f971e5a8ce22442820716bbb08276698736ccf6ac68c15b476515af81e456bf7c89b25f7e518d96ec"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "d3f42ee74851d52bba62243d8f7c795fd74918eec75ae73784b5632a59820082c16cc321980ad46511c65b742e59b7b65f6882b6e0975863e6bb6573a0f9f2bb"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "49d51e85cff70f25ec0097db10ad97ef46bfd748aa33756f386c58f0444b96c44c14eec0c911cf4fc6a5023eddb66eeaab057d5a7d93a560b8f34b2f45beec9b"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "ecfb7da32ab2891cd09eadbc2659f2604aa99b380e95db40bed3ef5809b76558c28fa7940a34c68ff6e13a972a28eff17a07023962ede1498a334611b59823ad"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 2)",
+    "input": {
+     "key_hex": "8231752631423d0954158706358a5e35bc4715eb4dd503c8d2d9b79bb5bf74a2",
+     "nonce_hex": "894c18c02b9e3ad6"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "e48080ff9bbff5c3ff7a72ba50e1e93410c7f6127a3bbe69839a98c397541f0aa044ea9d7947c8d5d61693725c1a287d7676ab27cacbeb6beeb08a4440459ed0"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "a260c888310427d77ea0dd6b566f6920bd1aabaeb744dbc0d5e89c7ea5111d7d6ef068e9522830e940875da2370a255a1639b8725a67896626ed39bc170c05a3"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "c946334e0190af2147d4ff568469ea2fddee9024ce3b11298c8deefdbdf9abbe01792b8521a4b290cdd450e1da3376f2e58aa2673914eb919592c423c88b424d"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "3a050b5e2a640eb8e67f064daa4fa3f02c541974bf9b2311ee67107dfe51c06ce00e8c6a4befd38671974fb3b10399083377181e7b386c0e05c38ed7ca9342b4"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "8d09886183b522c400ef4f21b06124af88f45a79b327e2e933dd712ba79efcb38153a49ebfc9e82879aa6b4bede76bb5effca5220bebecfed2ba5c6721aa20ca"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 3)",
+    "input": {
+     "key_hex": "99a8fdd951097428dae66452a28d06bfa12b80f41ff50d9e83c5a75698d255f0",
+     "nonce_hex": "0a837a6e61fbec96"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "ad0352faee0e3b6295ada678188506542f6e6f916a03cbc3631c4e457144455107e7a053e8f2b7b1e23931fb324ed309637303197ab6695fbe9ad38b6a15cc46"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e6f08320bd450590c933569a3e731203c60c80ac25faf036f1f71e4be69db1551c511913e4224d3f780c84143790418fa96134c0139612881b3171bbb9c34343"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "ba8b143a5c4272831f96a103519aaf627894acc7c76e23f564f31ad53f9d6af733082d1f8bcb2870a85b4660980faecbcf8e18f5399b462018dca9f1a4ea74a0"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "ac85081588d29e7b799649e30820123ad7a5b6487fedac00a5617d050ac31e4343284243ea77e996d0e14eb43692d9ff8296bd96dbd5623e9ffd88eb00185c97"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "191a0adc7a42e800e983cf61b2a741cd3ce601cb24060beeb383e7fee13f813ad671f3a38ad82e244e1b5970d6dc82f21a4961a0c935b05fa969423aeea2582b"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 4)",
+    "input": {
+     "key_hex": "45fb1c46296eaa3c2d79ade978983ad29e27ad50035dff6c45e79b640441ef66",
+     "nonce_hex": "8db785dc726947ab"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "6b839f03e2965961dcccb5cb2c59bcb43b7c36ab3b23ba8694f2ecca7a08a83b6d697aa32e90948117540909f2525ecd92539ebb5b19d52bc39a6fcd8afd2f39"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "076598587ba43de378f373ac2ada5e604a40e8675777bf91b1836e785aa84705fc098766ca3aafc1d045953a844e583ca64c1c37b353194883fc63600f6a92c5"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "41ce32107bb76898a815846c9aef655cf6d09d4bb22b40541b28bc26dc2576924f12050d98668e3fbc2cb4bb8fbc5073c3937a006115a26c25492bcefc2fb7c8"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "af00238f67679063d01461c46e51edc6074a0d3e3ae2ba2584692f438ab3e6f083d6905ed2059dd05b08df9bda52c579d8acd5f18b008e05a683619398cdcd32"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "af55421f4b24382209d8879ab23e56f7b32c3012a05507367be37c9028222feca27b151921fc5d37b003d8539881796c58b24c64466aa7fb4ddb47f2f5f2993d"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "Random ( 5)",
+    "input": {
+     "key_hex": "a067065c6acc7c508663d748300cab478cc74ed3ac3ce281a61dd79e1a76e422",
+     "nonce_hex": "72abc1cb32cccd4a"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "e0681ff644e3027a5226283a507aca6b7b10163435a68753acaf289a2477ec56b0c3697794b3dc55b6ba3bd1abf464b8be74218b3d4d124794a8e6de5de7ca69"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "829b324b12472bea93dcc1488ba2587671901b5eec5f1f6f00265c5ebad78fc76a359d42ed0e8f0a2342e8c6579363b52bf724a2594d2e2fedb582f9fbf3f2bd"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "ab9cad4e80cd0d8527d08484b91d5b81c6e8d88b26333ea075b930509d1304d4538e28101a8942d24c72b5183a3432dd3c5993a5b9c910ee4384a454804ab90f"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "0398fd14f68e41fa2e61bca513be1b0d0ed0677053ce632d6a1a7c5e4914237b4e3b2a0ffd85810703e5c8ccb1b64f5ce2b586490e91e3e6d93bfcff438ee886"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "252d5dc61809e0817a8bd26fc94bdff2bf986eaf9b144ea10aeed5e9e2cab2a3dc171d7266ee4ffec3a5a29f9ce8927c27b1ae23da3b9580eb0925f26ab11723"
+     }
+    ]
+   }
+  ],
+  "ChaCha20RFC20_32.json": [
+   {
+    "cipher": {
+     "cipher": "ChaCha20RFC",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 12
+     }
+    },
+    "description": "Random ( 1)",
+    "input": {
+     "key_hex": "a527fbfa8c831437bf6c6068818f27570d98f973a4306553c75b804aa7918349",
+     "nonce_hex": "63de634390d0b5d8119e95e2"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "bb47573761e434fe860ecd25e67ac02cc3caf0ac4f3e1a53df843b765a336aebd6bee36930b19ba127b2d9f5d81f413dadaf6a89f94a2cdd376d14ef9fcf6de7"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "24e21644f948a9118fc869bea634e0914933ef1acd4a325931c4a100791fd5275177265803b0c8ac64431bd31fa146587b641169cbd46f1c3d7ad5edd33da1b3"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "3fb0a59dfb0aeda4d201beff67ed110a6ccad6dcbc32f4361076714eeb09c588815a8b7be490633b9e639ac8755245805ea85bd19c0660861b010cf680ee02f3"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "e15745d912814d806ebd8e48615708f2aa65950798af81578bf5a993eb69ebca0220ff584806ba1dd577f45896be505d6bd4ddc16a438287b300c8fd78acfca7"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "fdaa3811aa6d9b8db651f3b1a21337a8226f872452690ffb8eea8a8393e36187b76485e6a40a43ae4cf05e6cbb97a425cc960453805ba53abc54be9f95eed039"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha20RFC",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 12
+     }
+    },
+    "description": "Random ( 2)",
+    "input": {
+     "key_hex": "1aa099e72a9127280a533c465807c4e977c1da3497c4ca5cfd11fdfc9cd1ae7b",
+     "nonce_hex": "8f170e0f5ff55db6ae16a40f"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "dbecb1a60be9dc8902e3f6f7c32a70fa2c2c27a8262ea17d94813758c6b5b0441e101ac4d9be81feedb71ef0b413b59c91851154f6f5bed775654cccf6da3411"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "daef18411440851f2474992e1cc52437ed003e7c204c5e128a73f3a9794cdd2609039401016f12e29527d2c75a33a8da4a2ebc82491997b3d379519822e892c9"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "15a31aa52b192118b4739d3a4fa55975dc6f68c755ea4a74aa0a1a54357e42fc79a43d51b9dca2f86fcafafde8b32a2413ea1fa3428132bd61ba3cf6430e034a"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "2963105d8de4d756e09ba7c0867d4b6fcdd32afad63cafe149ab6cbcf12fa7693c8baada0f0a686bb4e343031779a4abceaa764d91ad287f0378f2abb7718349"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "99e74f298402a22b0c023b54a0a33acbd69ab895803de5164e089acc60ce04542caab8d99ca6432d61da26650941487ff4d58ad40164e2c5f87ebeed90872854"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha20RFC",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 12
+     }
+    },
+    "description": "Random ( 3)",
+    "input": {
+     "key_hex": "e442d8ff19376adf53618e7d79190e18c3e3b1e7d937043e3f430a47d946c506",
+     "nonce_hex": "c00b717c524eb34c20c7b6de"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "02b2da986f8cf7d387768a90db246a36f3c01d8280f616b354510b3c09c084acf8b959b505c5f6f8e912abab863b85d6d3d111098ca46f9edbde3711c89bfc01"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "8ae70a10023611aa4d6d34b57314d9339b2294b001204e1c58d77e78fee060bf7d886611eb0b23806c457c237f5cc493db280fa67799a51131c491f4ab497be8"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "49d4e9d14651695bb8d44e20bbb4904bb8f50d2495203e61dc3926e11ec4140b014c97e1033201b73b675795b16b888a9128d1617bd6f755d81ac4dc3286542a"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "a653f58a7537a87b1e1e0fa97e0348a1222b7f0b1709814eb2cbf0d747479d6536b5663366a57d5975290099f761599f7f569024ba91cc0b537e65f037e93f8a"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "e6ce13a6617ac3958f220da1be2a1e7881f959b0e0ba67e69c86ef6ad06d2d4cc0b0d97385457989e6c9b697b241f47470467826606cca4eb915fc63eb8805ba"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha20RFC",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 12
+     }
+    },
+    "description": "Random ( 4)",
+    "input": {
+     "key_hex": "351450fbc5b57325ae1f35ef778a0f710f02ccbbcaca1438e2f841c5bdaf08a8",
+     "nonce_hex": "dd10fd4b07050a46161996b9"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "fefc8388c18021de09d21bc2583407329129212afae182e707eeff7eb4b47ee127e2f2442fe3239a6e313406c82a6e9596b23de16ea4d8037e00251b5c660f3c"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "9d75f1fe20a4dbb1126da9ee888cddd73bdb72a8de65911dc8dd3cb2a2ada82997376251b4ec260677530d247ef21e25bb5744030da8687a5c93b78918f0407c"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "dd32e5ab6fcd5531cfc3afeb3d1c3b7fc47ff3a216ed34e4005b2766038f607fffe5e096cf9d7d1d260bb7cbe8e529822a482f3df09e07b1de47747f33b730f4"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "e774ff91fa86c2f35abcc3603c6925915dfa80767653c9408a93a8b0744b0f56004b9c9ebe9518ce3da031f3cb3d9fd127069a498ebff247b09bde6e6ad83ddb"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "ab56ae763d828907f5d1da2b9ef32b4b9c7d1331310b624e4eed322648fe5ea1a879f573c7cc27779be345f73970835c240382dc02f08f17fe56c01dc4fae75d"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha20RFC",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 12
+     }
+    },
+    "description": "Random ( 5)",
+    "input": {
+     "key_hex": "051d9e0604b9486a1e84c794d08cbac79daae268142150557365890b25cf5de9",
+     "nonce_hex": "c985f7e14e48345570610462"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "318c61e8f581dc9b4c36c7bbe6964a8153bfc85150e6591c4e325c1fa1b999e88db06f1af581902ccafeafbf3ffa237e8aedbef698e431154468940bbe68f442"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "ae697aac58a6b0ffdfd117a7224e7622d94984da433bec5ef2ab04fa4540ce886fc44b5b8acd6ee3265fd17c742c3a530534192995520d6fdc2b6e1926cadfbb"
+     },
+     {
+      "input": {
+       "offset": 1023
+      },
+      "result_hex": "bd6ddafdfc3b17244e50b880f2aecc949c1d6e545b01fbc7bb2e113f23334f9a1371a37085dd4e24ed3b6dc30ff77d87dc09bbe4408560159df40b4fae58d1de"
+     },
+     {
+      "input": {
+       "offset": 1024
+      },
+      "result_hex": "c32112a70ed1945f2c59902bfc570cb41a575a2d96602124ede73399a458860d128e461b6dd0c31a5680866e97d5dd6434e9f26ef38ab4b8eb7a3bfda19c67c1"
+     },
+     {
+      "input": {
+       "offset": 2048
+      },
+      "result_hex": "4e2e3271edc74ca814c788e7258507dbd3b369cece6d4a5e1fd4a7214ede9a7587ed3b229aef68fdef3ff32b9af7d3764536d87781a0d282351a588e87cbf64b"
+     }
+    ]
+   }
+  ],
+  "other.json": [
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 128 8",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "e28a5fa4a67f8c5defed3e6fb7303486aa8427d31419a729572d777953491120b64ab8e72b8deb85cd6aea7cb6089a101824beeb08814a428aab1fa2c816081b"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "8a26af448a1ba906368fd8c83831c18cec8ced811a028e675b8d2be8fce081165ceae9f1d1b7a975497749480569ceb83de6a0a587d4984f19925f5d338e430d"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 128 12",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "e1047ba9476bf8ff312c01b4345a7d8ca5792b0ad467313f1dc412b5fdce32410dea8b68bd774c36a920f092a04d3f95274fbeff97bc8491fcef37f85970b450"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "1d43b61a8f7e19fceddef368ae6bfb11101bd9fd3e4d127de30db2db1b472e76426803a45e15b962751986ef1d9d50f598a5dcdc9fa529a28357991e784ea20f"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 128 20",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "89670952608364fd00b2f90936f031c8e756e15dba04b8493d00429259b20f46cc04f111246b6c2ce066be3bfb32d9aa0fddfbc12123d4b9e44f34dca05a103f"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "6cd135c2878c832b5896b134f6142a9d4d8d0d8f1026d20a0a81512cbce6e9758a7143d021978022a384141a80cea3062f41f67a752e66ad3411984c787e30ad"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 256 8",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "3e00ef2f895f40d67f5bb8e81f09a5a12c840ec3ce9a7f3b181be188ef711a1e984ce172b9216f419f445367456d5619314a42a3da86b001387bfdb80e0cfe42"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "d2aefa0deaa5c151bf0adb6c01f2a5adc0fd581259f9a2aadcf20f8fd566a26b5032ec38bbc5da98ee0c6f568b872a65a08abf251deb21bb4b56e5d8821e68aa"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 256 12",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "9bf49a6a0755f953811fce125f2683d50429c3bb49e074147e0089a52eae155f0564f879d27ae3c02ce82834acfa8c793a629f2ca0de6919610be82f411326be"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "0bd58841203e74fe86fc71338ce0173dc628ebb719bdcbcc151585214cc089b442258dcda14cf111c602b8971b8cc843e91e46ca905151c02744a6b017e69316"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC1: All zero key and IV. 256 20",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "76b8e0ada0f13d90405d6ae55386bd28bdd219b8a08ded1aa836efcc8b770dc7da41597c5157488d7724e03fb8d84a376a43b8f41518a11cc387b669b2ee6586"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "9f07e7be5551387a98ba977c732d080dcb0f29a048e3656912c6533e32ee7aed29b721769ce64e43d57133b074d839d531ed1f28510afb45ace10a1f4b794d6f"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 128 8",
+    "input": {
+     "key_hex": "01000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "03a7669888605a0765e8357475e58673f94fc8161da76c2a3aa2f3caf9fe5449e0fcf38eb882656af83d430d410927d55c972ac4c92ab9da3713e19f761eaa14"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "7138c25c8a7ce3d5e7546746ffd2e3515ce6a4b1b2d3f380138668ed39fa92f8a1aee36258e05fae6f566673511765fdb59e05163d55a708c5f9bc45045124cb"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 128 12",
+    "input": {
+     "key_hex": "01000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "2a865a3b8999fa83ae8aacf33fc6be4f32c8aa9762738d26963270052f4eef8b86af758f7867560af6d0eeb973b5542bb24c8abceac8b1f36d026963d6c8a9b2"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "d82ce0cad37d51b1052c33144a30a8239c9fca6284ac5ea750bebb2d224dbb39aa4e7acd511f8cef15a5c490590e38e96397c06cd21c389cb8b1159c240c9c0e"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 128 20",
+    "input": {
+     "key_hex": "01000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "ae56060d04f5b597897ff2af1388dbceff5a2a4920335dc17a3cb1b1b10fbe70ece8f4864d8c7cdf0076453a8291c7dbeb3aa9c9d10e8ca36be4449376ed7c42"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "fc3d471c34a36fbbf616bc0a0e7c523030d944f43ec3e78dd6a12466547cb4f7b3cebd0a5005e762e562d1375b7ac44593a991b85d1a60fba2035dfaa2a642d5"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 256 8",
+    "input": {
+     "key_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "cf5ee9a0494aa9613e05d5ed725b804b12f4a465ee635acc3a311de8740489ea289d04f43c7518db56eb4433e498a1238cd8464d3763ddbb9222ee3bd8fae3c8"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "b4355a7d93dd8867089ee643558b95754efa2bd1a8a1e2d75bcdb32015542638291941feb49965587c4fdfe219cf0ec132a6cd4dc067392e67982fe53278c0b4"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 256 12",
+    "input": {
+     "key_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "12056e595d56b0f6eef090f0cd25a20949248c2790525d0f930218ff0b4ddd10a6002239d9a454e29e107a7d06fefdfef0210feba044f9f29b1772c960dc29c0"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "0c7366c5cbc604240e665eb02a69372a7af979b26fbb78092ac7c4b88029a7c854513bc217bbfc7d90432e308eba15afc65aeb48ef100d5601e6afba257117a9"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC2: Single bit in key set. All zero IV. 256 20",
+    "input": {
+     "key_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0000000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "c5d30a7ce1ec119378c84f487d775a8542f13ece238a9455e8229e888de85bbd29eb63d0a17a5b999b52da22be4023eb07620a54f6fa6ad8737b71eb0464dac0"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "10f656e6d1fd55053e50c4875c9930a33f6d0263bd14dfd6ab8c70521c19338b2308b95cf8d0bb7d202d2102780ea3528f1cb48560f76b20f382b942500fceac"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 128 8",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "25f5bec6683916ff44bccd12d102e692176663f4cac53e719509ca74b6b2eec85da4236fb29902012adc8f0d86c8187d25cd1c486966930d0204c4ee88a6ab35"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "5a6c9976c7bc6e78baf3108c5364ef42b93b35d2694d2ddf72a4fc7ecdb968fcfe16bedb8d48102fb54f1ce3636e914c0e2dadc7caa2ab1929733a9263325e72"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 128 12",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "91cdb2f180bc89cfe86b8b6871cd6b3af61abf6eba01635db619c40a0b2e19edfa8ce5a9bd7f53cc2c9bcfea181e9754a9e245731f658cc282c2ae1cab1ae02c"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "4366d288f0f88e001680bc02f1b19a9637a261a13bd83e312f3758ea89ba72223d65b1cd40cea478b20f4e2bbb9a98ea05fabc05f86df9a289326d379afb99b9"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 128 20",
+    "input": {
+     "key_hex": "00000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "1663879eb3f2c9949e2388caa343d361bb132771245ae6d027ca9cb010dc1fa7178dc41f8278bc1f64b3f12769a24097f40d63a86366bdb36ac08abe60c07fe8"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "b057375c89144408cc744624f69f7f4ccbd93366c92fc4dfcada65f1b959d8c64dfc50de711fb46416c2553cc60f21bbfd006491cb17888b4fb3521c4fdd8745"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 256 8",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "2b8f4bb3798306ca5130d47c4f8d4ed13aa0edccc1be6942090faeeca0d7599b7ff0fe616bb25aa0153ad6fdc88b954903c22426d478b97b22b8f9b1db00cf06"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "470bdffbc488a8b7c701ebf4061d75c5969186497c95367809afa80bd843b040a79abc6e73a91757f1db73c8eacfa543b38f289d065ab2f3032d377b8c37fe46"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 256 12",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "64b8bdf87b828c4b6dbaf7ef698de03df8b33f635714418f9836ade59be1296946c953a0f38ecffc9ecb98e81d5d99a5edfc8f9a0a45b9e41ef3b31f028f1d0f"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "559db4a7f222c442fe23b9a2596a88285122ee4f1363896ea77ca150912ac723bff04b026a2f807e03b29c02077d7b06fc1ab9827c13c8013a6d83bd3b52a26f"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC3: Single bit in IV set. All zero key. 256 20",
+    "input": {
+     "key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+     "nonce_hex": "0100000000000000"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "ef3fdfd6c61578fbf5cf35bd3dd33b8009631634d21e42ac33960bd138e50d32111e4caf237ee53ca8ad6426194a88545ddc497a0b466e7d6bbdb0041b2f586b"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "5305e5e44aff19b235936144675efbe4409eb7e8e5f1430f5f5836aeb49bb5328b017c4b9dc11f8a03863fa803dc71d5726b2b6b31aa32708afe5af1d6b69058"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 128 8",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "2204d5b81ce662193e00966034f91302f14a3fb047f58b6e6ef0d721132304163e0fb640d76ff9c3b9cd99996e6e38fad13f0e31c82244d33abbc1b11e8bf12d"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "9a81d78e9e56604ddfae136921f51c9d81ae15119db8e756dd28024493ee571d363ae4bbcd6e7d300f99d2673aeb92ccfc6e43a38dc31bacd66b28f17b22b28a"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 128 12",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "60e349e60c38b328c4baab90d44a7c727662770d36350d65a1433bd92b00ecf483d5597d7a616258ec3c5d5b30e1c5c85c5dfe2f92423b8e36870f3185b6add9"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "f34dab6c2bc551898fbdcdfc783f09171cc8b59a8b2852983c3a9b91d29b576112464a9d8e050263e989906f42c7efcac8a70a85bb7ff2211273fbd4cad96142"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 128 20",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "992947c3966126a0e660a3e95db048de091fb9e0185b1e41e41015bb7ee50150399e4760b262f9d53f26d8dd19e56f5c506ae0c3619fa67fb0c408106d0203ee"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "40ea3cfa61fa32a2fda8d1238a2135d9d4178775240f99007064a6a7f0c731b67c227c52ef796b6bed9f9059ba0614bcf6dd6e38917f3b150e576375be50ed67"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 256 8",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "e163bbf8c9a739d18925ee8362dad2cdc973df05225afb2aa26396f2a9849a4a445e0547d31c1623c537df4ba85c70a9884a35bcbf3dfab077e98b0f68135f54"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "81d4933f8b322ac0cd762c27235ce2b31534e0244a9a2f1fd5e94498d47ff108790c009cf9e1a348032a7694cb28024cd96d3498361edb1785af752d187ab54b"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 256 12",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "04bf88dae8e47a228fa47b7e6379434ba664a7d28f4dab84e5f8b464add20c3acaa69c5ab221a23a57eb5f345c96f4d1322d0a2ff7a9cd43401cd536639a615a"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "5c9429b55ca3c1b55354559669a154aca46cd761c41ab8ace385363b95675f068e18db5a673c11291bd4187892a9a3a33514f3712b26c13026103298ed76bc9a"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC4: All bits in key and IV are set. 256 20",
+    "input": {
+     "key_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "nonce_hex": "ffffffffffffffff"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "d9bf3f6bce6ed0b54254557767fb57443dd4778911b606055c39cc25e674b8363feabc57fde54f790c52c8ae43240b79d49042b777bfd6cb80e931270b7f50eb"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "5bac2acd86a836c5dc98c116c1217ec31d3a63a9451319f097f3b4d6dab0778719477d24d24b403a12241d7cca064f790f1d51ccaff6b1667d4bbca1958c4306"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 128 8",
+    "input": {
+     "key_hex": "55555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "f0a23bc36270e18ed0691dc384374b9b2c5cb60110a03f56fa48a9fbbad961aa6bab4d892e96261b6f1a0919514ae56f86e066e17c71a4176ac684af1c931996"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "950f754e728bd061d176ecf571c62a5ea5c776697b3193d3ea94cf17d7f0a14e504859d1a67c248ab298be3bb7eded3a23f61b6c5bd1a5a4cfc84bfc3d295ac5"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 128 12",
+    "input": {
+     "key_hex": "55555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "90ec7a49ee0b20a808af3d463c1fac6c2a7c897ce8f6e60d793b62ddbebcf980ac917f091e52952db063b1d2b947de04aac087190ca99a35b5ea501eb535d570"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "8f78ccea3d9452584450101ac495cd166efd69426b47fa6e8e788921f29e3d547364b952913173a5bac500e89d8c66c6ce51ed626d0da8dc94deec92125ea48d"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 128 20",
+    "input": {
+     "key_hex": "55555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "357d7d94f966778f5815a2051dcb04133b26b0ead9f57dd09927837bc3067e4b6bf299ad81f7f50c8da83c7810bfc17bb6f4813ab6c326957045fd3fd5e19915"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "ec744a6b9bf8cbdcb36d8b6a5499c68a08ef7be6cc1e93f2f5bcd2cad4e47c18a3e5d94b5666382c6d130d822dd56aacb0f8195278e7b292495f09868ddf12cc"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 256 8",
+    "input": {
+     "key_hex": "5555555555555555555555555555555555555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "7cb78214e4d3465b6dc62cf7a1538c88996952b4fb72cb6105f1243ce3442e2975a59ebcd2b2a598290d7538491fe65bdbfefd060d88798120a70d049dc2677d"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "d48ff5a2513e497a5d54802d7484c4f1083944d8d0d14d6482ce09f7e5ebf20b29807d62c31874d02f5d3cc85381a745ecbc60525205e300a76961bfe51ac07c"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 256 12",
+    "input": {
+     "key_hex": "5555555555555555555555555555555555555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "a600f07727ff93f3da00dd74cc3e8bfb5ca7302f6a0a2944953de00450eecd40b860f66049f2eaed63b2ef39cc310d2c488f5d9a241b615dc0ab70f921b91b95"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "140eff4aa495ac61289b6bc57de072419d09daa7a7243990daf348a8f2831e597cf379b3b284f00bda27a4c68085374a8a5c38ded62d1141cae0bb838ddc2232"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC5: Every even bit set in key and IV. 256 20",
+    "input": {
+     "key_hex": "5555555555555555555555555555555555555555555555555555555555555555",
+     "nonce_hex": "5555555555555555"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "bea9411aa453c5434a5ae8c92862f564396855a9ea6e22d6d3b50ae1b3663311a4a3606c671d605ce16c3aece8e61ea145c59775017bee2fa6f88afc758069f7"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e0b8f676e644216f4d2a3422d7fa36c6c4931aca950e9da42788e6d0b6d1cd838ef652e97b145b14871eae6c6804c7004db5ac2fce4c68c726d004b10fcaba86"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 128 8",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "312d95c0bc38eff4942db2d50bdc500a30641ef7132db1a8ae838b3bea3a7ab03815d7a4cc09dbf5882a3433d743aced48136ebab73299506855c0f5437a36c6"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "ef5ad3d6a4f6c35d9d66c2e34005b91bbbe3099e135a00ce2f700745be6253195824d4b19f69731b6177e624358c7977e67552f519b470e3f7a8ec965dc3beda"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 128 12",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "057fe84fead13c24b76bb2a6fdde66f2688e8eb6268275c22c6bcb90b85616d7fe4d3193a1036b70d7fb864f01453641851029ecdb60ac3879f56496f16213f4"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e9e61945b8d854a1749a7c1fc5fb584dcfc68c558e6efe045b51d513ebeb093fbe91d7ba36dc6f0c8c7cfa66654ad99d64c342bb3047368b7edddf836c7253cc"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 128 20",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "fc79acbd58526103862776aab20f3b7d8d3149b2fab65766299316b6e5b16684de5de548c1b7d083efd9e3052319e0c6254141da04a6586df800f64d46b01c87"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "1f05bc67e07628ebe6f6865a2177e0b66a558aa7cc1e8ff1a98d27f7071f8335efce4537bb0ef7b573b32f32765f29007da53bba62e7a44d006f41eb28fe15d6"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 256 8",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "40f9ab86c8f9a1a0cdc05a75e5531b612d71ef7f0cf9e387df6ed6972f0aae21311aa581f816c90e8a99de990b6b95aac92450f4e112712667b804c99e9c6eda"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "f8d144f560c8c0ea36880d3b77874c9a9103d147f6ded386284801a4ee158e5ea4f9c093fc55fd344c33349dc5b699e21dc83b4296f92ee3ecabf3d51f95fe3f"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 256 12",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "856505b01d3b47aae03d6a97aa0f033a9adcc94377babd8608864fb3f625b6e314f086158f9f725d811eeb953b7f747076e4c3f639fa841fad6c9a709e621397"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "6dd6ee9b5e1e2e676b1c9e2b82c2e96c1648437bff2f0126b74e8ce0a9b06d1720ac0b6f09086f28bc201587f0535ed9385270d08b4a9382f18f82dbde18210e"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC6: Every odd bit set in key and IV. 256 20",
+    "input": {
+     "key_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "nonce_hex": "aaaaaaaaaaaaaaaa"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "9aa2a9f656efde5aa7591c5fed4b35aea2895dec7cb4543b9e9f21f5e7bcbcf3c43c748a970888f8248393a09d43e0b7e164bc4d0b0fb240a2d72115c4808906"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "72184489440545d021d97ef6b693dfe5b2c132d47e6f041c9063651f96b623e62a11999a23b6f7c461b2153026ad5e866a2e597ed07b8401dec63a0934c6b2a9"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 128 8",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeff",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "29560d280b4528400a8f4b795369fb3a01105599e9f1ed58279cfc9ece2dc5f99f1c2e52c98238f542a5c0a881d850b615d3acd9fbdb026e9368565da50e0d49"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "dd5be8ef74248b3e251d965d8fcb21e7cfe204d4007806fbee3ce94c74bfbad2c11c621ba048147c5caa94d182ccff6fd5cf44adf96e3d68281bb49676af87e7"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 128 12",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeff",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "5eddc2d9428fceeec50a52a964eae0ffb04b2de006a9b04cff368ffa921116b2e8e264babd2efa0de43ef2e3b6d065e8f7c0a17837b0a40eb0e2c7a3742c8753"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "ede5f3f6d19be554675e506a775c63f094d4965c319319dcd7506f457b117b84b10b246e956c2da8898a656ceef3f7b71645b19f701db84485ce5121f0f617ef"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 128 20",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeff",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "d1abf630467eb4f67f1cfb47cd626aae8afedbbe4ff8fc5fe9cfae307e74ed451f1404425ad2b54569d5f18148939971abb8fafc88ce4ac7fe1c3d1f7a1eb7ca"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e76ca87b61a9713541497760dd9ae059350cad0dcedfaa80a883119a1a6f987fd1ce91fd8ee0828034b411200a9745a285554475d12afc04887fef3516d12a2c"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 256 8",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeffffeeddccbbaa99887766554433221100",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "db43ad9d1e842d1272e4530e276b3f568f8859b3f7cf6d9d2c74fa53808cb5157a8ebf46ad3dcc4b6c7dadde131784b0120e0e22f6d5f9ffa7407d4a21b695d9"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "c5dd30bf55612fab9bdd118920c19816470c7f5dcd42325dbbed8c57a56281c144cb0f03e81b3004624e0650a1ce5afaf9a7cd8163f6dbd72602257dd96e471e"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 256 12",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeffffeeddccbbaa99887766554433221100",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "7ed12a3a63912ae941ba6d4c0d5e862e568b0e5589346935505f064b8c2698dbf7d850667d8e67be639f3b4f6a16f92e65ea80f6c7429445da1fc2c1b9365040"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e32e50c4106f3b3da1ce7ccb1e7140b153493c0f3ad9a9bcff077ec4596f1d0f29bf9cbaa502820f732af5a93c49eee33d1c4f12af3b4297af91fe41ea9e94a2"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC7: Sequence patterns in key and IV. 256 20",
+    "input": {
+     "key_hex": "00112233445566778899aabbccddeeffffeeddccbbaa99887766554433221100",
+     "nonce_hex": "0f1e2d3c4b5a6978"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "9fadf409c00811d00431d67efbd88fba59218d5d6708b1d685863fabbb0e961eea480fd6fb532bfd494b2151015057423ab60a63fe4f55f7a212e2167ccab931"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "fbfd29cf7bc1d279eddf25dd316bb8843d6edee0bd1ef121d12fa17cbc2c574cccab5e275167b08bd686f8a09df87ec3ffb35361b94ebfa13fec0e4889d18da5"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 128 8",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb735",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "6a870108859f679118f3e205e2a56a6826ef5a60a4102ac8d4770059fcb7c7bae02f5ce004a6bfbbea53014dd82107c0aa1c7ce11b7d78f2d50bd3602bbd2594"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "0560bb6a84289e0b38f5dd21d6ef6d7737e3ec0fb772da2c71c2397762e5dbbbf449e3d1639ccbfa3e069c4d871ed6395b22aaf35c8da6de2dec3d77880da8e8"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 128 12",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb735",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "b02bd81eb55c8f68b5e9ca4e307079bc225bd22007eddc6702801820709ce09807046a0d2aa552bfdbb49466176d56e32d519e10f5ad5f2746e241e09bdf9959"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "17be0873edde9af5b86246441ce410195baede41f8bdab6ad253226382ee383e3472f945a5e6bd628c7a582bcf8f899870596a58dab83b51a50c7dbb4f3e6e76"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 16,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 128 20",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb735",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "826abdd84460e2e9349f0ef4af5b179b426e4b2d109a9c5bb44000ae51bea90a496beeef62a76850ff3f0402c4ddc99f6db07f151c1c0dfac2e56565d6289625"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "5b23132e7b469c7bfb88fa95d44ca5ae3e45e848a4108e98bad7a9eb15512784a6a9e6e591dce674120acaf9040ff50ff3ac30ccfb5e14204f5e4268b90a8804"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 8,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 256 8",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb7351f68ed2e194c79fbc6aebee1a667975d",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "838751b42d8ddd8a3d77f48825a2ba752cf4047cb308a5978ef274973be374c96ad848065871417b08f034e681fe46a93f7d5c61d1306614d4aaf257a7cff08b"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "16f2fda170cc18a4b58a2667ed962774af792a6e7f3c77992540711a7a136d7e8a2f8d3f93816709d45a3fa5f8ce72fde15be7b841acba3a2abd557228d9fe4f"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 12,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 256 12",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb7351f68ed2e194c79fbc6aebee1a667975d",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "1482072784bc6d06b4e73bdc118bc0103c7976786ca918e06986aa251f7e9cc1b2749a0a16ee83b4242d2e99b08d7c20092b80bc466c87283b61b1b39d0ffbab"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "d94b116bc1ebdb329b9e4f620db695544a8e3d9b68473d0c975a46ad966ed631e42aff530ad5eac7d8047adfa1e5113c91f3e3b883f1d189ac1c8fe07ba5a42b"
+     }
+    ]
+   },
+   {
+    "cipher": {
+     "cipher": "ChaCha",
+     "rounds": 20,
+     "lengths": {
+      "key": 32,
+      "nonce": 8
+     }
+    },
+    "description": "TC8: key: 'All your base are belong to us!, IV: 'IETF2013' 256 20",
+    "input": {
+     "key_hex": "c46ec1b18ce8a878725a37e780dfb7351f68ed2e194c79fbc6aebee1a667975d",
+     "nonce_hex": "1ada31d5cf688221"
+    },
+    "tests": [
+     {
+      "input": {
+       "offset": 0
+      },
+      "result_hex": "f63a89b75c2271f9368816542ba52f06ed49241792302b00b5e8f80ae9a473afc25b218f519af0fdd406362e8d69de7f54c604a6e00f353f110f771bdca8ab92"
+     },
+     {
+      "input": {
+       "offset": 1
+      },
+      "result_hex": "e5fbc34e60a1d9a9db17345b0a402736853bf910b060bdf1f897b6290f01d138ae2c4c90225ba9ea14d518f55929dea098ca7a6ccfe61227053c84e49a4a3332"
+     }
+    ]
+   }
+  ]
+ }
+}

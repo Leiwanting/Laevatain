@@ -1,0 +1,16 @@
+{
+ "source": "AEZ v5 (Rogaway / Krovetz reference C, CAESAR) · CMC/PEP/HCH/FNR/Thorp (论文构造)",
+ "note": "无官方向量：按项目规矩「拿不到官方向量不上线」，本批只登记来源，不放假实现",
+ "items": [
+  "AEZ v5",
+  "CMC",
+  "PEP",
+  "HCH",
+  "FNR",
+  "Thorp Shuffle",
+  "PMAC",
+  "XCBC/OMAC",
+  "ZMAC",
+  "LightMAC"
+ ]
+}

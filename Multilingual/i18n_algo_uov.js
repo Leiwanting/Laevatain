@@ -1,11 +1,12 @@
 /* i18n_algo_uov.js —— UOV（多变量二次型签名）条目说明的多语言翻译
  *
- * 顺序与 i18n.js 的 LANGS 严格一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
+ * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * 专有名词不翻：UOV / GF(256) / SHAKE256 / AES128-CTR / vinegar / oil / KAT / pqov
  *   一律保持原样——翻了用户就跟官方参考实现和论文对不上号。
  * 校验：testscript/t_i18n_algo.js 会逐条比对本表的 zh-CN 与运行期 ALGOS[i].info，
  *   算法说明改动而译文没跟上时直接报「原文漂移」。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

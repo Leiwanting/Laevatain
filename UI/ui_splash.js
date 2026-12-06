@@ -49,7 +49,7 @@
   }
 
   function appFull() {
-    /* 产品全称是专有名词，八种语言同一串，不做翻译 */
+    /* 产品全称是专有名词，十二门语言同一串，不做翻译 */
     try { if (window.I18N && window.I18N.t) return window.I18N.t('app.full'); } catch (e) {}
     return "Laevatain_sky's Cryptography Toolbox";
   }

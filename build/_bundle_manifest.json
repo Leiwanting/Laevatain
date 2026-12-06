@@ -31,6 +31,7 @@
         "CryptoJS/crypto_decaf448.js",
         "CryptoJS/crypto_kzg.js",
         "CryptoJS/crypto_sm9.js",
+        "CryptoJS/crypto_sm9_exch.js",
         "CryptoJS/pqc_core.js",
         "CryptoJS/pqc_dsa.js",
         "CryptoJS/crypto_sphincs+.js",
@@ -138,6 +139,7 @@
         "CryptoJS/crypto_mayo_params.js",
         "CryptoJS/crypto_mayo_more_algo.js",
         "CryptoJS/crypto_obf_common.js",
+        "CryptoJS/crypto_obf_custom.js",
         "CryptoJS/crypto_obf_src.js",
         "CryptoJS/crypto_luaobf.js",
         "CryptoJS/luaparse.js",
@@ -147,7 +149,17 @@
         "CryptoJS/crypto_obf_wide.js",
         "CryptoJS/crypto_obf_names.js",
         "CryptoJS/crypto_obf_extra.js",
-        "CryptoJS/crypto_obf_b202.js"
+        "CryptoJS/crypto_obf_b202.js",
+        "CryptoJS/crypto_chacha_b203.js",
+        "CryptoJS/crypto_chacha_reduced.js",
+        "CryptoJS/crypto_addr_b203.js",
+        "CryptoJS/crypto_zuc256.js",
+        "CryptoJS/crypto_rabbit.js",
+        "CryptoJS/crypto_snow3g.js",
+        "CryptoJS/crypto_b207.js",
+        "CryptoJS/crypto_b208.js",
+        "CryptoJS/crypto_b209.js",
+        "CryptoJS/crypto_deobf.js"
       ]
     },
     {
@@ -197,7 +209,15 @@
         "Multilingual/i18n_algo_obf_b198.js",
         "Multilingual/i18n_algo_hash_legacy.js",
         "Multilingual/i18n_algo_sp185.js",
-        "Multilingual/i18n_algo_obf_b202.js"
+        "Multilingual/i18n_algo_obf_b202.js",
+        "Multilingual/i18n_algo_b203.js",
+        "Multilingual/i18n_algo_b204.js",
+        "Multilingual/i18n_algo_b206.js",
+        "Multilingual/i18n_algo_b205.js",
+        "Multilingual/i18n_algo_b207.js",
+        "Multilingual/i18n_algo_b208.js",
+        "Multilingual/i18n_algo_b209.js",
+        "Multilingual/i18n_algo_b211.js"
       ]
     },
     {

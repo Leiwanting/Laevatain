@@ -1,0 +1,85 @@
+{
+ "source": "3GPP TS 35.247 §5.3 ZUC-256 test data + 密码行业标准化技术委员会 ZUC-256 流密码",
+ "note": "b204 已上线：keystream mode（32 字节 key + 16 字节 IV），TS 35.246 Annex A 参考 C 逐行转写，48 轮 init + 1 丢弃。TS 35.247 三组 32 字密钥流逐字对拍通过。gmbz 的 20 字 ×2 与 MAC 标签属于 MAC mode（184-bit IV），本条目不混用。",
+ "keystream": [
+  {
+   "key": "0000000000000000000000000000000000000000000000000000000000000000",
+   "iv": "00000000000000000000000000000000",
+   "ks": [
+    "58d03ad6",
+    "2e032ce2",
+    "dafc683a",
+    "39bdcb03",
+    "52a2bc67",
+    "f1b7de74",
+    "163ce3a1",
+    "01ef5558",
+    "9639d75b",
+    "95fa681b",
+    "7f090df7",
+    "56391ccc",
+    "903b7612",
+    "744d544c",
+    "17bc3fad",
+    "8b163b08",
+    "21787c0b",
+    "97775bb8",
+    "4943c6bb",
+    "e8ad8afd"
+   ]
+  },
+  {
+   "key": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "iv": "ffffffffffffffffffffffffffffffffff3f3f3f3f3f3f3f3f",
+   "ks": [
+    "3356cbae",
+    "d1a1c18b",
+    "6baa4ffe",
+    "343f777c",
+    "9e15128f",
+    "251ab65b",
+    "949f7b26",
+    "ef7157f2",
+    "96dd2fa9",
+    "df95e3ee",
+    "7a5be02e",
+    "c32ba585",
+    "505af316",
+    "c2f9ded2",
+    "7cdbd935",
+    "e441ce11",
+    "15fd0a80",
+    "bb7aef67",
+    "68989416",
+    "b8fac8c2"
+   ]
+  },
+  {
+   "key": "0000000000000000000000000000000000000000000000000000000000000000",
+   "iv": "00000000000000000000000000000000000000000000000000",
+   "mac": {
+    "32": "9b972a74",
+    "64": "673e54990034d38c",
+    "128": "d85e54bbcb9600967084c952a1654b26"
+   }
+  }
+ ],
+ "ts35247_keystream": [
+  {
+   "key": "0000000000000000000000000000000000000000000000000000000000000000",
+   "iv": "00000000000000000000000000000000",
+   "ks": "0234e932f0c2229238853662aa624def7f99a4c7e47a0282b2fde38df4cb89c53c17ab1887ef509315c53d45af1de5427d278dbb839af54ee937567401d3207e7f1d6fb3b5770472c4f98e41637788d983dd8a5687488a7fb8722b8712542fffc8f6aecf9b7d0670dc419a858c445771a145847c7f01fc10c3015dca1cbf711e"
+  },
+  {
+   "key": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "iv": "ffffffffffffffffffffffffffffffff",
+   "ks": "3985e2af3533d429338580f0e0d80ce90649e5be4961b8a2d23a44d39c18ce9875f7c424082ecf47e1d384b891ace320e46f0b16cf903c77f097f1a94bcb2079fb5c6cc16e9f3e056eff326189ea037323345e6fc2456051938a312c34d33ef60f8fb8e3a030a3f109ddda688457e05ec6f6cfa0d1b34be087053c3b79a1832d"
+  },
+  {
+   "key": "0102030405060708090a0b0c0d0e0f13121110171615141b1a19181f1e1d1cff",
+   "iv": "0123456789abcdef1032547698badcfe",
+   "ks": "940ed69aee94f2b0d1f14a8fd997a5f16b1baf91a718754fa46336c9fcacf6cfca5c83c87f9acab7ae71823c6eedbb18d8949f77184ed56dd3033bd8711faffb01bbf8632ffb8f549dcb29e2b335d33587f1bdc55fb5346a3acdfcbbe0a41a06d87863af9245139d10943e269d479fb9a0a7b2b18a6a9568616660a1325cdedd"
+  }
+ ],
+ "acceptance": "ts35247_keystream 三组 32 字全过"
+}

@@ -1,7 +1,8 @@
 /* i18n_algo_luaobf_more.js —— Lua 混淆五个补充档位的多语言说明
- * 顺序与 i18n.js 的 LANGS 严格一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
+ * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * zh-CN 由 _gen_more_i18n.js 从 crypto_luaobf_more.js 的运行期 INFO 逐字提取，不手抄。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

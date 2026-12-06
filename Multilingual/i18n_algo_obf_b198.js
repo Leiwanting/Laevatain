@@ -1,7 +1,8 @@
 /* i18n_algo_obf_b198.js —— b198 新增 Perl / Tcl / Awk / SQL 四门语言共 12 档
  * 顺序：zh-CN / zh-TW / en / ja / ko / fr / de / ru（与 i18n.js 的 LANGS 一致）。
  * zh-CN 由运行期 ALGOS[i].info 机械导出，不是手抄 —— t_i18n_algo 的漂移检测会逐字比对。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
   var T = {

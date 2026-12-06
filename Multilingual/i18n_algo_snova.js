@@ -1,11 +1,12 @@
 /* i18n_algo_snova.js —— SNOVA（非满秩 UOV 变体）条目说明的多语言翻译
  *
- * 顺序与 i18n.js 的 LANGS 严格一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
+ * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * 专有名词不翻：SNOVA / GF(16) / SHAKE256 / AES-128-CTR / vinegar / oil /
  *   whip / num_sign / KAT 一律保持原样 —— 翻了就跟官方参考实现对不上号。
  * zh-CN 由 _gen_i18n_snova.js 从 crypto_snova_algo.js 的 info 字段原样提取，
  *   不做手抄（手抄必然产生「原文漂移」，t_i18n_algo.js 会 FAIL）。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

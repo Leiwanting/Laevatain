@@ -1,4 +1,4 @@
-【编码】(26)
+【编码】(31)
   Base64  【base64】
   Base32  【base32】
   Base58  【base58】
@@ -25,6 +25,11 @@
   Bech32m 地址编码（BIP-350）  【bech32m】
   Base58Check 编码（比特币地址）  【base58check】
   BIP-39 助记词  【bip39-mnemonic】
+  WIF 私钥导入格式（Base58Check）  【wif】
+  BIP-85 确定性熵派生  【bip85】
+  SLIP-0010 通用种子派生  【slip10】
+  StrKey（Stellar / XRP）  【strkey】
+  SS58（Polkadot）  【ss58】
 【古典密码】(6)
   维吉尼亚密码  【vigenere】
   Atbash 密码  【atbash】
@@ -32,7 +37,7 @@
   栅栏密码  【railfence】
   Playfair 密码  【playfair】
   培根密码  【bacon】
-【单向哈希】(105)
+【单向哈希】(106)
   MD5  【md5】
   SHA-1  【sha1】
   SHA-224  【sha224】
@@ -138,7 +143,8 @@
   BIP-39 种子派生  【bip39-seed】
   BLAKE2bp-512（并行）  【blake2bp】
   BLAKE2sp-256（并行）  【blake2sp】
-【对称加密】(137)
+  EIP-712 结构化数据哈希（hashStruct）  【eip712】
+【对称加密】(148)
   AES-128  【aes128】
   AES-192  【aes192】
   AES-256  【aes256】
@@ -276,7 +282,18 @@
   PASETO v4.local 解密  【paseto-v4-local-dec】
   PASETO v2.local 加密  【paseto-v2-local-enc】
   PASETO v2.local 解密  【paseto-v2-local-dec】
-【非对称加密】(39)
+  ChaCha20 原始版（djb 2008）  【chacha20-djb】
+  ZUC-256（3GPP TS 35.246）  【zuc256】
+  Rabbit（RFC 4503 / eSTREAM）  【rabbit】
+  SNOW 3G（UEA2 / UIA2）  【snow3g】
+  ChaCha8（djb 2008 降轮版）  【chacha20-8】
+  ChaCha12（djb 2008 降轮版）  【chacha20-12】
+  RC4-drop1536  【rc4-drop1536】
+  RC4-drop3072  【rc4-drop3072】
+  EME（EME-32 原版 / 2003-147）  【eme】
+  XCB v1（2004/278 Appendix A）  【xcb-v1】
+  FNR（小域保形加密 / 2014-421）  【fnr】
+【非对称加密】(40)
   RSA (RSA-OAEP)  【rsa】
   RSA-PSS 签名  【rsa-pss】
   ECDSA (P-256)  【ecdsa-p256】
@@ -316,6 +333,7 @@
   SPAKE2+ 注册（口令 → w0/w1/L）  【spake2p-register】
   SPAKE2+ Prover（客户端）  【spake2p-prover】
   SPAKE2+ Verifier（服务器）  【spake2p-verifier】
+  AEZ v5（RAE 宽块 AEAD）  【aez-v5】
 【数字签名】(9)
   ECDSA（椭圆曲线签名）  【ecc-ecdsa】
   DSA（离散对数签名）  【dsa】
@@ -326,13 +344,15 @@
   PASETO v4.public 验签（Ed25519）  【paseto-v4-public-verify】
   PASETO v2.public 签发（Ed25519）  【paseto-v2-public-sign】
   PASETO v2.public 验签（Ed25519）  【paseto-v2-public-verify】
-【密钥工具】(6)
+【密钥工具】(8)
   密钥生成（19 种：ECC/SM2/Ed25519/X25519/Ed448/X448/RSA/…）  【keygen】
   密钥对导出（JWK / PEM）  【key-export】
   X25519（密钥交换）  【x25519】
   JWK 解析与指纹（RFC 7517/7638）  【jose-jwk】
   TLS 1.3 HKDF-Expand-Label（RFC 8446）  【hkdf-expand-label】
   age 密钥对生成（v1 身份 + 收件人）  【age-keygen】
+  LUKS2 头解析  【luks2-hdr】
+  ESSIV salt（SHA-256）  【essiv-sha256】
 【校验和】(10)
   CRC32  【crc32】
   CRC32C (Castagnoli)  【crc32c】
@@ -433,6 +453,7 @@
   KZG 多项式承诺（BN254）  【kzg-commit】
   BN254 配对  【kzg-pairing】
   SM9 配对（R-ate）  【sm9-pairing】
+  SM9 密钥交换（GM/T 0044.3）  【sm9-keyxchg】
   Bulletproofs 范围证明验证（Ristretto255）  【bulletproof-verify】
   Verkle Pedersen 向量承诺（Bandersnatch）  【verkle-commit】
   Verkle 树根承诺（EIP-6800）  【verkle-root】
@@ -460,7 +481,7 @@
   GG18 Π^elog（ElGamal 明文与承诺值一致）  【gg18-elogproof】
   Shamir 门限拆分（SSS）  【sss-split】
   Shamir 门限还原（SSS）  【sss-recover】
-【认证加密】(20)
+【认证加密】(26)
   COSE_MAC0（RFC 8152）  【cose-mac0】
   COSE_Encrypt0（RFC 8152）  【cose-encrypt0】
   JWE 加密/解密（RFC 7516）  【jose-jwe】
@@ -481,6 +502,11 @@
   AES-128-EAX（认证加密，可变 tag）  【eax-aes128】
   AES-192-EAX（认证加密，可变 tag）  【eax-aes192】
   AES-256-EAX（认证加密，可变 tag）  【eax-aes256】
+  ChaCha20-Poly1305（nonce 8/12/24 可配）  【chacha20poly1305-nonce】
+  Chaskey-12 MAC  【chaskey】
+  Chaskey-LTS MAC  【chaskey-lts】
+  PMAC（AES-128）  【pmac】
+  XCBC-MAC（AES-128）  【xcbc】
 【密钥派生】(3)
   HChaCha20 子密钥派生  【hchacha20】
   MTProto 2.0 密钥派生（auth_key+msg_key→aes_key/aes_iv）  【mtproto-kdf】
@@ -626,5 +652,6 @@
   Cmt 行注释擦除  【sed-obf-cmt】
   Cls 单字符类改写  【sed-obf-cls】
   Del 替换分隔符改写  【sed-obf-del】
-
-TOTAL|596
+【反混淆】(1)
+  反混淆（LsCT 产物还原）  【deobf】
+TOTAL|623

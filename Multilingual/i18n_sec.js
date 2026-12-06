@@ -16,7 +16,8 @@
  * 4. 每条都是安全建议，宁可朴素直译也不要意译加戏。
  *
  * 语言顺序固定：zh-CN, zh-TW, en, ja, ko, fr, de, ru
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
 

@@ -10,187 +10,186 @@
   <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" height="28">
   <img src="https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge" alt="Post-Quantum: ML-KEM / ML-DSA / SPHINCS+" height="28">
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
-  <img src="https://img.shields.io/static/v1?label=i18n&message=8%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 8 Languages" height="28">
+  <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.1.0--b202-1a56a8?style=for-the-badge" alt="4.1.0 b202" height="28">
+  <img src="https://img.shields.io/badge/Version-4.2.4--b217-1a56a8?style=for-the-badge" alt="4.2.4 b217" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
-<!-- 顶部 logo 是仓库内相对路径的 SVG（LsCT_logo_clean.svg，纯 path、零字体依赖），不联网；
-     徽章来自 shields.io，本质只是返回 SVG 图片的 URL，用 <img> 嵌进 Markdown 即可。
-     它们都只用于文档展示，不会被 index.html 加载；运行时依旧零外链、零上传。 -->
+---
 
-## 加密 / 解密工具箱
+**English** | [简体中文](README_zh-CN.md) | [日本語](README_ja-JP.md) | [한국어](README_ko-KR.md)
 
-一个**纯前端、离线可用**的密码学工具箱，单页 HTML 应用，无需后端、无需联网、不上传任何数据。
+<!-- The top wordmark is a repo-relative SVG (LsCT_logo_clean.svg, pure paths, no font dependency) and does not touch the network. The badges are shields.io URLs returning SVG images, embedded with <img> in Markdown. They are documentation-only: index.html never loads them; the runtime stays zero-external-link, zero-upload. -->
 
-当前内置 **596 个算法条目**（32 个门类，以 `算法清单.txt` 的 `TOTAL|596` 为准），覆盖编码、哈希、对称加密、非对称、后量子、椭圆曲线与高级代数、门限密码、认证加密、校验和、以及 18 类代码混淆。
+## Encryption / Decryption Toolbox
 
-- **许可**：**AGPL-3.0-only**（GNU AGPL v3 全文见 `LICENSE`；§13 网络条款覆盖 SaaS 场景；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
-- **商业授权**：当前**未提供**商业双授权；版权持有人后续若开放会单独公告
-- **第三方来源**：见 `THIRD_PARTY_NOTICES.md`
-- **版本**：`4.1.0 / b202`（2026-11-23，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
-- **正式名称**：`Laevatain_sky's Cryptography Toolbox`（八种语言均不翻译）
+A **pure front-end, offline-capable** cryptography toolbox: a single-page HTML app with no backend, no network access and no data upload.
 
-> **许可变更**：b202 原创部分由 MIT 改为 GPL-3.0-only；本次再改为 **AGPL-3.0-only**
-> （GNU Affero GPL v3），补上 GPLv3 的 SaaS 缺口。GPLv3 的源码提供义务由「分发」触发，
-> 把本项目改成托管服务对外提供时并不触发；AGPLv3 的 **§13 Remote Network Interaction**
-> 明确要求：修改版经网络与用户交互，必须向这些用户提供 Corresponding Source。
-> 根目录 `LICENSE` 是 FSF 官方 `agpl-3.0.txt` 的逐字全文（34,523 B / sha256 `0d96a4ff…`），
-> **不得改动**：末尾「How to Apply」附录里的 `or later version` 只是 FSF 通用模板示例，
-> 不构成本项目授权；`-only` 口径与 LICENSE 全文校验方式见 `NOTICE`。
-> `CryptoJS/` 下每个 JS 文件头部都带
-> `SPDX-License-Identifier: AGPL-3.0-only` 声明，并写明 §13 网络条款。唯一的例外是
-> 第三方 vendor `CryptoJS/luaparse.js`（MIT），它**不被重授权**，头部明确标注了这一例外。
-> 其余第三方组件（Botan / liboqs / PQClean / arkworks / Google Adiantum 等）
-> 仍按各自原许可保留，逐项列在 `THIRD_PARTY_NOTICES.md`。
-> **当前仅 AGPL-3.0-only 一种授权，未提供商业例外**；后续若开放商业双授权会另行公告。
+It ships **623 algorithm entries** across 32 categories (authoritative count: `TOTAL|623` in `算法清单.txt`), covering encoding, hashes, symmetric and asymmetric ciphers, post-quantum schemes, elliptic curves and advanced algebra, threshold cryptography, authenticated encryption, checksums and 18 kinds of code obfuscation.
+
+- **License**: **AGPL-3.0-only** (full GNU AGPL v3 text in `LICENSE`; §13 covers SaaS; third-party components keep their own licenses, see `THIRD_PARTY_NOTICES.md`)
+- **Commercial licensing**: **not offered** at present; the copyright holder will announce it separately if that changes
+- **Third-party sources**: see `THIRD_PARTY_NOTICES.md`
+- **Version**: `4.2.4 / b217` (2026-12-07, see VERSION / version.js; SemVer, no codename)
+- **Official name**: `Laevatain_sky's Cryptography Toolbox` (never translated, in any of the twelve languages)
+
+> **License history**: at b202 the original code moved from MIT to GPL-3.0-only; it has now moved to **AGPL-3.0-only**
+> (GNU Affero GPL v3), closing GPLv3's SaaS gap. GPLv3 triggers the source-offering duty on *distribution*,
+> so turning this project into a hosted service did not trigger it; AGPLv3 **§13 Remote Network Interaction**
+> explicitly requires offering Corresponding Source to users who interact with a modified version over a network.
+> The root `LICENSE` is the verbatim FSF official `agpl-3.0.txt` (34,523 B / sha256 `0d96a4ff…`) and
+> **must not be edited**: the `or later version` in the closing "How to Apply" appendix is only FSF's generic
+> template example and does not grant such permission here; see `NOTICE` for the `-only` wording and how to verify LICENSE.
+> Every JS file under `CryptoJS/` carries an
+> `SPDX-License-Identifier: AGPL-3.0-only` header and states the §13 network clause. The sole exception is the
+> third-party vendor `CryptoJS/luaparse.js` (MIT), which is **not relicensed**, as its header states explicitly.
+> Other third-party components (Botan / liboqs / PQClean / arkworks / Google Adiantum, etc.)
+> remain under their original licenses, itemised in `THIRD_PARTY_NOTICES.md`.
+> **AGPL-3.0-only is currently the only license; no commercial exception is offered.** Any later dual-licensing will be announced separately.
 
 ---
 
-## 快速开始
+## Quick start
 
-直接用浏览器打开 `index.html` 即可，**不需要构建、不需要服务器**。
+Open `index.html` in a browser. **No build step, no server required.**
 
 ```
-git clone <仓库地址>
-cd <仓库目录>
-# 双击 index.html，或：
-python3 -m http.server 8000   # 然后访问 http://localhost:8000
+git clone <repository-url>
+cd <repository-dir>
+# double-click index.html, or:
+python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-> 部分浏览器对 `file://` 下的 WebCrypto 有限制；若遇到「SHA-384 不可用」等提示，
-> 用上面的本地服务器方式打开即可。
+> Some browsers restrict WebCrypto under `file://`. If you see a message such as "SHA-384 unavailable",
+> use the local-server command above.
 
 ---
 
-## 主要特性
+## Highlights
 
-- **纯前端**：所有运算在浏览器内完成，密钥与明文**不会离开本机**
-- **离线可用**：不依赖 CDN、不请求网络（README 徽章只是文档图片，不参与运行）
-- **596 个算法 / 32 类**：从古典密码到后量子（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 参数集 / FrodoKEM（640/976/1344） / Falcon 验签·签名·密钥生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256），另含 18 类代码混淆（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
-- **国密完整**：SM2（签名/加密/密钥协商）、SM3、SM4、SM9（标识密码）、ZUC-128
-- **官方向量验证**：核心算法均对照 RFC / NIST / BIP / 3GPP / 官方参考实现验证
-- **内置自检**：界面内置自检按钮，可一键检查各算法可用性
+- **Pure front-end**: every operation runs inside the browser; keys and plaintext **never leave the machine**
+- **Offline**: no CDN, no network requests (README badges are documentation images only, never loaded at runtime)
+- **623 algorithms / 32 categories**: from classical ciphers to post-quantum (ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / all 5 McEliece parameter sets / FrodoKEM (640/976/1344) / Falcon verify·sign·keygen / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256), plus 18 kinds of code obfuscation (C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed)
+- **Complete Chinese national algorithms**: SM2 (sign / encrypt / key agreement), SM3, SM4, SM9 (identity-based), ZUC-128
+- **Official-vector verification**: core algorithms checked against RFC / NIST / BIP / 3GPP and official reference implementations
+- **Built-in self-test**: a button in the UI checks algorithm availability in one pass
 
 ---
 
-## 算法覆盖
+## Algorithm coverage
 
-下表按 `算法清单.txt` 的 32 个门类统计，合计 **596**（与文件末尾 `TOTAL|596` 一致）；
-b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等条目已计入。
+Counted by the 32 categories of `算法清单.txt`, **623** in total (matching `TOTAL|623` at the end of that file);
+entries added at b202 (SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed obfuscation, etc.) are included.
 
-| 门类 | 数量 | 代表 |
+| Category | Count | Examples |
 |---|---|---|
-| 编码 | 26 | Base64/32/58/85/91、Bech32/32m、BIP-39、Punycode、CBOR |
-| 古典密码 | 6 | 维吉尼亚、Atbash、仿射、栅栏、Playfair、培根 |
-| 单向哈希 | 105 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
-| 对称加密 | 137 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
-| 非对称加密 | 39 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
-| 数字签名 | 9 | ECDSA、DSA、SM2 签名、PASETO v2/v4.public |
-| 密钥工具 | 6 | keygen（19 种）、密钥导出、X25519、TLS 1.3 HKDF-Expand-Label、age keygen |
-| 校验和 | 10 | CRC-8/16/24/32/32C/64、Adler32、FNV-1a |
-| 后量子密码 | 71 | ML-KEM/DSA、SPHINCS+、HQC、sntrup761、McEliece（全 5 参数集）、FrodoKEM、BIKE、MAYO、MQOM |
-| 椭圆曲线与高级代数 | 29 | BLS12-381/377、BN254、Ed448/X448、KZG、Verkle、Bulletproofs |
-| 分布式与门限密码 | 13 | Shamir 拆分/还原、Feldman VSS、Pedersen DKG、GG18/CGGMP21 九条 Π 证明 |
-| 认证加密 | 20 | Ascon-128a、AES-128/192/256-EAX、AEGIS、Deoxys、OCB、XEX 等 |
-| 密钥派生 | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
-| 后量子（签名与密钥生成） | 30 | Falcon 验签/签名/密钥生成、XMSS、LMS、SLH-DSA |
-| 代码混淆（18 类） | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
-| **合计** | **596** | 与 `TOTAL|596` 一致 |
+| Encoding | 29 | Base64/32/58/85/91, Bech32/32m, BIP-39, Punycode, CBOR |
+| Classical ciphers | 6 | Vigenère, Atbash, Affine, Rail Fence, Playfair, Bacon |
+| One-way hashes | 106 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| Symmetric ciphers | 143 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| Asymmetric ciphers | 40 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
+| Digital signatures | 9 | ECDSA, DSA, SM2 signatures, PASETO v2/v4.public |
+| Key tools | 6 | keygen (19 kinds), key derivation, X25519, TLS 1.3 HKDF-Expand-Label, age keygen |
+| Checksums | 10 | CRC-8/16/24/32/32C/64、Adler32、FNV-1a |
+| Post-quantum crypto | 71 | ML-KEM/DSA, SPHINCS+, HQC, sntrup761, McEliece (all 5 parameter sets), FrodoKEM, BIKE, MAYO, MQOM |
+| Elliptic curves & advanced algebra | 29 | BLS12-381/377、BN254、Ed448/X448、KZG、Verkle、Bulletproofs |
+| Distributed & threshold crypto | 13 | Shamir split/restore, Feldman VSS, Pedersen DKG, nine Π proofs of GG18/CGGMP21 |
+| Authenticated encryption | 21 | Ascon-128a, AES-128/192/256-EAX, AEGIS, Deoxys, OCB, XEX, etc. |
+| Key derivation | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
+| Post-quantum (signing & keygen) | 30 | Falcon verify/sign/keygen, XMSS, LMS, SLH-DSA |
+| Code obfuscation (18 kinds) | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
+| **Total** | **623** | matches `TOTAL|623` |
 
-完整清单见 `算法清单.txt`（项目根目录，含实测耗时）。
-
----
-
-## 验证与质量
-
-本项目对算法实现采取「**没有权威向量就不上线**」的原则：
-
-- 优先使用 **RFC / NIST CAVP / BIP / 3GPP / 官方参考实现**提供的测试向量
-- 拿不到官方向量时，编译官方 C 参考实现在沙盒内自产向量（如 McEliece、FrodoKEM、sntrup761、Adiantum）
-- 关键算法做**双向**验证：不仅自己往返通过，还与独立实现（Python `gmalg`、`pycryptodome`、
-  Botan、Google Adiantum 等）交叉比对字节一致性
-
-测试脚本位于仓库中的 `t_*.js`，可用 Node 直接运行；`testvectors/` 存放已固化的官方向量。
-`CryptoJS/` 下的算法脚本按 `index.html` 的加载顺序合并为 `bundle-*.js`，
-`testscript/t_bundle.js` 会校验 bundle 与源文件逐字节一致。
+Full catalog: `算法清单.txt` (project root, includes measured timings).
 
 ---
 
-## ⚠️ 安全免责声明
+## Verification & quality
 
-**本项目定位是密码学学习与工程验证工具，不是面向生产环境的安全产品。**
+This project follows one rule: **no authoritative vectors, no release**.
 
-1. 部分算法**已被认为不安全**（DES、RC4、MD5、SHA-1、CAST5、RC2、Tiger 等），
-   仅为兼容历史数据 / 教学对照而保留，界面内已标注安全提示，**请勿用于新系统**。
-2. 未经专业安全审计。
-3. 随机数依赖浏览器 `crypto.getRandomValues`；涉及高敏感场景请使用专业密码库。
-4. 后量子算法中，部分参数集仍在标准化进程中，实现以官方参考版本为准。
-5. **使用者需自行评估合规性风险**；本程序按 AGPL-3.0 第 15–17 条「**不提供任何担保**」提供，
-   作者不对任何损失负责（全文见 `LICENSE`）。
+- Prefer test vectors from **RFC / NIST CAVP / BIP / 3GPP / official reference implementations**
+- When official vectors are unavailable, compile the official C reference in a sandbox to produce them (McEliece, FrodoKEM, sntrup761, Adiantum)
+- Critical algorithms are verified **in both directions**: not only self round-trips, but byte-for-byte cross-checks against independent implementations (Python `gmalg`, `pycryptodome`, Botan, Google Adiantum, etc.)
+
+Test scripts are `t_*.js` in the repository, runnable directly with Node; `testvectors/` holds frozen official vectors.
+Algorithm scripts under `CryptoJS/` are merged into `bundle-*.js` in `index.html` load order,
+and `testscript/t_bundle.js` verifies the bundles are byte-identical to their sources.
 
 ---
 
-## 🛡 威胁模型（侧信道）
+## ⚠️ Security disclaimer
 
-本项目**不提供侧信道防护**。本节如实说明哪些风险已缓解、哪些无法规避，
-避免使用者误以为「能正确加解密」等于「抗攻击」。
+**This is a tool for learning cryptography and validating implementations, not a production-grade security product.**
 
-### 已缓解（算法层）
+1. Some algorithms are **considered insecure** (DES, RC4, MD5, SHA-1, CAST5, RC2, Tiger, etc.), kept only for legacy-data compatibility / teaching comparison; the UI marks them, **do not use them in new systems**.
+2. No professional security audit has been performed.
+3. Randomness relies on the browser's `crypto.getRandomValues`; use a vetted native library for highly sensitive scenarios.
+4. Some post-quantum parameter sets are still in standardisation; implementations follow the official reference versions.
+5. **Users must assess compliance risk themselves**; the program is provided under AGPL-3.0 §§15–17 "**without any warranty**" and the author accepts no liability (full text in `LICENSE`).
 
-| 位置 | 原风险 | 处理 |
+---
+
+## 🛡 Threat model (side channels)
+
+This project **offers no side-channel protection**. This section states honestly what is mitigated and what cannot be,
+so that "it encrypts and decrypts correctly" is not mistaken for "it resists attacks".
+
+### Mitigated (algorithm layer)
+
+| Location | Original risk | Mitigation |
 |---|---|---|
-| Blowfish π 常量 | 运行时用 BigInt 展开 π，若展开精度不足会静默产生**非标准常量**——能加解密、与自身往返全绿，却与别的实现不互通 | 改为硬编码标准的 8336 位十六进制展开，启动时校验 4 个锚点值 + P / S / 整表三个 FNV-1a 校验和 |
-| 模幂 `modPow` | 经典「平方-乘」**仅在指数位为 1 时做乘法**，分支与私钥位相关，可被高精度计时区分 | 改为 **Montgomery ladder**，每步恒定做两次乘法 + 一次常量时间选择（`x1 ^ (m & (x1 ^ x2))`），消除分支泄漏 |
-| IDEA `ideaMul` | `a === 0` 与 `x < 0` 的分支随输入数据变化 | 全部改为掩码运算（`v & -(cond)`），执行路径与输入无关 |
+| Blowfish π constants | Expanding π with BigInt at runtime: insufficient precision silently yields **non-standard constants** — encryption/decryption and self round-trips still pass, but nothing interoperates | Hard-coded standard 8336-bit hex expansion; 4 anchor values + three FNV-1a checksums (P / S / whole table) verified at startup |
+| Modular exponentiation `modPow` | Classic square-and-multiply **multiplies only when the exponent bit is 1**; the branch depends on private-key bits and is distinguishable by high-resolution timing | Replaced with a **Montgomery ladder**: two multiplications plus one constant-time selection (`x1 ^ (m & (x1 ^ x2))`) on every step |
+| IDEA `ideaMul` | Branches on `a === 0` and `x < 0` vary with input data | Rewritten with masked arithmetic (`v & -(cond)`) so the execution path is input-independent |
 
-### 无法规避（JS 运行时层）
+### Cannot be avoided (JS runtime layer)
 
-以下问题**不是实现缺陷，而是 JavaScript 语言的固有限制**，任何纯 JS 密码库都面临同样处境：
+The following are **not implementation defects but inherent limits of JavaScript**; every pure-JS crypto library faces them:
 
-1. **BigInt 运算不是常量时间**。即使算法层做到无分支，引擎底层的乘法、取模耗时仍随操作数大小变化，且不受代码控制。
-2. **S 盒查表的缓存侧信道无法防御**。JS 无法控制数组内存布局，也没有 `prefetch` 之类的手段，查表命中/缺失的时间差可被 Flush+Reload 类攻击利用。
-3. **JIT 编译与 GC 引入的噪声不可控**，同一段代码多次运行的耗时分布本身不稳定。
-4. **椭圆曲线标量乘仍是变时的**。目前各处仍用「倍点+条件加点」的朴素实现
-   （涉及 SM2 / SM9 / BLS12-377 / BN254 / Ed25519 / X448 等），**尚未**改为 Montgomery ladder。
-   改造需要对每种曲线做条件交换与无穷远点处理，风险较高，故单独排期；在此之前这些曲线运算的耗时与私钥位相关。
+1. **BigInt arithmetic is not constant-time.** Even with branch-free algorithm code, engine-level multiplication and modulo timings still vary with operand size and are outside the code's control.
+2. **S-box table lookups cannot be defended against cache side channels.** JS cannot control array memory layout and has no `prefetch`-like primitive; hit/miss timing differences are exploitable by Flush+Reload-style attacks.
+3. **JIT compilation and GC add uncontrollable noise**: repeated runs of the same code already have an unstable timing distribution.
+4. **Elliptic-curve scalar multiplication is still variable-time.** All sites still use naive double-and-conditional-add
+   (SM2 / SM9 / BLS12-377 / BN254 / Ed25519 / X448, etc.) and have **not** been converted to a Montgomery ladder.
+   Doing so requires conditional swaps and point-at-infinity handling per curve, which is risky and scheduled separately; until then timings on these curves correlate with private-key bits.
 
-因此，即便算法层已消除分支泄漏，也**不能宣称抗时序攻击**。
+Therefore, even with branch leakage removed at the algorithm layer, **no claim of timing-attack resistance can be made**.
 
-### 结论
+### Conclusion
 
-- ✅ 适用于：学习、教学、工程验证、离线数据处理、与其他实现的互操作性测试。
-- ❌ 不适用于：攻击者**能在同一台设备上运行高精度计时代码**的场景（例如恶意脚本配合 `SharedArrayBuffer` 计时器），以及任何需要抗物理/侧信道攻击的生产环境。
+- ✅ Suitable for: learning, teaching, implementation validation, offline data processing, interoperability tests against other implementations.
+- ❌ Not suitable for: scenarios where an attacker **can run high-resolution timing code on the same device** (e.g. a malicious script with a `SharedArrayBuffer` timer), or any production environment requiring physical / side-channel resistance.
 
-> 需要真正抗侧信道的场景，请使用经过审计的原生密码库（如 libsodium、OpenSSL 的常量时间实现），
-> 而非浏览器 JavaScript。
-
----
-
-## 第三方来源与许可
-
-实现过程参考了 Botan、Google Adiantum、Ascon 官方参考、BLAKE2 官方参考、liboqs、PQClean、
-arkworks-rs、RHash、gmalg、TES、ocb3 等项目的**常量表与官方测试向量**，
-以及 RFC / NIST / IEEE / BIP / 3GPP 的规范性数值。
-
-详见 `THIRD_PARTY_NOTICES.md`，其中逐项列明原始许可证与兼容性。
-本项目原创部分改用 AGPL-3.0-only 后，第三方组件**仍按各自原许可保留**；
-MIT / BSD / CC0 等宽松许可组件可并入 AGPL-3.0-only 作品，不构成重授权。
-`CryptoJS/luaparse.js` 是随包分发的第三方 MIT vendor，头部有明确的许可例外声明。
-版权归属、`-only` 口径说明、字标字体归属与 `LICENSE` 全文校验命令见 `NOTICE`。
-
-需要说明的是：算法参数（S 盒、曲线参数、NIST 常量等）属于各标准组织公布的**规范性数值**，
-为事实性数据，不受版权约束。
+> For genuine side-channel resistance use an audited native library (e.g. libsodium or OpenSSL's constant-time implementations),
+> not browser JavaScript.
 
 ---
 
-## 关于 README 徽章
+## Third-party sources & licenses
 
-顶部字标 `LsCT_logo_clean.svg` 是**仓库内的相对路径引用**（Inter Display Bold 字形转曲、
-纯 path、零字体依赖），不联网；下面那排彩色胶囊是 [shields.io](https://shields.io) 的
-**静态徽章**：一个带查询参数的 URL 返回一个 SVG 图片，Markdown 里用 `![说明](URL)` 或
-HTML `<img src="URL">` 嵌进去即可，GitHub / GitLab 渲染 README 时会显示。例如：
+Implementations drew on **constant tables and official test vectors** from Botan, Google Adiantum, the Ascon and BLAKE2
+reference implementations, liboqs, PQClean, arkworks-rs, RHash, gmalg, TES, ocb3 and similar projects,
+plus normative values from RFC / NIST / IEEE / BIP / 3GPP specifications.
+
+See `THIRD_PARTY_NOTICES.md` for the per-item original licenses and compatibility analysis.
+After the original code moved to AGPL-3.0-only, third-party components **still keep their own licenses**;
+permissive MIT / BSD / CC0 components may be incorporated into an AGPL-3.0-only work without being relicensed.
+`CryptoJS/luaparse.js` is a bundled third-party MIT vendor with an explicit license-exception header.
+Copyright ownership, the `-only` wording, wordmark font credit and the LICENSE verification command are in `NOTICE`.
+
+Note: algorithm parameters (S-boxes, curve parameters, NIST constants, etc.) are **normative values** published by
+standards bodies, i.e. factual data not subject to copyright.
+
+---
+
+## About the README badges
+
+The top wordmark `LsCT_logo_clean.svg` is a **repo-relative reference** (Inter Display Bold outlines converted to paths,
+pure paths, zero font dependency) and does not touch the network. The coloured capsules below come from
+[shields.io](https://shields.io) as **static badges**: a URL with query parameters returns an SVG image, embedded in
+Markdown as `![alt](URL)` or HTML `<img src="URL">` and rendered by GitHub / GitLab. For example:
 
 ```
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
@@ -198,53 +197,101 @@ HTML `<img src="URL">` 嵌进去即可，GitHub / GitLab 渲染 README 时会显
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ```
 
-内容较长、需要「左灰右彩」双段时，用 `static/v1` 的 query 参数写法
-（例如 `LICENSE | LGPL-3.0`、`CODE SIZE | 5.3 MiB` 这类），顶部三个新徽章即采用此式：
+For longer "grey-left / coloured-right" two-segment content, use the `static/v1` query form
+(e.g. `LICENSE | LGPL-3.0`, `CODE SIZE | 5.3 MiB`); the three newer badges at the top use it:
 
 ```
 ![Post-Quantum](https://img.shields.io/static/v1?label=Post-Quantum&message=ML-KEM%20%2F%20ML-DSA%20%2F%20SPHINCS%2B&color=7b3fa1&labelColor=555&style=for-the-badge)
 ![Vectors](https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge)
-![i18n](https://img.shields.io/static/v1?label=i18n&message=8%20Languages&color=e07b39&labelColor=555&style=for-the-badge)
+![i18n](https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge)
 ```
 
-- `badge/左文字-右文字-颜色` 决定胶囊内容与底色；`--` 表示文字里的连字符
-- `static/v1` 是 `label` + `message` + `color` + `labelColor` 分开传，长文字不用跟连字符转义较劲；
-  空格写 `%20`、`/` 写 `%2F`、`+` 写 `%2B`
-- `logo=html5` / `logo=javascript` / `logo=css3` 取自 Simple Icons；`logoColor` 控制图标颜色
-- `style=for-the-badge` 是大号圆角胶囊；还有 `flat` / `flat-square` / `plastic`
-- 想完全离线：把返回的 SVG 存成 `badge-html5.svg`，改成 `![HTML5](badge-html5.svg)` 相对路径即可
-- 顶部字标同理，直接引用仓库内 `LsCT_logo_clean.svg`，本身就是离线矢量文件
+- `badge/left-right-colour` sets the capsule text and background; `--` stands for a hyphen inside the text
+- `static/v1` passes `label` + `message` + `color` + `labelColor` separately, so long text needs no hyphen escaping;
+  write spaces as `%20`, `/` as `%2F`, `+` as `%2B`
+- `logo=html5` / `logo=javascript` / `logo=css3` come from Simple Icons; `logoColor` sets the icon colour
+- `style=for-the-badge` is the large rounded capsule; `flat` / `flat-square` / `plastic` also exist
+- For full offline use, save the returned SVG as `badge-html5.svg` and switch to the relative `![HTML5](badge-html5.svg)`
+- The same applies to the wordmark: `LsCT_logo_clean.svg` is already an offline vector file in the repo
 
-这些徽章**只存在于 README**，不会被 `index.html` 加载，不影响「零 CDN / 零上传」的运行时承诺。
+These badges **exist only in the README** and are never loaded by `index.html`; the zero-CDN / zero-upload runtime promise is unaffected.
+
+**i18n coverage** (what `12 Languages` actually means, so missing translations are not passed off as done):
+
+| Content | Coverage |
+|---|---|
+| UI shell (260 keys: buttons / labels / errors / navigation) | All twelve: Simplified & Traditional Chinese, English, Japanese, Korean, French, German, Russian, Spanish, Portuguese (BR), Italian, Indonesian |
+| Three `<details>` long notes, font credit, disclaimer | **Six** languages: zh / en / es / pt-BR / it / id; ja / ko / fr / de / ru fall back to English |
+| 578 algorithm descriptions (`Multilingual/i18n_algo*.js`) | Still 8 columns; es / pt-BR / it / id fall back to English via `I18N.algoInfo` |
+| README documents | **Four**: `README.md` (English, default), `README_zh-CN.md`, `README_ja-JP.md`, `README_ko-KR.md`; inline links below the badges |
+
+Long notes and algorithm descriptions are **never machine-translated**: a half-broken translation misleads more than an
+English fallback. The fallback chain is "current language → English → Chinese", never `undefined` or an empty string.
+Algorithm names, mode abbreviations and the full product name are identical across all twelve languages so they never
+drift from official documentation. RTL languages such as `ar` / `he` also require `dir` and layout changes and are a separate round.
 
 ---
 
-## 目录结构
+## Directory layout
 
 ```
-index.html                     主界面
-style.css                      样式
-Encryption_and_decryption_logic.js   主逻辑与算法注册表
-crypto_*.js                    各门类算法实现（按 index.html 中的顺序加载）
-b377_*.js                      BLS12-377 配对与哈希到曲线
-bls_const.js / pqc_*.js        配对常量与后量子核心
-CryptoJS/                      核心算法脚本（每个文件头部有 AGPL-3.0-only 与 §13 声明）
-bundle-*.js                    由上述脚本按加载顺序合并而成
-version.js / VERSION           版本单一真源
-算法清单.txt                   596 条完整清单（TOTAL|596）
-LICENSE                        GNU AGPL v3.0 全文（FSF 官方 .txt 逐字，34,523 B）
-THIRD_PARTY_NOTICES.md         第三方来源与许可声明
-NOTICE                         版权归属 / -only 口径 / LICENSE 校验
-testvectors/                   固化的官方向量
-t_*.js                         测试脚本（Node 运行）
+index.html                     main UI
+style.css                      stylesheet
+Encryption_and_decryption_logic.js   main logic & algorithm registry
+crypto_*.js                    algorithm implementations (loaded in index.html order)
+b377_*.js                      BLS12-377 pairing & hash-to-curve
+bls_const.js / pqc_*.js        pairing constants & post-quantum core
+CryptoJS/                      core algorithm scripts (AGPL-3.0-only + §13 header each)
+bundle-*.js                    merged from the above in load order
+version.js / VERSION           single source of truth for version
+算法清单.txt                   full 623-entry catalog (TOTAL|623)
+LICENSE                        GNU AGPL v3.0 full text (verbatim FSF .txt, 34,523 B)
+THIRD_PARTY_NOTICES.md         third-party sources & licenses
+NOTICE                         copyright / -only wording / LICENSE verification
+testvectors/                   frozen official vectors
+t_*.js                         test scripts (run with Node)
+README.md / README_zh-CN.md / README_ja-JP.md / README_ko-KR.md   four-language docs (inline switch below badges)
 ```
 
 ---
 
-## 致谢
+## Acknowledgements
 
-- 各标准组织（IETF、NIST、IEEE、3GPP、BIP）公开的规范与测试向量
-- 上述开源密码学库的作者们
-- 开发过程由 Laevatian 主导，AI 协作完成实现与验证
+- Standards bodies (IETF, NIST, IEEE, 3GPP, BIP) for public specifications and test vectors
+- The authors of the open-source cryptographic libraries listed above
+- Development led by Laevatian, with AI assistance for implementation and verification
 
-Copyright (C) 2026 Laevatain_sky (Laevatian) · 原创部分以 **AGPL-3.0-only** 授权，全文见 `LICENSE`。
+Copyright (C) 2026 Laevatain_sky (Laevatian) · original portions licensed **AGPL-3.0-only**, full text in `LICENSE`.
+
+## De-obfuscation parameters (optional, normally leave blank)
+
+Clicking **Decrypt** on an obfuscated product restores it automatically; the parameter box is only needed when the
+product is truncated, its decoder was deleted, or you want to force specific values:
+
+- `xor=.. xorq=.. xorstep=31 xorpad=2 xoroff=..` (XOR string pool)
+- `iv=165 a=37 b=71` (Chain / Affine), `layers=3 perm=1,4,3,2,5` (Onion / VM)
+- `order=0,5,4,1,2,3 start=2 keep=1` (control-flow flattening / FSM)
+- `names=_jjh7:myA` / `names=myA,myB` / `prefix=Foo` (custom variable names)
+- `report=1 lang=lua` (attach a restoration report; choose the comment marker)
+
+Runtime layers can only be restored to **equivalent source that has been minified / renamed**, not the original input file;
+identifier mappings, comments, whitespace and the original block structure are not preserved in the product. Only LsCT's
+own products are handled, the product code is never executed, and the implementation is pure JS with no network access.
+
+## Custom variable names (obfuscation & de-obfuscation)
+
+LsCT's source obfuscator generates random short internal names such as `_k64a` / `_z7nb` / `_jjh7`.
+Fill in the **parameter box** with any of the following to replace them with your own names; leave it blank and the
+product stays byte-identical to the original.
+
+- `names=_z7nb:myCheck,_k64a:myQ` — exact `old:new` mapping
+- `names=LaevatainAwA,Laevatain_sky` — assign names in order of appearance of the auxiliary names
+- `prefix=Laevatain` — rename all to `Laevatain_1`, `Laevatain_2`, …
+- `rename=myA,myB` — alias on the de-obfuscation side; renames garbled local names in the result (`report=1` shows `old→new`)
+
+For **obfuscation entries** the product is renamed as it is generated; for the **de-obfuscation entry** (`deobf`) the
+restored result is renamed in bulk. Both sides share the same lexically safe replacement: text with the same name inside
+string literals and comments is preserved verbatim, payload bytes are untouched; only LsCT random short names in code
+regions are changed, while the `_Ls*` fixed decoder skeleton and `_G`/`_VERSION`/`_ENV` are protected, so de-obfuscation
+still works afterwards. New names must be legal Lua identifiers, not keywords, must not collide with identifiers already
+in the product, and must be unique; invalid ones are skipped. Pure JS, no network, no TS/WASM/CDN, product code never executed.

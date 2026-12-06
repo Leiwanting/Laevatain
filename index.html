@@ -446,7 +446,7 @@
 <div class="panel" id="docFormat">
 <details>
 <summary style="cursor:pointer;font-size:13px;color:var(--muted)" data-i18n="sum.fmt">输出格式与模式说明（23 种编码 / XTS / IGE / Argon2）</summary>
-<div class="status" style="margin-top:10px;line-height:1.9">
+<div class="status" style="margin-top:10px;line-height:1.9" data-i18n-html="doc.fmt">
 <b>输出格式（23 种，任选）</b>：Base64、Base64URL、Base64（MIME 76 换行）、Hex 小写/大写/空格分隔/冒号分隔、C 数组、十进制数组、JSON 数组、二进制串、转义串、Base32、Base45、Base58、Ascii85、Z85、UUEncode、Hex dump、Python bytes、Go []byte、Rust 数组、PEM。<b>加密与解密要选同一种格式</b>，否则解析会出错；其中 UUEncode / Hex dump / 三种语言字面量只能编码、不能反向解码，别用于要解密的密文。<br><br>
 <b>IGE 模式</b>：Infinite Garble Extension（OpenSSL 的 <code>-ige</code>），<code>C_i = Enc(P_i ⊕ C_{i-1}) ⊕ P_{i-1}</code>，一个字节出错会污染后面全部块。<b>IV 框要填 32 字节</b>（AES 块长 16 的两倍）：前 16 字节是明文反馈初值，后 16 字节是密文反馈初值；留空会随机生成并回写。实现按定义编写并与独立 Python 实现交叉验证一致（<span style="color:#c8a86b">OpenSSL 3 的 enc 命令已不提供 ige，未能与官方直接对拍</span>）。<br><br>
 <b>XTS 模式（磁盘加密）</b>：IEEE 1619 标准，用于磁盘/扇区加密。选 XTS 后，<b>IV 框里填的就是 tweak</b>（16 字节），留空会随机生成并回写。特点：<b>不填充</b>，密文长度 = 明文长度；<b>明文至少 16 字节</b>；只支持 128 位块算法（AES/Serpent/Kuznyechik/Camellia/Twofish/SM4 等），DES/Blowfish/IDEA 会明确拒绝。<br><br>
@@ -458,7 +458,7 @@
 <div class="panel" id="docUsage">
 <details>
 <summary style="cursor:pointer;font-size:13px;color:var(--muted)" data-i18n="sum.usage">本批新增：填充 / 模式 / 容器 / 密钥导出 使用说明</summary>
-<div class="status" style="margin-top:10px;line-height:1.9">
+<div class="status" style="margin-top:10px;line-height:1.9" data-i18n-html="doc.usage">
 <b>填充模式（9 种）</b>：PKCS7、PKCS5（8 字节块）、ISO 10126（随机）、ANSI X9.23、ISO/IEC 7816-4、TBC（尾位补码）、ESP（RFC 4303）、Zero、无填充。<br>
 <b>填充校验</b>：默认<b>严格</b>——填充字节不符合规范就直接失败，这是防御 Padding Oracle 的正确姿势。切到<b>宽松</b>会容忍错误填充，但那本身就构成了攻击面，仅供排查旧数据。<br><br>
 <b>新增加密模式</b>：<br>
@@ -492,12 +492,13 @@
 </details>
 </div>
 <div class="disclaimer" id="docDisclaimer" data-no-i18n="1" style="margin-top:24px;padding:12px 14px;border-top:1px solid #e5e7eb;font-size:11px;line-height:1.8;color:var(--muted);text-align:left">
-<b>字体署名（Font Attribution）</b><br>
+<div data-i18n-html="doc.fonts"><b>字体署名（Font Attribution）</b><br>
 本工具箱界面使用 <b>HONOR Sans</b> 字体（Copyright 2022 Honor Device Co., Ltd.），依 <i>HONOR Sans Copyright License Agreement</i> 授权使用，字库未被修改、未被单独分发。协议原文见随包 <code>LICENSE-HONOR-Sans.txt</code>。韩文由 Noto Sans KR、密文输出由 JetBrains Mono 提供（均为 SIL OFL 1.1）。<br>
 <br>
-<b>免责声明（Disclaimer）</b><br>
+</div>
+<div data-i18n-html="doc.disclaimer"><b>免责声明（Disclaimer）</b><br>
 本工具箱（Laevatain_sky's Cryptography Toolbox）为纯密码学算法与协议的本地独立验证实现，仅供学习、研究与数据兼容性测试使用。本工具箱不包含任何网络通信（如 WebSocket/TCP）、自动化发包或鉴权劫持功能。<br>
-任何个人或组织若绕过本工具限制，擅自将其生成的测试数据接入真实网络协议（包括但不限于针对任何软件的服务器发起攻击、重放或未授权访问），所产生的一切法律后果与连带责任，由使用者自行承担。本工具箱作者及贡献者不承担任何直接或间接的法律与连带责任。
+任何个人或组织若绕过本工具限制，擅自将其生成的测试数据接入真实网络协议（包括但不限于针对任何软件的服务器发起攻击、重放或未授权访问），所产生的一切法律后果与连带责任，由使用者自行承担。本工具箱作者及贡献者不承担任何直接或间接的法律与连带责任。</div>
 </div>
 <script>
 // 版本号一律从 version.js 读取，禁止在此处或别处硬编码。规则见 版本规则.md
@@ -519,7 +520,7 @@
     var I = window.I18N;
     if (!I) { set("verAlgo2", n ? (n + " 个算法") : "全部算法"); return; }
     set("verAlgo2", n ? I.t("ver.algoN").replace("%n", String(n)) : I.t("ver.allalgo"));
-    /* 正式名称：读 i18n 的 app.full（八种语言同一串，属专有名词不翻译）；
+    /* 正式名称：读 i18n 的 app.full（十二门语言同一串，属专有名词不翻译）；
        i18n 未就绪时回退常量 APP_NAME，避免渲染成 "—" 或 undefined。 */
     var full = I.t("app.full");
     if (!full || full === "app.full") {

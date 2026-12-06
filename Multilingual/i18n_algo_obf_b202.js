@@ -2,7 +2,8 @@
  * zh-CN 由运行时 ALGOS[i].info 机械导出，不手抄。
  * 非中文译文用 ASCII 条目 id 作标签（中文条目名会触发 CJK 残留判据）。
  * 用 push 注册。
- */
+  * 注：本表数组为 8 列（zh-CN / zh-TW / en / ja / ko / fr / de / ru）；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
+*/
 (function () {
   'use strict';
   var INFO = {

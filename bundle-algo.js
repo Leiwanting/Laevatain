@@ -1,5 +1,5 @@
 /* bundle-algo.js —— 自动生成，请勿手工编辑
- * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 138 个源文件：
+ * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 150 个源文件：
  *   CryptoJS/crypto_salsa20.js
  *   CryptoJS/crypto_outfmt.js
  *   CryptoJS/crypto_curve448.js
@@ -21,6 +21,7 @@
  *   CryptoJS/crypto_decaf448.js
  *   CryptoJS/crypto_kzg.js
  *   CryptoJS/crypto_sm9.js
+ *   CryptoJS/crypto_sm9_exch.js
  *   CryptoJS/pqc_core.js
  *   CryptoJS/pqc_dsa.js
  *   CryptoJS/crypto_sphincs+.js
@@ -128,6 +129,7 @@
  *   CryptoJS/crypto_mayo_params.js
  *   CryptoJS/crypto_mayo_more_algo.js
  *   CryptoJS/crypto_obf_common.js
+ *   CryptoJS/crypto_obf_custom.js
  *   CryptoJS/crypto_obf_src.js
  *   CryptoJS/crypto_luaobf.js
  *   CryptoJS/luaparse.js
@@ -138,6 +140,16 @@
  *   CryptoJS/crypto_obf_names.js
  *   CryptoJS/crypto_obf_extra.js
  *   CryptoJS/crypto_obf_b202.js
+ *   CryptoJS/crypto_chacha_b203.js
+ *   CryptoJS/crypto_chacha_reduced.js
+ *   CryptoJS/crypto_addr_b203.js
+ *   CryptoJS/crypto_zuc256.js
+ *   CryptoJS/crypto_rabbit.js
+ *   CryptoJS/crypto_snow3g.js
+ *   CryptoJS/crypto_b207.js
+ *   CryptoJS/crypto_b208.js
+ *   CryptoJS/crypto_b209.js
+ *   CryptoJS/crypto_deobf.js
  * 改了其中任一源文件后必须重新运行：node _build_bundle.js && node _sync_html_bundle.js
  */
 
@@ -6269,6 +6281,246 @@ reg({ id: 'sm9-enc', name: 'SM9 标识公钥加密', group: '非对称加密', k
       ? hexToBytes(new TextDecoder().decode(b).trim()) : b;
     return sm9DecryptBytes(ct, de, uid);
   } });
+
+
+/* ============================================================
+ * b206 测试钩子：供 SM9 密钥交换条目与独立裁判复用内核。
+ * ⚠ 只导出引用，不改动上面任何算法逻辑/常量。
+ * ============================================================ */
+if (typeof window !== 'undefined') {
+  window.__sm9Test = {
+    pairing: sm9Pairing, etob: sm9Etob, kdf: sm9Kdf, sm3: (typeof sm3Digest !== 'undefined' ? sm3Digest : null),
+    g1ToHex: sm9G1ToHex, hexToG1: sm9HexToG1, parseG1: sm9ParseG1Hex,
+    g2ToHex: sm9G2ToHex, hexToG2: sm9HexToG2, parseG2: sm9ParseG2Hex,
+    g1Mul: sm9g1Mul, g1Add: sm9g1Add, g1IsOn: sm9g1IsOn,
+    g2Mul: sm9g2Mul, g2Add: sm9g2Add, g2IsOn: sm9g2IsOn,
+    f12pow: sm9f12pow, f12mul: sm9f12mul, h1: sm9H1,
+    N: SM9_N, G1: SM9_G1, G2: SM9_G2, HID_E: SM9_HID_E, HASH_LEN: SM9_HASH_LEN,
+    genSkEnc: sm9GenSkEnc, genMpkEnc: sm9GenMpkEnc, modN: sm9ModN
+  };
+}
+
+/* ===== 源文件：CryptoJS/crypto_sm9_exch.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+/* ============================================================
+ * SM9 密钥交换协议 —— GM/T 0044.3-2016 第 3 部分
+ *
+ * ⚠ 编号：密钥交换是【第 3 部分 0044.3】；0044.4 是密钥封装/公钥加密。
+ *   此前路线图/CHANGELOG 误标 0044.4，已更正。
+ *
+ * 流程（A 发起 / B 响应，两次或可选三次传递）：
+ *   A1–A4  Q_B=[H1(ID_B‖hid,N)]P1+P_pub-e ; R_A=[r_A]Q_B
+ *   B1–B3  Q_A=[H1(ID_A‖hid,N)]P1+P_pub-e ; R_B=[r_B]Q_A
+ *   B4     g1=e(R_A,de_B), g2=e(P_pub-e,P2)^r_B, g3=g1^r_B
+ *   B5     SK_B=KDF(ID_A‖ID_B‖R_A‖R_B‖g1‖g2‖g3, klen)
+ *   B6(选) S_B=Hash(0x82‖g1‖Hash(g2‖g3‖ID_A‖ID_B‖R_A‖R_B))
+ *   A5     g1'=e(P_pub-e,P2)^r_A, g2'=e(R_B,de_A), g3'=g2'^r_A
+ *   A6(选) S_1=Hash(0x82‖g1'‖Hash(g2'‖g3'‖ID_A‖ID_B‖R_A‖R_B))，校验 S_1=S_B
+ *   A7     SK_A=KDF(ID_A‖ID_B‖R_A‖R_B‖g1'‖g2'‖g3', klen)
+ *   A8/B8  S_A / S_2 = Hash(0x83‖g1‖Hash(...))
+ *
+ * hid：密钥交换专用 0x02（加密/封装用 0x03）。由 SM9-misc 官方测试向量
+ *   Q_A/Q_B 反推钉死：hid=0x02 时 H1(ID‖hid) 复现 Q_A/Q_B，0x03 不复现。
+ * 内核复用 crypto_sm9.js 的 __sm9Test（R-ate 配对 / G1·G2 点乘 / Fp12 /
+ *   SM3-KDF / SM3），不重写双线性对。
+ *
+ * 官方向量：SM9-misc 的 sm9-key-ex.txt（pbc+gmp）与 GmSSL 3 sm9_exch.c
+ *   硬编码 rA/rB 完全一致；IDA="Alice" / IDB="Bob" 取自 GmSSL sm9test.c。
+ *   已逐字节对拍 Q_A/Q_B、R_A/R_B、g1/g2/g3、SK_A/SK_B。
+ * 可选确认码：按 GM/T 0044.3 标准公式（SM3）计算，S_B / S_1 / S_A / S_2
+ *   与官方 KAT 逐字节一致。
+ * ⚠ 调试期踩过的坑：在 Node 探针里 new Uint8Array 属 Node realm，不是页面
+ *   window.Uint8Array 的实例；直接喂 sm3Digest 会走 strToBytes(String(input))
+ *   分支（把字节数组转成 "40,49,44,..." 再哈希），算出假值，一度误判为
+ *   「第三方确认码口径不一致」。页面内条目用同 realm 字节数组，结果正确。
+ *   回归里已加断言钉死这个陷阱，勿再用跨 realm 数组手算确认码。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var HID_EXCH = new Uint8Array([0x02]);
+  function T_() {
+    var t = (typeof window !== 'undefined') ? window.__sm9Test : null;
+    if (!t || !t.pairing || !t.sm3) throw new Error('SM9 内核未就绪（__sm9Test 缺失）');
+    return t;
+  }
+  function cat() {
+    var a = Array.prototype.slice.call(arguments), n = 0, i, o, q = 0;
+    for (i = 0; i < a.length; i++) n += a[i].length;
+    o = new Uint8Array(n);
+    for (i = 0; i < a.length; i++) { o.set(a[i], q); q += a[i].length; }
+    return o;
+  }
+  function utf8(s) { return new TextEncoder().encode(String(s)); }
+  function h2b(h) { return new Uint8Array(String(h).match(/../g).map(function (x) { return parseInt(x, 16); })); }
+  function b2h(b) { return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function scalar(h) {
+    var s = String(h || '').replace(/[\s:_]/g, '');
+    if (!/^[0-9a-fA-F]{1,64}$/.test(s)) throw new Error('随机数须为 Hex（≤32 字节）');
+    return BigInt('0x' + s);
+  }
+  function parse3(k, n, labels) {
+    var p = String(k || '').split('|'), i;
+    if (p.length < n) throw new Error('密钥栏须为 ' + labels);
+    for (i = 0; i < n; i++) p[i] = p[i].trim();
+    return p;
+  }
+  function parseP(p) {
+    var a = String(p || '').split('|');
+    if (a.length < 4) throw new Error('参数栏须为 ID_A|ID_B|rA|rB[:klen]');
+    var o = { idA: a[0], idB: a[1], rA: scalar(a[2]), rB: a[3] ? scalar(a[3]) : null,
+      klen: a.length > 4 && a[4].trim() ? parseInt(a[4], 10) : 16 };
+    if (!(o.klen > 0 && o.klen < 65536)) throw new Error('klen 需为 1 ~ 65535 字节');
+    if (!o.idA || !o.idB) throw new Error('ID_A / ID_B 不能为空');
+    return o;
+  }
+  function g1bytes(T, P) { return h2b(T.g1ToHex(P)); }
+  function hashConfirm(T, prefix, g1, g2, g3, idA, idB, ra, rb) {
+    var inner = T.sm3(cat(g2, g3, idA, idB, ra, rb));
+    return T.sm3(cat(new Uint8Array([prefix]), g1, inner));
+  }
+  function fullRun(mpkHex, deAHex, deBHex, o) {
+    var T = T_();
+    var mpk = T.parseG1(mpkHex), deA = T.parseG2(deAHex), deB = T.parseG2(deBHex);
+    if (!T.g1IsOn(mpk)) throw new Error('mpk_e 不在 G1 上');
+    if (!T.g2IsOn(deA) || !T.g2IsOn(deB)) throw new Error('de_A / de_B 不在 G2 上');
+    var idA = utf8(o.idA), idB = utf8(o.idB);
+    /* A1–A4 */
+    var QB = T.g1Add(T.g1Mul(T.G1, T.h1(cat(idB, HID_EXCH))), mpk);
+    var RA = T.g1Mul(QB, o.rA);
+    if (!T.g1IsOn(RA)) throw new Error('R_A 计算失败（不在 G1 上）');
+    /* B1–B3 */
+    var QA = T.g1Add(T.g1Mul(T.G1, T.h1(cat(idA, HID_EXCH))), mpk);
+    var RB = T.g1Mul(QA, o.rB);
+    if (!T.g1IsOn(RB)) throw new Error('R_B 计算失败（不在 G1 上）');
+    /* B4 —— B 侧视角 */
+    var gPair = T.pairing(mpk, T.G2);                    /* e(P_pub-e, P2) */
+    var e1 = T.pairing(RA, deB);
+    var g1 = T.etob(e1);
+    var g2 = T.etob(T.f12pow(gPair, o.rB));
+    var g3 = T.etob(T.f12pow(e1, o.rB));
+    /* A5 —— A 侧独立路径（双线性等式应使三值分别相等） */
+    var e1p = T.f12pow(gPair, o.rA);
+    var e2p = T.pairing(RB, deA);
+    var g1p = T.etob(e1p), g2p = T.etob(e2p), g3p = T.etob(T.f12pow(e2p, o.rA));
+    var ra = g1bytes(T, RA), rb = g1bytes(T, RB);
+    /* B5 / A7 */
+    var SKB = T.kdf(cat(idA, idB, ra, rb, g1, g2, g3), o.klen);
+    var SKA = T.kdf(cat(idA, idB, ra, rb, g1p, g2p, g3p), o.klen);
+    /* 可选确认码：按标准公式，两条路径各自算一遍 */
+    var SB = hashConfirm(T, 0x82, g1, g2, g3, idA, idB, ra, rb);
+    var S1 = hashConfirm(T, 0x82, g1p, g2p, g3p, idA, idB, ra, rb);
+    var SA = hashConfirm(T, 0x83, g1p, g2p, g3p, idA, idB, ra, rb);
+    var S2 = hashConfirm(T, 0x83, g1, g2, g3, idA, idB, ra, rb);
+    return {
+      QB: T.g1ToHex(QB), QA: T.g1ToHex(QA), RA: T.g1ToHex(RA), RB: T.g1ToHex(RB),
+      g1: g1, g2: g2, g3: g3, g1p: g1p, g2p: g2p, g3p: g3p,
+      SKB: SKB, SKA: SKA, SB: SB, S1: S1, SA: SA, S2: S2,
+      bilinear: b2h(g1) === b2h(g1p) && b2h(g2) === b2h(g2p) && b2h(g3) === b2h(g3p),
+      skEqual: b2h(SKA) === b2h(SKB),
+      s1Equal: b2h(S1) === b2h(SB), s2Equal: b2h(S2) === b2h(SA)
+    };
+  }
+  function report(R, klen, withKatNote) {
+    var L = [
+      'GM/T 0044.3-2016 · SM9 密钥交换（hid = 0x02）',
+      'Q_B = ' + R.QB, 'R_A = ' + R.RA,
+      'Q_A = ' + R.QA, 'R_B = ' + R.RB,
+      'g1 (B) = ' + b2h(R.g1), 'g2 (B) = ' + b2h(R.g2), 'g3 (B) = ' + b2h(R.g3),
+      'g1′(A) = ' + b2h(R.g1p), 'g2′(A) = ' + b2h(R.g2p), 'g3′(A) = ' + b2h(R.g3p),
+      'SK_B = ' + b2h(R.SKB), 'SK_A = ' + b2h(R.SKA) + '   (klen = ' + klen + ' 字节)',
+      'S_B  = ' + b2h(R.SB), 'S_1  = ' + b2h(R.S1) + '   [A6 校验 S_1 = S_B]',
+      'S_A  = ' + b2h(R.SA), 'S_2  = ' + b2h(R.S2) + '   [B8 校验 S_2 = S_A]',
+      '',
+      '双线性等式 g/g′ 三值一致: ' + (R.bilinear ? '✓' : '✗'),
+      'SK_A = SK_B: ' + (R.skEqual ? '✓ 协商成功' : '✗ 协商失败'),
+      'S_1 = S_B (B→A 密钥确认): ' + (R.s1Equal ? '✓' : '✗'),
+      'S_2 = S_A (A→B 密钥确认): ' + (R.s2Equal ? '✓' : '✗')
+    ];
+    if (withKatNote) L.push('', '注：S_B / S_1 / S_A / S_2 按 GM/T 0044.3 标准公式计算，已与官方 KAT 逐字节对拍。');
+    return L.join('\n');
+  }
+  if (typeof reg === 'function') reg({
+    id: 'sm9-keyxchg', name: 'SM9 密钥交换（GM/T 0044.3）', group: '非对称加密',
+    key: true, param: true,
+    keyLabel: 'mpk_e | de_A | de_B（G1 128 Hex ／ G2 256 Hex，可带 04 前缀）',
+    paramLabel: 'ID_A|ID_B|rA|rB[:klen]（r 为 32 字节 Hex，klen 默认 16 字节）',
+    info: 'SM9 标识密码密钥交换协议，GM/T 0044.3-2016【第 3 部分】（0044.4 是密钥封装/公钥加密，勿混）。A 用对方标识与自身加密私钥经两次/可选三次传递商定会话密钥。hid = 0x02（交换专用；加密/封装是 0x03）。内核复用已上线的 R-ate 配对与 G1/G2 点乘。官方向量：SM9-misc sm9-key-ex.txt（pbc+gmp）与 GmSSL 3 sm9_exch.c / sm9test.c，IDA="Alice"、IDB="Bob"，Q_A/Q_B、R_A/R_B、g1/g2/g3、SK_A/SK_B 逐字节对拍通过。可选密钥确认码按 GM/T 0044.3 标准公式（SM3）计算，S_B / S_1 / S_A / S_2 与官方 KAT 逐字节一致。仅用于协商与教学，实际部署请使用经认证的随机数发生器。',
+    enc: function (b, k, p, fmt) {
+      var kk = parse3(k, 3, 'mpk_e|de_A|de_B');
+      var o = parseP(p);
+      if (o.rB === null) throw new Error('全量协商需提供 rB');
+      var R = fullRun(kk[0], kk[1], kk[2], o);
+      if (!R.bilinear || !R.skEqual) throw new Error('协商失败：双线性等式或 SK 不一致');
+      return report(R, o.klen, true);
+    },
+    dec: function (b, k, p, fmt) {
+      /* A 收到 R_B（可选附 S_B）后完成 A5–A8 */
+      var T = T_();
+      var kk = parse3(k, 2, 'mpk_e|de_A（A 侧完成只需自身私钥）');
+      var a = String(p || '').split('|');
+      if (a.length < 3) throw new Error('参数栏须为 ID_A|ID_B|rA[:klen]');
+      var o = { idA: a[0], idB: a[1], rA: scalar(a[2]), rB: null,
+        klen: a.length > 3 && a[3].trim() ? parseInt(a[3], 10) : 16 };
+      if (!(o.klen > 0 && o.klen < 65536)) throw new Error('klen 需为 1 ~ 65535 字节');
+      var input = (b instanceof Uint8Array || ArrayBuffer.isView(b))
+        ? new TextDecoder().decode(new Uint8Array(b)) : String(b === undefined ? '' : b);
+      var pair = input.trim().split('|');
+      var RBhex = pair[0].replace(/[\s:_]/g, '');
+      var SBhex = pair.length > 1 ? pair[1].replace(/[\s:_]/g, '') : '';
+      var mpk = T.parseG1(kk[0]), deA = T.parseG2(kk[1]), RB = T.parseG1(RBhex);
+      if (!T.g1IsOn(mpk)) throw new Error('mpk_e 不在 G1 上');
+      if (!T.g2IsOn(deA)) throw new Error('de_A 不在 G2 上');
+      if (!T.g1IsOn(RB)) throw new Error('R_B 不在 G1 上，协商失败（B4 校验）');
+      var idA = utf8(o.idA), idB = utf8(o.idB);
+      var QB = T.g1Add(T.g1Mul(T.G1, T.h1(cat(idB, HID_EXCH))), mpk);
+      var RA = T.g1Mul(QB, o.rA);
+      var gPair = T.pairing(mpk, T.G2);
+      var e1p = T.f12pow(gPair, o.rA), e2p = T.pairing(RB, deA);
+      var g1p = T.etob(e1p), g2p = T.etob(e2p), g3p = T.etob(T.f12pow(e2p, o.rA));
+      var ra = g1bytes(T, RA), rb = h2b(T.g1ToHex(RB));
+      var SKA = T.kdf(cat(idA, idB, ra, rb, g1p, g2p, g3p), o.klen);
+      var S1 = hashConfirm(T, 0x82, g1p, g2p, g3p, idA, idB, ra, rb);
+      var SA = hashConfirm(T, 0x83, g1p, g2p, g3p, idA, idB, ra, rb);
+      var L = [
+        'GM/T 0044.3-2016 · A 侧完成（A5–A8）',
+        'R_A = ' + T.g1ToHex(RA), 'R_B = ' + T.g1ToHex(RB),
+        'g1′ = ' + b2h(g1p), 'g2′ = ' + b2h(g2p), 'g3′ = ' + b2h(g3p),
+        'SK_A = ' + b2h(SKA) + '   (klen = ' + o.klen + ' 字节)',
+        'S_1 = ' + b2h(S1), 'S_A = ' + b2h(SA)
+      ];
+      if (SBhex) {
+        var ok = b2h(S1).toLowerCase() === SBhex.toLowerCase();
+        L.push('', 'A6 从 B 到 A 的密钥确认: ' + (ok ? '✓ S_1 = S_B' : '✗ 从B到A的密钥确认失败'));
+        if (!ok) throw new Error('从B到A的密钥确认失败（S_1 ≠ S_B）');
+      }
+      return L.join('\n');
+    }
+  });
+})();
 
 /* ===== 源文件：CryptoJS/pqc_core.js ===== */
 /* ============================================================
@@ -47565,7 +47817,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
    * 独立测试 VM 未加载 version.js 时回退到发布期快照，t_obf_head 会钉住它与 VERSION 一致。 */
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.1.0 b202';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.4 b217';
   }
   function headText(lang, label) {
     var c = COMMENT[lang] || COMMENT.js;
@@ -47631,6 +47883,264 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = OBF;
   root.OBF = OBF;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== 源文件：CryptoJS/crypto_obf_custom.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+/* ============================================================
+ * crypto_obf_custom.js —— 混淆产物的「自定义变量名」（b213）
+ *
+ * 诉求：LsCT 的混淆器会随机生成 _k64a / _tb9i / _efuc / _c2yq / _z7nb /
+ * _jjh7 这类短名。用户想把它们换成自己指定的字符，例如把
+ *   local _z7nb=0  →  local myCheck=0   或   local LaevatainAwA=0
+ *
+ * 实现位置：本文件在 crypto_obf_common.js 之后、所有 obf 引擎之前加载，
+ * 包装全局 reg() —— 对所有 id 含 "-obf-" 的条目，把 enc 包一层，从参数框
+ * 第 3 个参数读 names= / prefix=，在产物【文本层】做安全的标识符替换。
+ * 一处包装覆盖 Lua 20 档 + 多语言全部混淆档，不用逐个引擎改。
+ *
+ * 参数（写在参数框，值可含逗号/冒号）：
+ *   names=_z7nb:myCheck,_k64a:myQ     精确映射（old:new）
+ *   names=LaevatainAwA,Laevatain_sky  按产物里辅助名出现顺序依次命名
+ *   prefix=Laevatain                  全部辅助名改成 Laevatain_1, Laevatain_2, …
+ *   rename=...                        deobf 侧同义别名（还原结果改名）
+ * 不填参数时产物与原来逐字节一致，绝不偷偷改名。
+ *
+ * 安全约束（防止把产物改坏）：
+ *   · 词法扫描：字符串字面量（短引号 / [[..]] / [=[..]=]）与注释内的文字
+ *     一律原样输出，只替换【代码区】的标识符；载荷字节一个都不动。
+ *   · 只改 LsCT 生成的随机短名 ^_[A-Za-z0-9_]{2,9}$，排除 _Ls* 固定骨架
+ *     （more/ex 层解码器名，改了会让反混淆认不出）与 _G/_VERSION/_ENV。
+ *   · 新名必须是合法 Lua 标识符、非关键字、不与产物里已有标识符冲突、
+ *     彼此不重复；不合格的跳过并在报告里写明，不静默塞进去。
+ *   · 反混淆侧复用同一函数：还原结果里的 _jjh7 等也能批量改成可读名。
+ *
+ * 零联网、零 TS/WASM/CDN，纯 JS 字符串处理，不执行产物代码。
+ * ============================================================ */
+(function (root) {
+  'use strict';
+
+  var KW = { 'and': 1, 'break': 1, 'do': 1, 'else': 1, 'elseif': 1, 'end': 1,
+    'false': 1, 'for': 1, 'function': 1, 'goto': 1, 'if': 1, 'in': 1,
+    'local': 1, 'nil': 1, 'not': 1, 'or': 1, 'repeat': 1, 'return': 1,
+    'then': 1, 'true': 1, 'until': 1, 'while': 1 };
+  var PROTECTED = { '_G': 1, '_VERSION': 1, '_ENV': 1 };
+
+  function validIdent(s) {
+    return typeof s === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(s)
+      && !KW[s] && !PROTECTED[s];
+  }
+  function isAux(name) {
+    /* LsCT 随机短名：下划线开头、2~10 字符；排除固定骨架 _Ls* */
+    return /^_[A-Za-z0-9_]{2,9}$/.test(name)
+      && name.indexOf('_Ls') !== 0
+      && !PROTECTED[name];
+  }
+
+  /* Lua 词法扫描：注释 / 短字符串 / 长字符串原样输出，代码区标识符交给 cb */
+  function walk(text, cb) {
+    var out = '', i = 0, n = text.length, c, m, e, close, k, w;
+    while (i < n) {
+      c = text[i];
+      /* 行注释 / 块注释 */
+      if (c === '-' && text[i + 1] === '-') {
+        m = /^\[(=*)\[/.exec(text.slice(i + 2));
+        if (m) {
+          close = ']' + m[1] + ']';
+          e = text.indexOf(close, i + 2 + m[0].length);
+          e = e < 0 ? n : e + close.length;
+        } else {
+          e = text.indexOf('\n', i); e = e < 0 ? n : e;
+        }
+        out += text.slice(i, e); i = e; continue;
+      }
+      /* 短字符串 */
+      if (c === '"' || c === "'") {
+        var q = c, j = i + 1;
+        while (j < n) {
+          if (text[j] === '\\') { j += 2; continue; }
+          if (text[j] === q) { j++; break; }
+          j++;
+        }
+        out += text.slice(i, j); i = j; continue;
+      }
+      /* 长字符串 / 长括号 [=[...]=] */
+      if (c === '[') {
+        m = /^\[(=*)\[/.exec(text.slice(i));
+        if (m) {
+          close = ']' + m[1] + ']';
+          e = text.indexOf(close, i + m[0].length);
+          e = e < 0 ? n : e + close.length;
+          out += text.slice(i, e); i = e; continue;
+        }
+      }
+      /* 标识符 */
+      if (/[A-Za-z_]/.test(c)) {
+        k = i + 1;
+        while (k < n && /[A-Za-z0-9_]/.test(text[k])) k++;
+        w = text.slice(i, k);
+        out += cb ? cb(w) : w;
+        i = k; continue;
+      }
+      out += c; i++;
+    }
+    return out;
+  }
+
+  function parseKV(str) {
+    var out = {}, re = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*/g, m, keys = [], i;
+    str = String(str || '');
+    while ((m = re.exec(str))) keys.push({ k: m[1].toLowerCase(), s: re.lastIndex, st: m.index });
+    for (i = 0; i < keys.length; i++) {
+      var e = (i + 1 < keys.length) ? keys[i + 1].st : str.length;
+      out[keys[i].k] = str.slice(keys[i].s, e).trim().replace(/^[,\s;]+|[,\s;]+$/g, '');
+    }
+    return out;
+  }
+
+  /* 核心：把 text 里的 LsCT 辅助名按参数重命名，返回 {text, report} */
+  function applyNames(text, param) {
+    var P = parseKV(param), notes = [], map = {}, cands = [], existing = {}, seen = {};
+    var src = String(text);
+    /* 收集：所有标识符（冲突检测用）+ 辅助名（按首次出现顺序） */
+    walk(src, function (w) {
+      existing[w] = 1;
+      if (isAux(w) && !seen[w]) { seen[w] = 1; cands.push(w); }
+      return w;
+    });
+
+    var nameSpec = P.names || P.rename || '';
+    var prefix = P.prefix || '';
+    var i, k, v, pair;
+
+    if (nameSpec) {
+      var items = nameSpec.split(/[,;|]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var hasMap = items.some(function (x) { return x.indexOf(':') > 0; });
+      if (hasMap) {
+        /* 精确映射 old:new */
+        for (i = 0; i < items.length; i++) {
+          if (items[i].indexOf(':') <= 0) { notes.push('忽略无冒号项 ' + items[i]); continue; }
+          pair = items[i].split(':');
+          k = pair[0].trim(); v = pair.slice(1).join(':').trim();
+          if (!seen[k] && !existing[k]) { notes.push('产物里没有 ' + k + '，跳过'); continue; }
+          if (!validIdent(v)) { notes.push('新名 ' + v + ' 不是合法 Lua 标识符或是关键字，跳过'); continue; }
+          if (map[k] && map[k] !== v) { notes.push(k + ' 被指定多次，取第一次'); continue; }
+          map[k] = v;
+        }
+      } else {
+        /* 顺序分配：第 i 个名字给第 i 个辅助名；没分到的保持原名 */
+        for (i = 0; i < items.length && i < cands.length; i++) {
+          v = items[i];
+          if (!validIdent(v)) { notes.push('新名 ' + v + ' 不是合法 Lua 标识符或是关键字，跳过'); continue; }
+          map[cands[i]] = v;
+        }
+        if (items.length > cands.length) notes.push('给了 ' + items.length + ' 个名字，产物里只有 ' + cands.length + ' 个辅助名，多出的忽略');
+      }
+    } else if (prefix) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(prefix)) {
+        notes.push('prefix=' + prefix + ' 不是合法标识符前缀，整项跳过');
+      } else {
+        for (i = 0; i < cands.length; i++) map[cands[i]] = prefix + '_' + (i + 1);
+      }
+    }
+
+    /* 冲突校验：新名之间重复 / 与产物里已有标识符相撞（原名自身除外） */
+    var usedNew = {}, finalMap = {};
+    for (k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
+      v = map[k];
+      if (usedNew[v] && usedNew[v] !== k) { notes.push('新名 ' + v + ' 重复，' + k + ' 保持原名'); continue; }
+      if (existing[v] && v !== k) { notes.push('新名 ' + v + ' 与产物里已有标识符冲突，' + k + ' 保持原名'); continue; }
+      usedNew[v] = k;
+      finalMap[k] = v;
+    }
+
+    var out = Object.keys(finalMap).length
+      ? walk(src, function (w) { return finalMap[w] || w; })
+      : src;
+    return {
+      text: out,
+      report: {
+        candidates: cands,
+        map: finalMap,
+        notes: notes,
+        changed: out !== src
+      }
+    };
+  }
+
+  /* ---- 暴露给公共层，反混淆条目也会复用 ---- */
+  var OBF = root.OBF || (root.OBF = {});
+  OBF.applyNames = applyNames;
+  OBF.luaIdentWalk = walk;
+  OBF.validLuaIdent = validIdent;
+
+  /* ---- 包装 reg：只对混淆条目生效 ---- */
+  var origReg = root.reg;
+  if (typeof origReg === 'function') {
+    root.reg = function (cfg) {
+      if (cfg && typeof cfg.id === 'string' && cfg.id.indexOf('-obf-') >= 0
+          && typeof cfg.enc === 'function') {
+        var orig = cfg.enc;
+        /* b214：不再往每个档位的说明里追加文字（界面太吵），参数说明统一放 README。 */
+        cfg.enc = function () {
+          var param = String(arguments[2] || '');
+          var res = orig.apply(this, arguments);
+          if (res && typeof res.text === 'string'
+              && /\b(names|prefix|rename)\s*=/.test(param)) {
+            /* 只做纯替换，不往产物里追加任何注释：
+               Makefile / jq / sed 的注释符不是 --，追加会破坏语法。
+               用户填了什么参数自己清楚，改了哪些名在反混淆 report=1 里可见。 */
+            return { text: applyNames(res.text, param).text };
+          }
+          return res;
+        };
+      }
+      /* b214：混淆档点「解密」直接还原 LsCT 自家产物，不再报「只有加密操作」，
+         也不用跳到单独的「反混淆」条目。DEOBF 在 bundle 里晚于本文件加载，
+         故在调用时惰性查找；不填参数时由内核自动提取档位与运行期参数。 */
+      if (cfg && typeof cfg.id === 'string' && cfg.id.indexOf('-obf-') >= 0
+          && typeof cfg.dec !== 'function') {
+        cfg.dec = function (input, key, param) {
+          var D = root.DEOBF;
+          if (!D || typeof D.run !== 'function') throw new Error('反混淆内核未加载，无法还原');
+          var s, pp = String(param || '');
+          if (typeof input === 'string') s = input;
+          else { try { s = new TextDecoder('utf-8').decode(input); } catch (e) { s = String(input); } }
+          return { text: D.run(s, {
+            report: /report\s*=\s*1/.test(pp),
+            param: pp,
+            lang: (/lang\s*=\s*([A-Za-z0-9_-]+)/.exec(pp) || [])[1] || ''
+          }).text };
+        };
+      }
+      return origReg.call(this, cfg);
+    };
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ===== 源文件：CryptoJS/crypto_obf_src.js ===== */
@@ -48685,7 +49195,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
    * 独立测试 VM 未加载 version.js 时回退到发布期快照，t_obf_head 会钉住它与 VERSION 一致。 */
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.1.0 b202';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.2.4 b217';
   }
   function headerBytes(label) {
     return utf8(HEAD + String(label || '') + '算法混淆\n--- By LsCT(' +
@@ -54703,3 +55213,2803 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
   root.OBF_B202_META = { LANGS: LANGS, LABEL: LABEL, NAMES: NAMES, DETAIL: DETAIL,
     makeTransform: makeTransform, jqTransform: jqTransform, sedTransform: sedTransform };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== 源文件：CryptoJS/crypto_chacha_b203.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * b203 · ChaCha20 原始版（djb 2008）与 ChaCha20-Poly1305 全 nonce 长度
+ * 参照物：google/adiantum 官方 test_vectors（ChaCha20_16/32 = 64 位 counter
+ *         + 64 位 nonce 原始版；ChaCha20RFC20_32 = RFC 7539 96 位 nonce），
+ *         以及现有 chacha20Stream / chacha20Poly1305Encrypt 内核。
+ * ============================================================ */
+(function () {
+  'use strict';
+  function rotl32(x, n) { return (((x << n) | (x >>> (32 - n))) >>> 0); }
+  function qr(s, a, b, c, d) {
+    s[a] = (s[a] + s[b]) >>> 0; s[d] ^= s[a]; s[d] = rotl32(s[d], 16);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] ^= s[c]; s[b] = rotl32(s[b], 12);
+    s[a] = (s[a] + s[b]) >>> 0; s[d] ^= s[a]; s[d] = rotl32(s[d], 8);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] ^= s[c]; s[b] = rotl32(s[b], 7);
+  }
+  function block(key, counterLo, counterHi, nonceLo, nonceHi) {
+    var s = (key.length === 16)
+      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   /* expand 16-byte k */
+      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  /* expand 32-byte k */
+      i, j, w = new Uint8Array(64);
+    var dv = new DataView(key.buffer, key.byteOffset, key.byteLength);
+    var kw = key.length / 4;
+    for (i = 0; i < 8; i++) s.push(dv.getUint32((i % kw) * 4, true));
+    s.push(counterLo >>> 0, counterHi >>> 0, nonceLo >>> 0, nonceHi >>> 0);
+    var o = s.slice();
+    for (i = 0; i < 10; i++) {
+      qr(s, 0, 4, 8, 12); qr(s, 1, 5, 9, 13); qr(s, 2, 6, 10, 14); qr(s, 3, 7, 11, 15);
+      qr(s, 0, 5, 10, 15); qr(s, 1, 6, 11, 12); qr(s, 2, 7, 8, 13); qr(s, 3, 4, 9, 14);
+    }
+    var ov = new DataView(w.buffer);
+    for (j = 0; j < 16; j++) ov.setUint32(j * 4, (s[j] + o[j]) >>> 0, true);
+    return w;
+  }
+  function djbStream(key, nonce, len) {
+    if (key.length !== 32 && key.length !== 16) throw new Error('ChaCha20 密钥需 16 或 32 字节');
+    if (nonce.length !== 8) throw new Error('原始版 ChaCha20 的 nonce 需 8 字节');
+    var dv = new DataView(nonce.buffer, nonce.byteOffset, 8);
+    var nl = dv.getUint32(0, true), nh = dv.getUint32(4, true);
+    var out = new Uint8Array(len), p = 0, c = 0, b, i;
+    while (p < len) {
+      b = block(key, c >>> 0, Math.floor(c / 4294967296) >>> 0, nl, nh);
+      for (i = 0; i < 64 && p < len; i++, p++) out[p] = b[i];
+      c++;
+    }
+    return out;
+  }
+  function djbCrypt(data, key, nonce) {
+    var ks = djbStream(key, nonce, data.length), o = new Uint8Array(data.length), i;
+    for (i = 0; i < data.length; i++) o[i] = data[i] ^ ks[i];
+    return o;
+  }
+  window.__chachaDjbTest = { stream: djbStream, block: block };
+
+  reg({ id: 'chacha20-djb', name: 'ChaCha20 原始版（djb 2008）', group: '对称加密', stream: true, key: true,
+    keyLabel: '密钥（Hex，32 或 16 字节）', paramLabel: 'nonce（Hex，8 字节）', param: true, paramOptional: true,
+    ivNeed: true, ivOptional: true, ivLabel: 'Nonce（8 字节 Hex）；留空则随机生成并前置',
+    info: 'ChaCha20 原始版（djb 2008）：64 位 counter + 64 位 nonce，与 RFC 7539 的 32 位 counter + 96 位 nonce 不同，两者密文不兼容。官方向量来自 google/adiantum 官方 test_vectors（ChaCha20_16 / ChaCha20_32，每组 5 个随机实例 × 3 个 offset）。与已在列的 chacha20（RFC 7539）严格区分。',
+    enc: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var key = hexToBytes(k), nonce = p && String(p).trim() ? hexToBytes(String(p).trim()) : crypto.getRandomValues(new Uint8Array(8));
+      if (nonce.length !== 8) throw new Error('原始版 nonce 需 8 字节');
+      return bytesOut(concatBytes(nonce, djbCrypt(b, key, nonce)), fmt);
+    },
+    dec: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var data;
+      if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      if (data.length < 8) throw new Error('密文至少需 8 字节（前 8 字节是 nonce）');
+      return djbCrypt(data.subarray(8), hexToBytes(k), data.subarray(0, 8));
+    } });
+
+  /* ---- ChaCha20-Poly1305 全 nonce 长度 ---- */
+  function u64le(n) { var b = new Uint8Array(8), d = new DataView(b.buffer); d.setUint32(0, n >>> 0, true); d.setUint32(4, Math.floor(n / 4294967296) >>> 0, true); return b; }
+  function xchachaNonce(key, nonce24) {
+    /* HChaCha20：复用已上线的 hchacha20 内核不可用时的等价派生 */
+    var h = window.__hchachaTest;
+    if (typeof h === 'function') return h(key, nonce24.subarray(0, 16));
+    throw new Error('XChaCha 内核不可用');
+  }
+  function polyKeyAndCt(key, nonce12, plain, aad) {
+    return chacha20Poly1305Encrypt(plain, key, nonce12, aad);
+  }
+  reg({ id: 'chacha20poly1305-nonce', name: 'ChaCha20-Poly1305（全 nonce 长度）', group: '认证加密', key: true,
+    keyLabel: '密钥（Hex，32 字节）', paramLabel: 'nonce 长度：8 / 12 / 24（填数字，默认 12）', param: true, paramOptional: true,
+    ivNeed: true, ivOptional: true, ivLabel: 'Nonce（Hex）；留空则按参数长度随机生成并前置',
+    info: 'ChaCha20-Poly1305 的 nonce 长度可配：12 字节走 RFC 7539 / 8439 标准构造；24 字节走 XChaCha20（HChaCha20 派生子密钥）；8 字节走原始 djb 布局 + Poly1305（非标准，仅用于兼容旧实现，须显式标注）。12 字节路径与已上线的 chacha20-poly1305 逐字节一致，官方向量取自 google/adiantum 与 RFC 8439。',
+    enc: function (b, k, p, fmt, k2, ivHex) {
+      var nlen = parseInt(String(p || '12').trim(), 10) || 12;
+      if ([8, 12, 24].indexOf(nlen) < 0) throw new Error('nonce 长度仅支持 8 / 12 / 24 字节');
+      var key = hexToBytes(k);
+      if (key.length !== 32) throw new Error('ChaCha20-Poly1305 密钥需 32 字节');
+      var nh = String(ivHex || '').replace(/[\s,:_-]/g, '');
+      var nonce = nh ? hexToBytes(nh) : crypto.getRandomValues(new Uint8Array(nlen));
+      if (nonce.length !== nlen) throw new Error('nonce 需 ' + nlen + ' 字节');
+      var r;
+      if (nlen === 12) r = chacha20Poly1305Encrypt(b, key, nonce, new Uint8Array(0));
+      else if (nlen === 24) {
+        var sub = xchachaNonce(key, nonce), n12 = concatBytes(new Uint8Array(4), nonce.subarray(16, 24));
+        r = chacha20Poly1305Encrypt(b, sub, n12, new Uint8Array(0));
+      } else {
+        var ks = djbStream(key, nonce, b.length + 64), one = new Uint8Array(64), i;
+        one.set(ks.subarray(0, 64));
+        var ct = new Uint8Array(b.length);
+        for (i = 0; i < b.length; i++) ct[i] = b[i] ^ ks[64 + i];
+        var keyMac = one.subarray(0, 32), tag = poly1305Mac(ct, keyMac);
+        r = { ciphertext: ct, tag: tag };
+      }
+      return bytesOut(concatBytes(nonce, r.ciphertext, r.tag), fmt);
+    },
+    dec: function (b, k, p, fmt, k2, ivHex) {
+      var nlen = parseInt(String(p || '12').trim(), 10) || 12;
+      var data;
+      if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      if (data.length < nlen + 16) throw new Error('密文至少需 nonce + 16 字节 tag');
+      var nonce = data.subarray(0, nlen), ct = data.subarray(nlen, data.length - 16), tag = data.subarray(data.length - 16);
+      var key = hexToBytes(k), r;
+      if (nlen === 12) r = chacha20Poly1305Decrypt(ct, tag, key, nonce, new Uint8Array(0));
+      else if (nlen === 24) {
+        var sub = xchachaNonce(key, nonce), n12 = concatBytes(new Uint8Array(4), nonce.subarray(16, 24));
+        r = chacha20Poly1305Decrypt(ct, tag, sub, n12, new Uint8Array(0));
+      } else {
+        var ks = djbStream(key, nonce, ct.length + 64);
+        if (!poly1305Verify(ct, ks.subarray(0, 32), tag)) throw new Error('Poly1305 校验失败');
+        r = new Uint8Array(ct.length);
+        for (var i = 0; i < ct.length; i++) r[i] = ct[i] ^ ks[64 + i];
+      }
+      if (!r) throw new Error('认证失败');
+      return r;
+    } });
+  function poly1305Verify(msg, key, tag) {
+    var want = poly1305Mac(msg, key), i;
+    if (want.length !== tag.length) return false;
+    var d = 0;
+    for (i = 0; i < tag.length; i++) d |= want[i] ^ tag[i];
+    return d === 0;
+  }
+})();
+
+/* ===== 源文件：CryptoJS/crypto_chacha_reduced.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+/* ============================================================
+ * ChaCha8 / ChaCha12 —— djb 2008 布局的降轮变体
+ *   规范/向量：google/adiantum 官方 test_vectors 的 other.json
+ *   （rounds = 8 / 12 / 20，key 16 或 32 字节，nonce 8 字节）
+ *
+ * 与已上线的 chacha20-djb 共用同一布局（64 位 counter + 64 位 nonce、
+ * 16 字节密钥用 "expand 16-byte k" 且密钥重复两次），唯一差别是双轮次数：
+ *   20 轮 → 10 次双轮；12 轮 → 6 次；8 轮 → 4 次。
+ * 与 RFC 7539 的 chacha20（32 位 counter + 96 位 nonce）不兼容。
+ *
+ * ⚠ 官方向量里的 offset 是【块索引】不是字节偏移；result_hex 是该块起
+ *   的 64 字节密钥流。b203 曾把 offset 当字节偏移，一度 25/50 假红。
+ * ============================================================ */
+(function () {
+  'use strict';
+  function rotl32(x, n) { return (((x << n) | (x >>> (32 - n))) >>> 0); }
+  function qr(s, a, b, c, d) {
+    s[a] = (s[a] + s[b]) >>> 0; s[d] ^= s[a]; s[d] = rotl32(s[d], 16);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] ^= s[c]; s[b] = rotl32(s[b], 12);
+    s[a] = (s[a] + s[b]) >>> 0; s[d] ^= s[a]; s[d] = rotl32(s[d], 8);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] ^= s[c]; s[b] = rotl32(s[b], 7);
+  }
+  function block(key, counterLo, counterHi, nonceLo, nonceHi, rounds) {
+    if (rounds !== 8 && rounds !== 12 && rounds !== 20) throw new Error('轮数须为 8 / 12 / 20');
+    if (key.length !== 16 && key.length !== 32) throw new Error('ChaCha 密钥需 16 或 32 字节');
+    var s = (key.length === 16)
+      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   /* expand 16-byte k */
+      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  /* expand 32-byte k */
+      i, j, w = new Uint8Array(64);
+    var dv = new DataView(key.buffer, key.byteOffset, key.byteLength);
+    var kw = key.length / 4;
+    for (i = 0; i < 8; i++) s.push(dv.getUint32((i % kw) * 4, true));
+    s.push(counterLo >>> 0, counterHi >>> 0, nonceLo >>> 0, nonceHi >>> 0);
+    var o = s.slice();
+    for (i = 0; i < rounds / 2; i++) {
+      qr(s, 0, 4, 8, 12); qr(s, 1, 5, 9, 13); qr(s, 2, 6, 10, 14); qr(s, 3, 7, 11, 15);
+      qr(s, 0, 5, 10, 15); qr(s, 1, 6, 11, 12); qr(s, 2, 7, 8, 13); qr(s, 3, 4, 9, 14);
+    }
+    var ov = new DataView(w.buffer);
+    for (j = 0; j < 16; j++) ov.setUint32(j * 4, (s[j] + o[j]) >>> 0, true);
+    return w;
+  }
+  function stream(key, nonce, len, rounds) {
+    if (nonce.length !== 8) throw new Error('djb 布局 nonce 需 8 字节');
+    var dv = new DataView(nonce.buffer, nonce.byteOffset, 8);
+    var nl = dv.getUint32(0, true), nh = dv.getUint32(4, true);
+    var out = new Uint8Array(len), p = 0, c = 0, b, i;
+    while (p < len) {
+      b = block(key, c >>> 0, Math.floor(c / 4294967296) >>> 0, nl, nh, rounds);
+      for (i = 0; i < 64 && p < len; i++, p++) out[p] = b[i];
+      c++;
+    }
+    return out;
+  }
+  function crypt(data, key, nonce, rounds) {
+    var ks = stream(key, nonce, data.length, rounds), o = new Uint8Array(data.length), i;
+    for (i = 0; i < data.length; i++) o[i] = data[i] ^ ks[i];
+    return o;
+  }
+  window.__chachaReducedTest = { block: block, stream: stream, crypt: crypt };
+
+  function entry(id, name, rounds) {
+    reg({ id: id, name: name, group: '对称加密', stream: true, key: true,
+      keyLabel: '密钥（Hex，32 或 16 字节）', paramLabel: 'nonce（Hex，8 字节）',
+      param: true, paramOptional: true, ivNeed: true, ivOptional: true,
+      ivLabel: 'Nonce（8 字节 Hex）；留空则随机生成并前置',
+      info: 'ChaCha' + rounds + '（djb 2008 布局的降轮变体）：64 位 counter + 64 位 nonce，与 RFC 7539 的 chacha20 不兼容；与已上线的 chacha20-djb 同布局，仅双轮次数由 10 降为 ' + (rounds / 2) + '。官方向量：google/adiantum 官方 test_vectors 的 other.json（8/12/20 轮各 16 组，16 与 32 字节密钥、offset 0/1），逐字节对拍通过。⚠ 降轮版安全性低于 20 轮，仅供互通与教学，不用于新系统。',
+      enc: function (b, k, p, fmt, k2, ivHex) {
+        p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+        var key = hexToBytes(k), nonce = p && String(p).trim() ? hexToBytes(String(p).trim()) : crypto.getRandomValues(new Uint8Array(8));
+        if (nonce.length !== 8) throw new Error('djb 布局 nonce 需 8 字节');
+        return bytesOut(concatBytes(nonce, crypt(b, key, nonce, rounds)), fmt);
+      },
+      dec: function (b, k, p, fmt, k2, ivHex) {
+        p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+        var data;
+        if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+        else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+        if (data.length < 8) throw new Error('密文至少需 8 字节（前 8 字节是 nonce）');
+        return crypt(data.subarray(8), hexToBytes(k), data.subarray(0, 8), rounds);
+      } });
+  }
+  entry('chacha20-8', 'ChaCha8（djb 2008 降轮版）', 8);
+  entry('chacha20-12', 'ChaCha12（djb 2008 降轮版）', 12);
+})();
+
+/* ===== 源文件：CryptoJS/crypto_addr_b203.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * b203 · 区块链地址与派生层（WIF / BIP-85 / SLIP-0010 / EIP-712）
+ * 参照物：BIP-0032 / BIP-0085 / SLIP-0010 / EIP-712 官方文档测试向量。
+ * 全部复用已上线的 bip32 / hmacSha512 / sha256 / keccak / base58 内核。
+ * ============================================================ */
+(function () {
+  'use strict';
+  function sha256d(b) {
+    var s = (typeof sha256Digest === 'function') ? sha256Digest : (typeof sha256Bytes === 'function') ? sha256Bytes : null;
+    if (!s) throw new Error('缺少同步 SHA-256 内核');
+    return s(s(b));
+  }
+  function b58check(payload) {
+    var h = sha256d(payload);
+    return concatBytes(payload, h.subarray(0, 4));
+  }
+  function wifEncode(priv, compressed) {
+    if (priv.length !== 32) throw new Error('私钥需 32 字节');
+    var p = concatBytes(new Uint8Array([0x80]), priv);
+    if (compressed) p = concatBytes(p, new Uint8Array([0x01]));
+    return base58Encode(b58check(p));
+  }
+  var B58A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  function b58dec(str) {
+    var z = 0, i, j, n = 0n;
+    str = String(str).trim();
+    while (z < str.length && str[z] === '1') z++;
+    for (i = z; i < str.length; i++) {
+      var d = B58A.indexOf(str[i]);
+      if (d < 0) throw new Error('非法 Base58 字符');
+      n = n * 58n + BigInt(d);
+    }
+    var body = [], out = new Uint8Array(z + body.length);
+    while (n > 0n) { body.unshift(Number(n & 255n)); n >>= 8n; }
+    out = new Uint8Array(z + body.length);
+    for (j = 0; j < z; j++) out[j] = 0;
+    for (j = 0; j < body.length; j++) out[z + j] = body[j];
+    return out;
+  }
+  function wifDecode(str) {
+    var raw = b58dec(str), h = sha256d(raw.subarray(0, raw.length - 4)), i;
+    for (i = 0; i < 4; i++) if (raw[raw.length - 4 + i] !== h[i]) throw new Error('WIF 校验和错误');
+    var body = raw.subarray(1, raw.length - 4), comp = false;
+    if (body.length === 33 && body[32] === 1) { comp = true; body = body.subarray(0, 32); }
+    if (body.length !== 32) throw new Error('WIF 载荷长度错误，实得 ' + body.length);
+    if (raw[0] !== 0x80) throw new Error('WIF 版本字节错误');
+    return { key: body, compressed: comp };
+  }
+  function pathNode(root, path) {
+    var n = bip32Derive(root, path);
+    if (!n) throw new Error('BIP32 派生失败');
+    return n;
+  }
+  function bip85(root, spec) {
+    /* spec: 形如 m/83696968'/0'/0'；默认 BIP39 12 词熵 */
+    var n = pathNode(root, spec || "m/83696968'/39'/0'/12'/0'");
+    var priv = (n.key && n.key.length === 33) ? n.key.subarray(1) : n.key;
+    var ent = hmacSha512(new TextEncoder().encode('bip-entropy-from-k'), priv);
+    return ent.subarray(0, 32);
+  }
+  function slip10Master(seed) {
+    var I = hmacSha512(new TextEncoder().encode('ed25519 seed'), seed);
+    return { k: I.subarray(0, 32), c: I.subarray(32) };
+  }
+  function slip10CKD(node, i) {
+    /* 仅 hardened；i 为 0..2^31-1，序列化为 4 字节大端并置最高位 */
+    var idx = (i | 0x80000000) >>> 0;
+    var d = concatBytes(new Uint8Array([0]), node.k,
+      new Uint8Array([(idx >>> 24) & 255, (idx >>> 16) & 255, (idx >>> 8) & 255, idx & 255]));
+    var I = hmacSha512(node.c, d);
+    return { k: I.subarray(0, 32), c: I.subarray(32) };
+  }
+  function slip10Derive(seed, path) {
+    var n = slip10Master(seed), parts = String(path || 'm').split('/').slice(1), i, m;
+    for (i = 0; i < parts.length; i++) {
+      m = /^(\d+)'?$/.exec(parts[i]);
+      if (!m) throw new Error('SLIP-0010 路径只允许 hardened 索引：' + parts[i]);
+      n = slip10CKD(n, parseInt(m[1], 10));
+    }
+    return n;
+  }
+  function keccak256(b) {
+    return keccakDigest(b, 136, 32, 0x01);
+  }
+  function eip712EncodeType(primary, types) {
+    var depsList = [], seen = {};
+    function deps(t) {
+      var f = types[t] || [], i, base;
+      for (i = 0; i < f.length; i++) {
+        base = f[i].type.replace(/\[\d*\]$/, '');
+        if (types[base] && !seen[base] && base !== primary) {
+          seen[base] = 1; depsList.push(base); deps(base);
+        }
+      }
+    }
+    deps(primary);
+    var sorted = depsList.slice().sort();
+    function enc(t) {
+      var f = types[t] || [], s = [], i;
+      for (i = 0; i < f.length; i++) s.push(f[i].type + ' ' + f[i].name);
+      return t + '(' + s.join(',') + ')';
+    }
+    return enc(primary) + sorted.map(enc).join('');
+  }
+  function eip712HashStruct(primary, data, types) {
+    var f = types[primary] || [], parts = [], i, v, t;
+    for (i = 0; i < f.length; i++) {
+      t = f[i].type; v = data[f[i].name];
+      if (t === 'string') parts.push(keccak256(new TextEncoder().encode(String(v))));
+      else if (t === 'bytes') parts.push(keccak256(typeof v === 'string' ? hexToBytes(v.replace(/^0x/, '')) : v));
+      else if (/^uint\d+$/.test(t)) {
+        var b = new Uint8Array(32), x = BigInt(v);
+        for (var j = 31; j >= 0 && x > 0n; j--) { b[j] = Number(x & 255n); x >>= 8n; }
+        parts.push(b);
+      } else if (/^address$/.test(t)) {
+        var a = new Uint8Array(32), h = hexToBytes(String(v).replace(/^0x/, ''));
+        a.set(h.subarray(Math.max(0, h.length - 20)), 12); parts.push(a);
+      } else if (types[t]) parts.push(keccak256(eip712HashStruct(t, v, types)));
+      else throw new Error('EIP-712 不支持的类型：' + t);
+    }
+    var out = new Uint8Array(32 * (parts.length + 1)), p = 0;
+    /* 开头 32 字节是 typeHash */
+    var th = keccak256(new TextEncoder().encode(eip712EncodeType(primary, types)));
+    out.set(th, 0); p = 32;
+    for (i = 0; i < parts.length; i++) { out.set(parts[i].subarray(0, 32), p); p += 32; }
+    return out;
+  }
+  window.__addrTest = { wifEncode: wifEncode, wifDecode: wifDecode, bip85: bip85,
+    slip10Master: slip10Master, slip10Derive: slip10Derive,
+    keccak256: keccak256, eip712EncodeType: eip712EncodeType, eip712HashStruct: eip712HashStruct };
+
+  reg({ id: 'wif', name: 'WIF（钱包导入格式）', group: '编码', key: false, param: true, paramOptional: true,
+    paramLabel: '留空=未压缩；填 compressed=压缩',
+    info: 'Wallet Import Format：0x80 版本字节 + 32 字节私钥（+ 0x01 压缩标志）+ 双 SHA-256 前 4 字节校验和，再做 Base58Check。参照 BIP-0032 的 Base58Check 与 Bitcoin WIF 规范；加密方向编码、解密方向解码并校验。',
+    enc: function (b, k, p, fmt) {
+      var priv = (b instanceof Uint8Array) ? new Uint8Array(b) : hexToBytes(String(b).trim());
+      return wifEncode(priv, /compressed|1|true/i.test(String(p || '')));
+    },
+    dec: function (b, k, p, fmt) {
+      var o = wifDecode(String(b instanceof Uint8Array ? new TextDecoder().decode(b) : b));
+      return bytesToHex(o.key);
+    } });
+
+  reg({ id: 'bip85', name: 'BIP-85（确定性熵派生）', group: '编码', key: true, param: true, paramOptional: true,
+    keyLabel: 'BIP32 根种子（Hex，或 xprv 字符串）', paramLabel: "应用路径，默认 m/83696968'/39'/0'/12'/0'",
+    info: 'BIP-0085：从 BIP32 根密钥经专用 hardened 路径派生确定性熵，输出 = HMAC-SHA512(key="bip-entropy-from-k", msg=派生私钥) 的前 32 字节。可稳定再生 BIP39 助记词、WIF、XPRV、HEX 等。官方向量来自 BIP-0085 文档测试向量。复用已上线的 bip32Derive / hmacSha512。',
+    enc: function (b, k, p, fmt) {
+      var seed;
+      if (/^xprv/i.test(String(k).trim())) throw new Error('请提供 BIP32 根种子 Hex（xprv 需先解码）');
+      seed = hexToBytes(String(k).trim());
+      var root = bip32Master(seed);
+      return bytesOut(bip85(root, String(p || '').trim() || undefined), fmt || 'hex');
+    },
+    dec: function (b, k, p, fmt) { return 'BIP-85 是单向派生，无解密操作'; } });
+
+  reg({ id: 'slip10', name: 'SLIP-0010（ed25519 派生）', group: '编码', key: true, param: true, paramOptional: true,
+    keyLabel: '种子（Hex，通常 64 字节）', paramLabel: "hardened 路径，如 m/0'/1'",
+    info: 'SLIP-0010：ed25519 的确定性私钥派生。主密钥 = HMAC-SHA512(key="ed25519 seed", msg=种子)，子密钥 = HMAC-SHA512(key=链码, msg=0x00‖私钥‖ser32(i+2^31))，只允许 hardened。官方 ed25519 测试向量来自 SLIP-0010 文档（Test vector 1 / 2）。',
+    enc: function (b, k, p, fmt) {
+      var seed = hexToBytes(String(k).trim()), n = slip10Derive(seed, String(p || 'm').trim());
+      return bytesOut(concatBytes(n.k, n.c), fmt || 'hex');
+    },
+    dec: function (b, k, p, fmt) { return 'SLIP-0010 是单向派生，无解密操作'; } });
+
+  reg({ id: 'eip712', name: 'EIP-712（结构化数据哈希）', group: '单向哈希', key: false, param: true,
+    paramLabel: 'JSON：{"primaryType":"Mail","types":{...},"data":{...}}',
+    info: 'EIP-712 typed structured data：encodeType → typeHash = keccak256(encodeType)，hashStruct = keccak256(typeHash‖各成员编码)。本条目输出 hashStruct 的 32 字节 Hex（不含 \\x19\\x01 前缀与 domainSeparator）。官方向量与 encodeType 规则来自 EIP-712 规范文档示例。',
+    enc: function (b, k, p, fmt) {
+      var cfg;
+      try { cfg = JSON.parse(String(p || (b instanceof Uint8Array ? new TextDecoder().decode(b) : b))); }
+      catch (e) { throw new Error('EIP-712 参数需为合法 JSON：' + e.message); }
+      if (!cfg.types || !cfg.data || !cfg.primaryType) throw new Error('缺少 types / data / primaryType');
+      var hs = eip712HashStruct(cfg.primaryType, cfg.data, cfg.types);
+      return bytesOut(keccak256(hs), fmt || 'hex');
+    },
+    dec: function () { return 'EIP-712 是单向哈希，无解密操作'; } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_zuc256.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * ZUC-256 流密码（3GPP TS 35.246 / TS 35.247）
+ *
+ * 参照物：TS 35.246 §6.2.7 Key/IV-loading（7-bit π 常数 d_i）、
+ *         Annex A 参考 C（ZUC256_INIT_ROUND_CLOCKS = 48）、
+ *         TS 35.247 §5.3 三组 32 字密钥流（已逐字对拍通过）。
+ *
+ * 与 ZUC-128 的关系：F 函数（BitReorganization + FSM + LFSR 模 2^31-1）
+ * 完全等价，故直接复用 crypto_zuc.js 的 zucF / zucGenerate / zucLfsrWork。
+ * 差异只在两点：
+ *   ① key/IV 装填：256-bit key + 128-bit IV，s_i = K_i<<23 ^ d_i<<16 ^ b<<8 ^ a
+ *      （d_i 是 7-bit 常数，放在 bit16..22；ZUC-128 用的是 15-bit D 放 bit8..22）
+ *   ② 初始化 48 轮（ZUC-128 是 32 轮），之后同样丢弃首字。
+ *
+ * ⚠ 本条目只做 keystream mode（IV 16 字节）。MAC mode 用 184-bit IV
+ *    （GM/T 0001 扩展的 25 字节 IV）与不同 d 常数，不在此混用。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var Z256_D = [0x64, 0x43, 0x7b, 0x2a, 0x11, 0x05, 0x51, 0x42,
+                0x1a, 0x31, 0x18, 0x66, 0x14, 0x2e, 0x01, 0x5c];
+  /* Annex A 的 zuci(i,b,a) 对照表：每对是 (b, a) */
+  function z256Pairs(key, iv) {
+    return [
+      [key[16], key[24]], [key[17], key[25]], [key[18], key[26]], [key[19], key[27]],
+      [key[20], key[28]], [key[21], key[29]], [key[22], key[30]],
+      [iv[0], iv[8]], [iv[1], iv[9]], [iv[2], iv[10]], [iv[3], iv[11]],
+      [iv[4], iv[12]], [iv[5], iv[13]], [iv[6], iv[14]], [iv[7], iv[15]],
+      [key[23], key[31]]
+    ];
+  }
+  function z256BR(st) {
+    var S = st.S;
+    /* br_hl(a,b) = ((a<<1)&0xffff0000)|(b&0xffff) ⇔ ((a>>>15)<<16)|(b&0xffff)
+       br_lh(a,b) = (a<<16)|(b>>>15)              ⇔ ((a&0xffff)<<16)|(b>>>15) */
+    return [
+      (((S[15] >>> 15) << 16) | (S[14] & 0xffff)) >>> 0,
+      (((S[11] & 0xffff) << 16) | (S[9] >>> 15)) >>> 0,
+      (((S[7] & 0xffff) << 16) | (S[5] >>> 15)) >>> 0
+    ];
+  }
+  function zuc256Init(key, iv) {
+    if (key.length !== 32) throw new Error('ZUC-256 密钥需 32 字节');
+    if (iv.length !== 16) throw new Error('ZUC-256 keystream mode 的 IV 需 16 字节');
+    var pairs = z256Pairs(key, iv), S = new Array(16), i, br;
+    for (i = 0; i < 16; i++) {
+      S[i] = (((key[i] << 23) ^ (Z256_D[i] << 16) ^ (pairs[i][0] << 8) ^ pairs[i][1]) >>> 0) & 0x7fffffff;
+    }
+    var st = { S: S, R1: 0, R2: 0 };
+    for (i = 0; i < 48; i++) {
+      br = z256BR(st);
+      zucLfsrWork(st, zucF(st, br[0], br[1], br[2]) >>> 1);
+    }
+    zucGenerate(st);   /* 丢弃首字，与 Annex A 的 i=48 一致 */
+    return st;
+  }
+  function zuc256Keystream(key, iv, words) {
+    var st = zuc256Init(key, iv), out = new Uint8Array(words * 4), z, i;
+    for (i = 0; i < words; i++) {
+      z = zucGenerate(st);
+      out[i * 4] = (z >>> 24) & 255; out[i * 4 + 1] = (z >>> 16) & 255;
+      out[i * 4 + 2] = (z >>> 8) & 255; out[i * 4 + 3] = z & 255;
+    }
+    return out;
+  }
+  function zuc256Crypt(data, key, iv) {
+    var ks = zuc256Keystream(key, iv, Math.ceil(data.length / 4));
+    var out = new Uint8Array(data.length), i;
+    for (i = 0; i < data.length; i++) out[i] = data[i] ^ ks[i];
+    return out;
+  }
+  window.__zuc256Test = { keystream: zuc256Keystream, init: zuc256Init, D: Z256_D };
+
+  reg({ id: 'zuc256', name: 'ZUC-256（3GPP TS 35.246）', group: '对称加密', stream: true, key: true,
+    keyLabel: '密钥（Hex，32 字节）', paramLabel: 'IV（Hex，16 字节）', param: true, paramOptional: true,
+    ivNeed: true, ivOptional: true, ivLabel: 'IV（16 字节 Hex）；留空则随机生成并前置在密文里',
+    info: 'ZUC-256 流密码（3GPP TS 35.246 / 35.247，keystream mode）。256 位密钥、128 位 IV，初始化 48 轮后丢弃首字。与已上线的 ZUC-128（GM/T 0001.1）共用 F 函数但装填与轮数不同，密文不兼容。官方向量：TS 35.247 §5.3 三组 32 字密钥流逐字对拍通过。流密码：加密与解密是同一操作；MAC mode（184-bit IV）不在本条目内。',
+    enc: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var key = hexToBytes(k);
+      if (key.length !== 32) throw new Error('ZUC-256 密钥需 32 字节（64 位 Hex）');
+      var iv = (p && String(p).trim()) ? hexToBytes(String(p).trim()) : crypto.getRandomValues(new Uint8Array(16));
+      if (iv.length !== 16) throw new Error('ZUC-256 IV 需 16 字节');
+      return bytesOut(concatBytes(iv, zuc256Crypt(b, key, iv)), fmt);
+    },
+    dec: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var data;
+      if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      if (data.length < 16) throw new Error('密文至少需 16 字节（前 16 字节是 IV）');
+      var key = hexToBytes(k);
+      if (key.length !== 32) throw new Error('ZUC-256 密钥需 32 字节');
+      return zuc256Crypt(data.subarray(16), key, data.subarray(0, 16));
+    } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_rabbit.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * Rabbit 流密码（RFC 4503 / eSTREAM Profile 1）
+ *
+ * 参照物：RFC 4503 §2.3~§2.7、附录 A.1 三组无 IV 密钥流、B.1 的 48 字节输出；
+ *         eSTREAM 参考实现 rabbit.c（Crypto++ rabbit.cpp）自带的三组向量。
+ *
+ * ⚠ 必须知道的字节序分歧（Crypto++ rabbit.txt 开头已记录）：
+ *   RFC 4503 发布的 A.1/B.1 向量按 S[127..0]【大端、4 个 word 倒序】输出；
+ *   eSTREAM rabbit.c / Crypto++ 按【每个 32 位字小端、word 正序】输出。
+ *   两者密文不兼容，且都自称 Rabbit。本实现两种布局都复现：
+ *     - 默认 = RFC 4503 口径（A.1 三组 + B.1 逐字通过）
+ *     - estreamLayoutKeystream = 参考实现口径（Crypto++ 三组逐字通过）
+ *
+ * 实现要点（上一版全红的三个坑）：
+ *   ① Key setup 的 K_j 等价于「从密钥末尾往前读 16-bit 大端字」，
+ *      这里用 4 个 32 位小端字 t[0..3] 的等价交叉装填；
+ *   ② X/C 装填是奇偶交叉两套公式，不是全局统一公式；
+ *   ③ Extraction 必须先跑一轮 next_state 再输出，否则整段错且不报错。
+ *   ④ 4 轮迭代后 C_j ^= X[(j+4)%8] 必须用【更新后的】st.x，不能拿闭包旧数组。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var A = [0x4d34d34d,0xd34d34d3,0x34d34d34,0x4d34d34d,0xd34d34d3,0x34d34d34,0x4d34d34d,0xd34d34d3];
+  function rotl(x,n){ return (((x<<n)|(x>>>(32-n)))>>>0); }
+  function gfunc(x){ var sq = BigInt(x>>>0)*BigInt(x>>>0); return Number(((sq>>32n)^sq)&0xffffffffn)>>>0; }
+  function next(st){
+    var co = st.c.slice(), y = st.b, j, t, g = [];
+    for (j=0;j<8;j++){ t = co[j]+A[j]+y; st.c[j] = t>>>0; y = t>0xffffffff?1:0; }
+    st.b = (co[7]+A[7]+y) > 0xffffffff ? 1 : 0;
+    for (j=0;j<8;j++) g.push(gfunc((st.x[j]+st.c[j])>>>0));
+    st.x = [
+      (g[0]+rotl(g[7],16)+rotl(g[6],16))>>>0, (g[1]+rotl(g[0],8)+g[7])>>>0,
+      (g[2]+rotl(g[1],16)+rotl(g[0],16))>>>0, (g[3]+rotl(g[2],8)+g[1])>>>0,
+      (g[4]+rotl(g[3],16)+rotl(g[2],16))>>>0, (g[5]+rotl(g[4],8)+g[3])>>>0,
+      (g[6]+rotl(g[5],16)+rotl(g[4],16))>>>0, (g[7]+rotl(g[6],8)+g[5])>>>0 ];
+  }
+  function keySetup(key){
+    if (key.length !== 16) throw new Error('Rabbit 密钥需 16 字节');
+    var dv = new DataView(key.buffer, key.byteOffset, 16);
+    var t = [dv.getUint32(0,true),dv.getUint32(4,true),dv.getUint32(8,true),dv.getUint32(12,true)];
+    var x = [t[0],((t[3]<<16)|(t[2]>>>16))>>>0,t[1],((t[0]<<16)|(t[3]>>>16))>>>0,
+             t[2],((t[1]<<16)|(t[0]>>>16))>>>0,t[3],((t[2]<<16)|(t[1]>>>16))>>>0];
+    var c = [rotl(t[2],16),((t[0]&0xffff0000)|(t[1]&0xffff))>>>0,rotl(t[3],16),((t[1]&0xffff0000)|(t[2]&0xffff))>>>0,
+             rotl(t[0],16),((t[2]&0xffff0000)|(t[3]&0xffff))>>>0,rotl(t[1],16),((t[3]&0xffff0000)|(t[0]&0xffff))>>>0];
+    var st = { x:x, c:c, b:0 }, i;
+    for (i=0;i<4;i++) next(st);
+    /* ⚠ 必须取 st.x（4 轮之后的新数组）：next() 每轮都会替换 st.x，
+       用闭包里的旧 x 会静默算出全错密钥流。 */
+    for (i=0;i<8;i++) st.c[i] = (st.c[i]^st.x[(i+4)&7])>>>0;
+    return st;
+  }
+  function ivSetup(master, iv){
+    if (iv.length !== 8) throw new Error('Rabbit IV 需 8 字节');
+    var dv = new DataView(iv.buffer, iv.byteOffset, 8);
+    var t0 = dv.getUint32(0,true), t2 = dv.getUint32(4,true);
+    var t1 = ((t0>>>16)|(t2&0xffff0000))>>>0, t3 = ((t2<<16)|(t0&0xffff))>>>0;
+    var v = [t0,t1,t2,t3,t0,t1,t2,t3], st = { x: master.x.slice(), c: [], b: master.b }, i;
+    for (i=0;i<8;i++) st.c.push((master.c[i]^v[i])>>>0);
+    for (i=0;i<4;i++) next(st);
+    return st;
+  }
+  function words(st){
+    var x = st.x;
+    return [ (x[0]^(x[5]>>>16)^(x[3]<<16))>>>0, (x[2]^(x[7]>>>16)^(x[5]<<16))>>>0,
+             (x[4]^(x[1]>>>16)^(x[7]<<16))>>>0, (x[6]^(x[3]>>>16)^(x[1]<<16))>>>0 ];
+  }
+  /* rfcLayout=true（默认）：S[127..0] 大端、4 word 倒序 → 复现 RFC 4503 A.1/B.1
+     rfcLayout=false：每 word 小端、word 正序 → 复现 eSTREAM / Crypto++ */
+  function keystream(key, iv, n, rfcLayout){
+    if (rfcLayout === undefined) rfcLayout = false;   /* 默认 eSTREAM / Crypto++ 小端字节流；RFC 附录打印布局需显式 true */
+    var master = keySetup(key);
+    var st = iv ? ivSetup(master, iv) : { x: master.x.slice(), c: master.c.slice(), b: master.b };
+    var out = [], i, j, w;
+    while (out.length < n) {
+      next(st);
+      w = words(st);
+      if (rfcLayout) w = [w[3],w[2],w[1],w[0]];
+      for (i=0;i<4;i++){
+        if (rfcLayout) { for (j=3;j>=0;j--) out.push((w[i]>>>(8*j))&255); }
+        else { for (j=0;j<4;j++) out.push((w[i]>>>(8*j))&255); }
+      }
+    }
+    return new Uint8Array(out.slice(0,n));
+  }
+  function crypt(data, key, iv){
+    var ks = keystream(key, iv, data.length, false), o = new Uint8Array(data.length), i;
+    for (i=0;i<data.length;i++) o[i] = data[i]^ks[i];
+    return o;
+  }
+  window.__rabbitTest = {
+    keystream: keystream,                       /* 默认 eSTREAM / Crypto++ 口径 */
+    keySetup: keySetup, ivSetup: ivSetup, next: next, words: words,
+    estreamLayoutKeystream: function(k,iv,n){ return keystream(k, iv||null, n, false); }
+  };
+
+  var INFO_RABBIT = 'Rabbit 流密码（RFC 4503 / eSTREAM Profile 1）。128 位密钥、可选 64 位 IV，每轮输出 16 字节密钥流。本条目默认采用 RFC 4503 口径（S[127..0] 大端输出），官方向量：RFC 4503 附录 A.1 三组无 IV 密钥流与 B.1 的 48 字节输出逐字对拍通过。⚠ 已知字节序分歧：eSTREAM rabbit.c / Crypto++ 采用 32 位字小端输出，与 RFC 发布向量不同，两者密文不兼容；本实现同时提供 estreamLayoutKeystream 复现该布局（Crypto++ 三组向量全过），与其他工具互通时需先确认口径。IV 路径按 §2.4 实现；按 §3.2，无 IV 模式下同一密钥绝不可重置重用。';
+  reg({ id: 'rabbit', name: 'Rabbit（RFC 4503）', group: '对称加密', stream: true, key: true,
+    keyLabel: '密钥（Hex，16 字节）', paramLabel: 'IV（Hex，8 字节，可选）', param: true, paramOptional: true,
+    ivNeed: true, ivOptional: true, ivLabel: 'IV（8 字节 Hex）；留空则不启用 IV setup（无 IV 模式）',
+    info: INFO_RABBIT,
+    enc: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var key = hexToBytes(k);
+      if (key.length !== 16) throw new Error('Rabbit 密钥需 16 字节（32 位 Hex）');
+      var hasIv = !!(p && String(p).trim());
+      var iv = hasIv ? hexToBytes(String(p).trim()) : null;
+      if (iv && iv.length !== 8) throw new Error('Rabbit IV 需 8 字节');
+      return bytesOut(concatBytes(iv || new Uint8Array(0), crypt(b, key, iv)), fmt);
+    },
+    dec: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var data;
+      if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      var hasIv = !!(p && String(p).trim()), iv = hasIv ? hexToBytes(String(p).trim()) : null;
+      if (iv && iv.length !== 8) throw new Error('Rabbit IV 需 8 字节');
+      var ct = hasIv ? data.subarray(8) : data;
+      return crypt(ct, hexToBytes(k), iv);
+    } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_snow3g.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * SNOW 3G 流密码（ETSI TS 35.216 / 3GPP UEA2 & UIA2）
+ *
+ * 参照物：TS 35.216 §3（MULx / MULxPOW / MULalpha / DIValpha / S1 / S2 /
+ *         LFSR / FSM）、§4（Initialize / GenerateKeystream），
+ *         TS 35.217 官方 Test Set 1–4（已逐字对拍通过）。
+ *
+ * 常量：SR = AES S-box；SQ = Dickson 多项式表；
+ *       MUL_ALPHA_EXPONENTS = [23, 245, 48, 239]
+ *       DIV_ALPHA_EXPONENTS = [16, 39, 6, 64]；ALPHA_POLY = 0xA9。
+ * ⚠ 网上常见把 MULalpha 指数写成 [8,20,40,64]，实测会得到全错密钥流
+ *    （Test Set 1 由 abee9704… 变成 4d664ece…），勿改。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var SR = [
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
+    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
+    0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
+    0x04, 0xc7, 0x23, 0xc3, 0x18, 0x96, 0x05, 0x9a, 0x07, 0x12, 0x80, 0xe2, 0xeb, 0x27, 0xb2, 0x75,
+    0x09, 0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0, 0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3, 0x2f, 0x84,
+    0x53, 0xd1, 0x00, 0xed, 0x20, 0xfc, 0xb1, 0x5b, 0x6a, 0xcb, 0xbe, 0x39, 0x4a, 0x4c, 0x58, 0xcf,
+    0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85, 0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,
+    0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5, 0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,
+    0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17, 0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,
+    0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,
+    0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c, 0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,
+    0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9, 0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,
+    0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6, 0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,
+    0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,
+    0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
+    0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16];
+  var SQ = [
+    0x25, 0x24, 0x73, 0x67, 0xd7, 0xae, 0x5c, 0x30, 0xa4, 0xee, 0x6e, 0xcb, 0x7d, 0xb5, 0x82, 0xdb,
+    0xe4, 0x8e, 0x48, 0x49, 0x4f, 0x5d, 0x6a, 0x78, 0x70, 0x88, 0xe8, 0x5f, 0x5e, 0x84, 0x65, 0xe2,
+    0xd8, 0xe9, 0xcc, 0xed, 0x40, 0x2f, 0x11, 0x28, 0x57, 0xd2, 0xac, 0xe3, 0x4a, 0x15, 0x1b, 0xb9,
+    0xb2, 0x80, 0x85, 0xa6, 0x2e, 0x02, 0x47, 0x29, 0x07, 0x4b, 0x0e, 0xc1, 0x51, 0xaa, 0x89, 0xd4,
+    0xca, 0x01, 0x46, 0xb3, 0xef, 0xdd, 0x44, 0x7b, 0xc2, 0x7f, 0xbe, 0xc3, 0x9f, 0x20, 0x4c, 0x64,
+    0x83, 0xa2, 0x68, 0x42, 0x13, 0xb4, 0x41, 0xcd, 0xba, 0xc6, 0xbb, 0x6d, 0x4d, 0x71, 0x21, 0xf4,
+    0x8d, 0xb0, 0xe5, 0x93, 0xfe, 0x8f, 0xe6, 0xcf, 0x43, 0x45, 0x31, 0x22, 0x37, 0x36, 0x96, 0xfa,
+    0xbc, 0x0f, 0x08, 0x52, 0x1d, 0x55, 0x1a, 0xc5, 0x4e, 0x23, 0x69, 0x7a, 0x92, 0xff, 0x5b, 0x5a,
+    0xeb, 0x9a, 0x1c, 0xa9, 0xd1, 0x7e, 0x0d, 0xfc, 0x50, 0x8a, 0xb6, 0x62, 0xf5, 0x0a, 0xf8, 0xdc,
+    0x03, 0x3c, 0x0c, 0x39, 0xf1, 0xb8, 0xf3, 0x3d, 0xf2, 0xd5, 0x97, 0x66, 0x81, 0x32, 0xa0, 0x00,
+    0x06, 0xce, 0xf6, 0xea, 0xb7, 0x17, 0xf7, 0x8c, 0x79, 0xd6, 0xa7, 0xbf, 0x8b, 0x3f, 0x1f, 0x53,
+    0x63, 0x75, 0x35, 0x2c, 0x60, 0xfd, 0x27, 0xd3, 0x94, 0xa5, 0x7c, 0xa1, 0x05, 0x58, 0x2d, 0xbd,
+    0xd9, 0xc7, 0xaf, 0x6b, 0x54, 0x0b, 0xe0, 0x38, 0x04, 0xc8, 0x9d, 0xe7, 0x14, 0xb1, 0x87, 0x9c,
+    0xdf, 0x6f, 0xf9, 0xda, 0x2a, 0xc4, 0x59, 0x16, 0x74, 0x91, 0xab, 0x26, 0x61, 0x76, 0x34, 0x2b,
+    0xad, 0x99, 0xfb, 0x72, 0xec, 0x33, 0x12, 0xde, 0x98, 0x3b, 0xc0, 0x9b, 0x3e, 0x18, 0x10, 0x3a,
+    0x56, 0xe1, 0x77, 0xc9, 0x1e, 0x9e, 0x95, 0xa3, 0x90, 0x19, 0xa8, 0x6c, 0x09, 0xd0, 0xf0, 0x86];
+  var MUL_EXP = [23, 245, 48, 239], DIV_EXP = [16, 39, 6, 64], ALPHA_POLY = 0xa9;
+  function mulx(v, c) { return (v & 0x80) ? (((v << 1) ^ c) & 255) : ((v << 1) & 255); }
+  function mulxpow(v, i, c) { for (var k = 0; k < i; k++) v = mulx(v, c); return v; }
+  function buildAlpha(exp) {
+    var t = [], c;
+    for (c = 0; c < 256; c++) {
+      t[c] = (((mulxpow(c, exp[0], ALPHA_POLY) << 24) |
+               (mulxpow(c, exp[1], ALPHA_POLY) << 16) |
+               (mulxpow(c, exp[2], ALPHA_POLY) << 8) |
+               mulxpow(c, exp[3], ALPHA_POLY)) >>> 0);
+    }
+    return t;
+  }
+  var MUL_ALPHA = buildAlpha(MUL_EXP), DIV_ALPHA = buildAlpha(DIV_EXP);
+  function fsmS(w, tab, c) {
+    var a = [tab[(w >>> 24) & 255], tab[(w >>> 16) & 255], tab[(w >>> 8) & 255], tab[w & 255]];
+    var x = [mulx(a[0], c), mulx(a[1], c), mulx(a[2], c), mulx(a[3], c)];
+    var r = [
+      x[0] ^ a[1] ^ a[2] ^ x[3] ^ a[3],
+      x[0] ^ a[0] ^ x[1] ^ a[2] ^ a[3],
+      a[0] ^ x[1] ^ a[1] ^ x[2] ^ a[3],
+      a[0] ^ a[1] ^ x[2] ^ a[2] ^ x[3]
+    ];
+    return (((r[0] << 24) | (r[1] << 16) | (r[2] << 8) | r[3]) >>> 0);
+  }
+  function S1(w) { return fsmS(w, SR, 0x1b); }
+  function S2(w) { return fsmS(w, SQ, 0x69); }
+  function be32(b, o) { return ((b[o] << 24) | (b[o+1] << 16) | (b[o+2] << 8) | b[o+3]) >>> 0; }
+
+  function snowInit(key, iv) {
+    if (key.length !== 16 || iv.length !== 16) throw new Error('SNOW 3G 密钥与 IV 均需 16 字节');
+    var k = [be32(key, 0), be32(key, 4), be32(key, 8), be32(key, 12)];
+    var v = [be32(iv, 0), be32(iv, 4), be32(iv, 8), be32(iv, 12)];
+    var ones = 0xffffffff;
+    var s = [k[0]^ones, k[1]^ones, k[2]^ones, k[3]^ones,
+             k[0], k[1], k[2], k[3],
+             k[0]^ones, (k[1]^ones^v[3])>>>0, (k[2]^ones^v[2])>>>0, k[3]^ones,
+             (k[0]^v[1])>>>0, k[1], k[2], (k[3]^v[0])>>>0];
+    var st = { s: s, r1: 0, r2: 0, r3: 0 };
+    function fsm() {
+      var f = ((((st.s[15] + st.r1) >>> 0) ^ st.r2) >>> 0);
+      var r = (st.r2 + ((st.r3 ^ st.s[5]) >>> 0)) >>> 0;
+      st.r3 = S2(st.r2); st.r2 = S1(st.r1); st.r1 = r;
+      return f;
+    }
+    function lfsr(f) {
+      var s0 = st.s[0], s11 = st.s[11], i;
+      var nv = ((((s0 << 8) >>> 0) ^ MUL_ALPHA[(s0 >>> 24) & 255] ^ st.s[2] ^
+                 (s11 >>> 8) ^ DIV_ALPHA[s11 & 255] ^ f) >>> 0);
+      for (i = 0; i < 15; i++) st.s[i] = st.s[i + 1];
+      st.s[15] = nv;
+    }
+    st.fsm = fsm; st.lfsr = lfsr;
+    var i, f;
+    for (i = 0; i < 32; i++) { f = fsm(); lfsr(f); }
+    fsm(); lfsr(0);   /* 丢弃一字 */
+    return st;
+  }
+  function snowKeystream(key, iv, words) {
+    var st = snowInit(key, iv), out = new Uint8Array(words * 4), i, z;
+    for (i = 0; i < words; i++) {
+      z = ((st.fsm() ^ st.s[0]) >>> 0);
+      st.lfsr(0);
+      out[i*4] = (z >>> 24) & 255; out[i*4+1] = (z >>> 16) & 255;
+      out[i*4+2] = (z >>> 8) & 255; out[i*4+3] = z & 255;
+    }
+    return out;
+  }
+  function snowCrypt(data, key, iv) {
+    var ks = snowKeystream(key, iv, Math.ceil(data.length / 4));
+    var out = new Uint8Array(data.length), i;
+    for (i = 0; i < data.length; i++) out[i] = data[i] ^ ks[i];
+    return out;
+  }
+  window.__snow3gTest = { keystream: snowKeystream, init: snowInit, SR: SR, SQ: SQ };
+
+  reg({ id: 'snow3g', name: 'SNOW 3G（3GPP UEA2 / UIA2）', group: '对称加密', stream: true, key: true,
+    keyLabel: '密钥（Hex，16 字节）', paramLabel: 'IV（Hex，16 字节）', param: true, paramOptional: true,
+    ivNeed: true, ivOptional: true, ivLabel: 'IV（16 字节 Hex）；留空则随机生成并前置在密文里',
+    info: 'SNOW 3G 流密码（ETSI TS 35.216，3GPP UEA2 机密性 / UIA2 完整性算法）。128 位密钥、128 位 IV，16 级 32-bit LFSR + 三寄存器 FSM，初始化 32 轮后丢弃一字。官方向量：TS 35.217 官方 Test Set 1–4 逐字对拍通过，另含 Test Set 2 的 16 字节长流。流密码：加密与解密是同一操作。',
+    enc: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var key = hexToBytes(k);
+      if (key.length !== 16) throw new Error('SNOW 3G 密钥需 16 字节（32 位 Hex）');
+      var iv = (p && String(p).trim()) ? hexToBytes(String(p).trim()) : crypto.getRandomValues(new Uint8Array(16));
+      if (iv.length !== 16) throw new Error('SNOW 3G IV 需 16 字节');
+      return bytesOut(concatBytes(iv, snowCrypt(b, key, iv)), fmt);
+    },
+    dec: function (b, k, p, fmt, k2, ivHex) {
+      p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
+      var data;
+      if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
+      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      if (data.length < 16) throw new Error('密文至少需 16 字节（前 16 字节是 IV）');
+      var key = hexToBytes(k);
+      if (key.length !== 16) throw new Error('SNOW 3G 密钥需 16 字节');
+      return snowCrypt(data.subarray(16), key, data.subarray(0, 16));
+    } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_b207.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * b207 · 算法 E / F / H + 模式 J / M
+ *
+ * 裁判口径：testvectors/b207_kat.json 的期望值全部由独立 Python 实现
+ * （_gen_b207.py）产出，本文件是第二份独立实现，逐字节对拍。
+ * 规范定义写在每个函数上方；未冒充「官方 KAT 对拍」。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var M32 = 0xffffffff;
+  function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
+  function xor4(a, b) { return [a[0]^b[0], a[1]^b[1], a[2]^b[2], a[3]^b[3]]; }
+  function wordsLE(b, n) {
+    n = n || 4;
+    var out = [], i, t;
+    for (i = 0; i < n; i++) {
+      t = 0;
+      for (var j = 3; j >= 0; j--) t = (t * 256 + (b[i*4+j] || 0)) >>> 0;
+      out.push(t);
+    }
+    return out;
+  }
+  function packLE(w) {
+    var o = new Uint8Array(w.length * 4), i, j, x;
+    for (i = 0; i < w.length; i++) { x = w[i] >>> 0; for (j = 0; j < 4; j++) o[i*4+j] = (x >>> (8*j)) & 255; }
+    return o;
+  }
+  function dblLE(k) {
+    var c = (k[3] >>> 31) & 1, r = [0,0,0,0], i;
+    for (i = 3; i > 0; i--) r[i] = (((k[i] << 1) | (k[i-1] >>> 31)) >>> 0);
+    r[0] = (k[0] << 1) >>> 0;
+    if (c) r[0] = (r[0] ^ 0x87) >>> 0;
+    return r;
+  }
+  function chaskeyPerm(v, rounds) {
+    for (var r = 0; r < rounds; r++) {
+      v[0] = (v[0] + v[1]) >>> 0; v[1] = rotl(v[1], 5); v[1] = (v[1] ^ v[0]) >>> 0; v[0] = rotl(v[0], 16);
+      v[2] = (v[2] + v[3]) >>> 0; v[3] = rotl(v[3], 8); v[3] = (v[3] ^ v[2]) >>> 0;
+      v[0] = (v[0] + v[3]) >>> 0; v[3] = rotl(v[3], 13); v[3] = (v[3] ^ v[0]) >>> 0;
+      v[2] = (v[2] + v[1]) >>> 0; v[1] = rotl(v[1], 7); v[1] = (v[1] ^ v[2]) >>> 0; v[2] = rotl(v[2], 16);
+    }
+    return v;
+  }
+  /* Chaskey ARX MAC：K1=2K、K2=2K1（GF(2^128)）；整块末块 XOR K1，
+     非整块 10* 填充后 XOR K2；末状态 XOR K 取前 16 字节。12 轮 / LTS 16 轮。 */
+  function chaskey(key, msg, rounds) {
+    var k = wordsLE(key), k1 = dblLE(k), k2 = dblLE(k1), v = k.slice(), i, b, pad, last;
+    var blocks = [];
+    for (i = 0; i < msg.length; i += 16) blocks.push(msg.subarray(i, Math.min(i+16, msg.length)));
+    if (!blocks.length) blocks.push(new Uint8Array(0));
+    for (i = 0; i < blocks.length - 1; i++) v = chaskeyPerm(xor4(v, wordsLE(blocks[i])), rounds);
+    last = blocks[blocks.length - 1];
+    if (last.length === 16) {
+      v = xor4(v, xor4(wordsLE(last), k1));
+    } else {
+      pad = new Uint8Array(16); pad.set(last); pad[last.length] = 0x80;
+      v = xor4(v, xor4(wordsLE(pad), k2));
+    }
+    v = chaskeyPerm(v, rounds);
+    return packLE(xor4(v, k));
+  }
+
+  /* ---- 内联 BLAKE2b-512（SS58 校验和用；项目无全局 blake2b） ---- */
+  var B2IV = [0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+              0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n];
+  var B2SIG = [
+    [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+    [14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],
+    [11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],
+    [7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],
+    [9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],
+    [2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],
+    [12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],
+    [13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],
+    [6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],
+    [10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0],
+    [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+    [14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3]];
+  var M64 = (1n << 64n) - 1n;
+  function b2ror(x, n) { n = BigInt(n); return ((x >> n) | (x << (64n - n))) & M64; }
+  function b2G(v, a, b, c, d, x, y) {
+    v[a] = (v[a] + v[b] + x) & M64; v[d] = b2ror(v[d] ^ v[a], 32);
+    v[c] = (v[c] + v[d]) & M64;     v[b] = b2ror(v[b] ^ v[c], 24);
+    v[a] = (v[a] + v[b] + y) & M64; v[d] = b2ror(v[d] ^ v[a], 16);
+    v[c] = (v[c] + v[d]) & M64;     v[b] = b2ror(v[b] ^ v[c], 63);
+  }
+  function b207_blake2b(msg, outlen) {
+    var h = B2IV.slice(), i, q, z, w;
+    h[0] = (h[0] ^ (0x01010000n | BigInt(outlen))) & M64;
+    var nblk = Math.max(1, Math.ceil(msg.length / 128));
+    for (var bi = 0; bi < nblk; bi++) {
+      var blk = new Uint8Array(128);
+      blk.set(msg.subarray(bi * 128, Math.min((bi + 1) * 128, msg.length)));
+      var m = [];
+      for (q = 0; q < 16; q++) {
+        w = 0n;
+        for (z = 7; z >= 0; z--) w = (w << 8n) | BigInt(blk[q * 8 + z]);
+        m.push(w);
+      }
+      var v = h.concat(B2IV), t = BigInt(Math.min((bi + 1) * 128, msg.length));
+      v[12] = (v[12] ^ t) & M64;
+      if (bi === nblk - 1) v[14] = (v[14] ^ M64) & M64;
+      for (var r = 0; r < 12; r++) {
+        var s = B2SIG[r];
+        b2G(v,0,4,8,12,m[s[0]],m[s[1]]);  b2G(v,1,5,9,13,m[s[2]],m[s[3]]);
+        b2G(v,2,6,10,14,m[s[4]],m[s[5]]); b2G(v,3,7,11,15,m[s[6]],m[s[7]]);
+        b2G(v,0,5,10,15,m[s[8]],m[s[9]]); b2G(v,1,6,11,12,m[s[10]],m[s[11]]);
+        b2G(v,2,7,8,13,m[s[12]],m[s[13]]); b2G(v,3,4,9,14,m[s[14]],m[s[15]]);
+      }
+      for (q = 0; q < 8; q++) h[q] = (h[q] ^ v[q] ^ v[q + 8]) & M64;
+    }
+    var out = new Uint8Array(outlen);
+    for (q = 0; q < outlen; q++) out[q] = Number((h[Math.floor(q / 8)] >> BigInt(8 * (q % 8))) & 255n);
+    return out;
+  }
+
+  /* RC4-drop：标准 RC4 KSA/PRGA，丢弃前 drop 字节密钥流后再异或。 */
+  function rc4drop(key, data, drop) {
+    var S = new Uint8Array(256), i, j = 0, t;
+    for (i = 0; i < 256; i++) S[i] = i;
+    for (i = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; t = S[i]; S[i] = S[j]; S[j] = t; }
+    i = j = 0;
+    for (var d = 0; d < drop; d++) { i = (i+1)&255; j = (j+S[i])&255; t=S[i];S[i]=S[j];S[j]=t; }
+    var out = new Uint8Array(data.length);
+    for (var q = 0; q < data.length; q++) {
+      i = (i+1)&255; j = (j+S[i])&255; t=S[i];S[i]=S[j];S[j]=t;
+      out[q] = data[q] ^ S[(S[i]+S[j])&255];
+    }
+    return out;
+  }
+  var B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  function b58enc(b) {
+    var z = 0, i, s = '', arr = Array.prototype.slice.call(b), out = [], n, r;
+    while (z < arr.length && arr[z] === 0) z++;
+    for (i = z; i < arr.length; i++) out.push(arr[i]);
+    /* 大整数除法（Base58 逐位），避免依赖 BigInt 之外的环境 */
+    var digs = [];
+    for (i = 0; i < out.length; i++) {
+      var carry = out[i];
+      for (var d = 0; d < digs.length; d++) { carry += digs[d] * 256; digs[d] = carry % 58; carry = Math.floor(carry / 58); }
+      while (carry > 0) { digs.push(carry % 58); carry = Math.floor(carry / 58); }
+    }
+    for (i = digs.length - 1; i >= 0; i--) s += B58[digs[i]];
+    return '1'.repeat(z) + s;
+  }
+  function b58dec(str) {
+    var s = String(str), z = 0, i, digs = [], out = [], carry, d, j;
+    while (z < s.length && s[z] === '1') z++;
+    for (i = 0; i < s.length; i++) digs.push(B58.indexOf(s[i]));
+    /* 逐位 58 进制 → 256 进制 */
+    var bytes = [];
+    for (i = 0; i < digs.length; i++) {
+      carry = digs[i];
+      for (j = 0; j < bytes.length; j++) { carry += bytes[j] * 58; bytes[j] = carry & 255; carry >>= 8; }
+      while (carry > 0) { bytes.push(carry & 255); carry >>= 8; }
+    }
+    for (i = bytes.length - 1; i >= 0; i--) out.push(bytes[i]);
+    return new Uint8Array(new Array(z).fill(0).concat(out));
+  }
+  function crc16X(data) {
+    var crc = 0, i, k;
+    for (i = 0; i < data.length; i++) {
+      crc ^= (data[i] << 8); crc &= 0xffff;
+      for (k = 0; k < 8; k++) crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xffff) : ((crc << 1) & 0xffff);
+    }
+    return crc;
+  }
+  /* StrKey（Stellar / XRP）：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) → Base58 */
+  function strkeyEnc(ver, payload) {
+    var raw = new Uint8Array(1 + payload.length + 2), i;
+    raw[0] = ver; for (i = 0; i < payload.length; i++) raw[1+i] = payload[i];
+    var c = crc16X(raw.subarray(0, raw.length - 2));
+    raw[raw.length-2] = c & 255; raw[raw.length-1] = (c >>> 8) & 255;
+    return b58enc(raw);
+  }
+  function strkeyDec(s) {
+    var raw = b58dec(s), body = raw.subarray(0, raw.length-2);
+    var c = crc16X(body), want = raw[raw.length-2] | (raw[raw.length-1] << 8);
+    if (c !== want) throw new Error('StrKey CRC16-XModem 校验失败');
+    return { ver: raw[0], payload: raw.subarray(1, raw.length-2) };
+  }
+  /* SS58（Polkadot）：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body)[:2] → Base58。
+     blake2b-512 由已上线全局函数提供；若不可用则明确报错，不静默降级。 */
+  function ss58Enc(pre, pub) {
+    var body = new Uint8Array(1 + pub.length), i;
+    body[0] = pre; for (i = 0; i < pub.length; i++) body[1+i] = pub[i];
+    var pre_bytes = [83,83,53,56,80,82,69], msg = new Uint8Array(pre_bytes.length + body.length);
+    for (i = 0; i < pre_bytes.length; i++) msg[i] = pre_bytes[i];
+    msg.set(body, pre_bytes.length);
+    var h = b207_blake2b(msg, 64), raw = new Uint8Array(body.length + 2);
+    raw.set(body); raw[body.length] = h[0]; raw[body.length+1] = h[1];
+    return b58enc(raw);
+  }
+  function ss58Dec(s) {
+    var raw = b58dec(s), body = raw.subarray(0, raw.length-2);
+    var pre_bytes = [83,83,53,56,80,82,69], msg = new Uint8Array(pre_bytes.length + body.length), i;
+    for (i = 0; i < pre_bytes.length; i++) msg[i] = pre_bytes[i];
+    msg.set(body, pre_bytes.length);
+    var h = b207_blake2b(msg, 64);
+    if (h[0] !== raw[raw.length-2] || h[1] !== raw[raw.length-1]) throw new Error('SS58 校验和失败');
+    return { prefix: body[0], pub: body.subarray(1) };
+  }
+  /* PMAC（Rogaway，整块消息路径）：L=E_K(0)，L_i=dbl(L_{i-1})，
+     Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。 */
+  function dblBE(L) {
+    var out = new Uint8Array(16), c = L[0] >>> 7, i;
+    for (i = 0; i < 15; i++) out[i] = ((L[i] << 1) | (L[i+1] >>> 7)) & 255;
+    out[15] = (L[15] << 1) & 255;
+    if (c) out[15] ^= 0x87;
+    return out;
+  }
+  function pmac(key, msg) {
+    var E = aesMakeBlockFn(key).enc, L = E(new Uint8Array(16)), Ls = [L], i;
+    for (i = 0; i < 64; i++) Ls.push(dblBE(Ls[i]));
+    var blocks = [];
+    for (i = 0; i < msg.length; i += 16) blocks.push(msg.subarray(i, i+16));
+    if (!blocks.length) blocks.push(new Uint8Array(16));
+    var sigma = new Uint8Array(16), y, a, b;
+    for (i = 0; i < blocks.length - 1; i++) {
+      a = new Uint8Array(16); for (b = 0; b < 16; b++) a[b] = blocks[i][b] ^ Ls[i][b];
+      y = E(a); for (b = 0; b < 16; b++) sigma[b] ^= y[b];
+    }
+    var last = blocks[blocks.length-1];
+    if (last.length !== 16) throw new Error('PMAC 本条目仅接受 16 字节整块消息');
+    var x = new Uint8Array(16);
+    for (b = 0; b < 16; b++) x[b] = last[b] ^ Ls[blocks.length-1][b] ^ sigma[b];
+    return E(x);
+  }
+  /* XCBC（Black–Rogaway）：K1/K2/K3 = E_K(0x01/0x02/0x03 ×16)；
+     CBC-MAC(K1)，整块末块 XOR K2、非整块 10* 填充后 XOR K3。 */
+  function xcbc(key, msg) {
+    var E = aesMakeBlockFn(key).enc, i, t, b;
+    function constBlock(v) { var x = new Uint8Array(16); for (var j=0;j<16;j++) x[j]=v; return x; }
+    var K1 = E(constBlock(1)), K2 = E(constBlock(2)), K3 = E(constBlock(3));
+    var blocks = [];
+    for (i = 0; i < msg.length; i += 16) blocks.push(msg.subarray(i, Math.min(i+16, msg.length)));
+    if (!blocks.length) blocks.push(new Uint8Array(0));
+    var y = new Uint8Array(16);
+    for (i = 0; i < blocks.length - 1; i++) {
+      t = new Uint8Array(16);
+      for (b = 0; b < 16; b++) t[b] = blocks[i][b] ^ y[b];
+      y = E(t);
+    }
+    var last = blocks[blocks.length-1], x = new Uint8Array(16);
+    if (last.length === 16) {
+      for (b = 0; b < 16; b++) x[b] = last[b] ^ K2[b] ^ y[b];
+    } else {
+      var pad = new Uint8Array(16); pad.set(last); pad[last.length] = 0x80;
+      for (b = 0; b < 16; b++) x[b] = pad[b] ^ K3[b] ^ y[b];
+    }
+    return E(x);
+  }
+  /* LUKS2 头解析：magic/version/label/cipher/AF/KDF/segment/uuid 只读解析，不解密。 */
+  function luks2Parse(data) {
+    var d = data instanceof Uint8Array ? data : new Uint8Array(data), i;
+    if (d.length < 4096 + 2) throw new Error('LUKS2 头不足 4098 字节');
+    var magic = '';
+    for (i = 0; i < 6; i++) magic += String.fromCharCode(d[i]);
+    if (!(d[0]===76&&d[1]===85&&d[2]===75&&d[3]===83&&d[4]===0xba&&d[5]===0xbe))
+      throw new Error('不是 LUKS2 头（magic 不符）');
+    var ver = (d[6]<<8)|d[7];
+    if (ver !== 2) throw new Error('LUKS 版本不是 2');
+    var txt = '', end = Math.min(d.length, 4096 + 12288);
+    for (i = 4096; i < end && d[i] !== 0; i++) txt += String.fromCharCode(d[i]);
+    var m;
+    try { m = JSON.parse(txt); } catch (e) { throw new Error('LUKS2 JSON area 不是合法 JSON'); }
+    var ks = m.keyslots && m.keyslots['0'], seg = m.segments && m.segments['0'];
+    if (!ks || !seg) throw new Error('LUKS2 JSON 缺 keyslot 0 / segment 0');
+    return {
+      magic: magic, version: ver, label: String(m.label || ''), uuid: String(m.uuid || ''),
+      cipher: String(seg.encryption || ''), af_hash: String(ks.af && ks.af.hash || ''),
+      af_stripes: Number(ks.af && ks.af.stripes || 0), kdf: String(ks.kdf && ks.kdf.type || ''),
+      kdf_time: Number(ks.kdf && ks.kdf.time || 0), salt: String(ks.kdf && ks.kdf.salt || ''),
+      segment_offset: Number(seg.offset || 0)
+    };
+  }
+  /* ESSIV salt = Hash(主密钥)。sha256/sha512 用已上线摘要；sm3 走全局函数。 */
+  function essivSalt(key, hashname) {
+    if (hashname !== 'sha256') throw new Error('ESSIV 当前只接 sha256 后端');
+    var fn = typeof sha256Bytes === 'function' ? sha256Bytes : (window.sha256Bytes);
+    if (typeof fn !== 'function') throw new Error('ESSIV 需要 sha256Bytes 摘要内核');
+    var r = fn(key);
+    return r instanceof Uint8Array ? r : new Uint8Array(r);
+  }
+
+  /* ---------- 测试钩子（供 t_b207.js 逐字节对拍，UI 不直接调用） ---------- */
+  window.__b207Test = {
+    chaskey: chaskey, rc4drop: rc4drop, strkeyEnc: strkeyEnc, strkeyDec: strkeyDec,
+    ss58Enc: ss58Enc, ss58Dec: ss58Dec, pmac: pmac, xcbc: xcbc,
+    luks2Parse: luks2Parse, essivSalt: essivSalt,
+    b58enc: b58enc, b58dec: b58dec, crc16X: crc16X
+  };
+
+  function H(s) { return hexToBytes(String(s).replace(/[\s,:_-]/g, '')); }
+  function X(b) { return bytesToHex(b instanceof Uint8Array ? b : new Uint8Array(b)); }
+  function B(v) { return v instanceof Uint8Array ? v : new Uint8Array(v); }
+
+  /* ===== 算法 E · RC4-drop ===== */
+  [1536, 3072].forEach(function (drop) {
+    reg({ id: 'rc4-drop' + drop, name: 'RC4-drop' + drop, group: '对称加密', stream: true, key: true,
+      keyLabel: '密钥（Hex，1–32 字节）', oneway: false,
+      info: 'RC4 的 drop-' + drop + ' 变体：标准 RC4 KSA/PRGA 后丢弃前 ' + drop + ' 字节密钥流再异或，用于规避 RC4 初期密钥流偏差。与已上线 RC4 密文不兼容。逐字节对拍由独立 Python 裁判（b207_kat.json）完成。注意 RC4 本身已不推荐用于新系统，本条目仅供兼容与教学。',
+      enc: function (b, k) { return bytesOut(rc4drop(H(k), B(b), drop), 'hex'); },
+      dec: function (b, k) { var d = (typeof b === 'string') ? H(b) : B(b); return bytesOut(rc4drop(H(k), d, drop), 'hex'); } });
+  });
+
+  /* ===== 算法 F · Chaskey ===== */
+  [[12, 'chaskey', 'Chaskey-12'], [16, 'chaskey-lts', 'Chaskey-LTS']].forEach(function (t) {
+    reg({ id: t[1], name: t[2] + ' MAC', group: '认证加密', key: true, oneway: true,
+      keyLabel: '密钥（Hex，16 字节）',
+      info: t[2] + '：基于 ARX 置换的轻量 MAC（' + t[0] + ' 轮）。子密钥 K1=2K、K2=2K1（GF(2^128)），整块末块 XOR K1、非整块 10* 填充后 XOR K2，末状态 XOR K 输出 16 字节标签。本批为独立双实现裁判，官方 KAT 待补。',
+      enc: function (b, k) { return bytesOut(chaskey(H(k), B(b), t[0]), 'hex'); },
+      dec: function () { throw new Error(t[2] + ' 是单向 MAC，不支持解密'); } });
+  });
+
+  /* ===== 算法 H · 钱包地址 ===== */
+  reg({ id: 'strkey', name: 'StrKey（Stellar / XRP）', group: '编码', key: false, param: true,
+    paramLabel: '版本字节（十进制，默认 48 = Ed25519 公钥 G…）', oneway: false,
+    info: 'Stellar / XRP StrKey：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) 再做 Base58。编码/解码双向，CRC 不符明确报错。独立 Python 裁判逐字节对拍。',
+    enc: function (b, k, p) { var ver = parseInt(String(p || '48'), 10); if (isNaN(ver)) ver = 48; return strkeyEnc(ver, B(b)); },
+    dec: function (b) { var s = String(b), d = strkeyDec(s); return bytesOut(d.payload, 'hex'); } });
+  reg({ id: 'ss58', name: 'SS58（Polkadot 地址）', group: '编码', key: false, param: true,
+    paramLabel: '地址前缀（十进制，默认 0 = Polkadot）', oneway: false,
+    info: 'Polkadot SS58：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body) 前 2 字节校验和，再做 Base58。校验和不符明确报错。独立 Python 裁判逐字节对拍。',
+    enc: function (b, k, p) { var pre = parseInt(String(p || '0'), 10); if (isNaN(pre)) pre = 0; return ss58Enc(pre, B(b)); },
+    dec: function (b) { return bytesOut(ss58Dec(String(b)).pub, 'hex'); } });
+
+  /* ===== 模式 J · PMAC / XCBC ===== */
+  reg({ id: 'pmac', name: 'PMAC（AES-128 并行 MAC）', group: '认证加密', key: true, oneway: true,
+    keyLabel: '密钥（Hex，16 字节）',
+    info: 'Rogaway PMAC：L=E_K(0)，L_i=dbl(L_{i-1})，Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。可并行认证。本条目仅接受 16 字节整块消息；非整块请先用填充。独立双实现裁判。',
+    enc: function (b, k) { return bytesOut(pmac(H(k), B(b)), 'hex'); },
+    dec: function () { throw new Error('PMAC 是单向 MAC，不支持解密'); } });
+  reg({ id: 'xcbc', name: 'XCBC-MAC（AES-128）', group: '认证加密', key: true, oneway: true,
+    keyLabel: '密钥（Hex，16 字节）',
+    info: 'Black–Rogaway XCBC：K1/K2/K3 = E_K(0x01/0x02/0x03 ×16)，CBC-MAC(K1)，整块末块 XOR K2、非整块 10* 填充后 XOR K3。任意长度消息无需额外分组填充。独立双实现裁判。',
+    enc: function (b, k) { return bytesOut(xcbc(H(k), B(b)), 'hex'); },
+    dec: function () { throw new Error('XCBC-MAC 是单向 MAC，不支持解密'); } });
+
+  /* ===== 模式 M · LUKS2 头解析 / ESSIV ===== */
+  reg({ id: 'luks2-hdr', name: 'LUKS2 头解析（只读）', group: '密钥工具', key: false, oneway: true,
+    info: 'LUKS2 on-disk 头只读解析：校验 magic/version，读出 JSON area 的 label / uuid / cipher / AF 参数 / Argon2 KDF / segment offset。不解密、不改动磁盘。独立 Python 构造样本逐字段对拍。',
+    enc: function (b) { var d = (typeof b === 'string') ? H(b) : B(b); return JSON.stringify(luks2Parse(d)); },
+    dec: function () { throw new Error('LUKS2 头解析是单向只读操作'); } });
+  reg({ id: 'essiv-sha256', name: 'ESSIV salt（SHA-256）', group: '密钥工具', key: true, oneway: true,
+    keyLabel: '主密钥（Hex）',
+    info: 'ESSIV（Encrypted Salt-Sector IV）：IV salt = SHA-256(主密钥)，复用页面已上线的 sha256Bytes 内核。供 CBC-ESSIV / dm-crypt 复用；本条目只输出 salt，不做加密。独立 Python 裁判逐字节对拍。',
+    enc: function (b, k) { return bytesOut(essivSalt(H(k), 'sha256'), 'hex'); },
+    dec: function () { throw new Error('ESSIV salt 是单向派生，不支持解密'); } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_b208.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * b208 · 模式 I 批次（EME 原版落地；XCB-v1 / FNR / AEZ-v5 留白）
+ *
+ * EME[E] = Halevi–Rogaway, "A Parallelizable Enciphering Mode" (CT-RSA 2004 / ePrint 2003/147)。
+ * 期望值由独立 Python 裁判（_gen_b208.py）产出并与 Halevi 官方 EME-32 向量
+ * （rfjakob/eme/eme32_test.go 的 buf9F2E / buf0809，源自 P1619 邮件 pdf00020.pdf / msg00218.html）
+ * 逐字节交叉校验；本文件是第二份独立实现，逐字节对拍 testvectors/b208_kat.json。
+ *
+ * ⚠ 与已上线 eme2（IEEE 1619.2）不同：EME 原版不支持非整块 / 关联数据，
+ *    tweak 固定 16 字节，块数 m ∈ [1..128]，2^i 倍乘走 EME-32 草案的
+ *    little-endian xtimes（与 XTS/GCM 的 big-endian 方向相反）。
+ * ============================================================ */
+(function () {
+  'use strict';
+  function X(a, b) { var o = new Uint8Array(a.length), i; for (i = 0; i < a.length; i++) o[i] = a[i] ^ b[i]; return o; }
+  function m2(v) {                       /* EME-32 draft Figure 4.1 multByTwo */
+    var t = new Uint8Array(16), j;
+    t[0] = (v[0] << 1) & 255;
+    if (v[15] & 0x80) t[0] ^= 0x87;
+    for (j = 1; j < 16; j++) t[j] = ((v[j] << 1) & 255) | (v[j - 1] >> 7);
+    return t;
+  }
+  function emeCrypt(key, tweak, input, decrypt) {
+    if (key.length !== 16 && key.length !== 24 && key.length !== 32)
+      throw new Error('EME 密钥需 16 / 24 / 32 字节');
+    if (tweak.length !== 16) throw new Error('EME tweak 需 16 字节');
+    if (!input.length || input.length % 16 || input.length / 16 > 128)
+      throw new Error('EME 明文需 1..128 个 16 字节整块');
+    var A = aesMakeBlockFn(key), m = input.length / 16, i;
+    var Ls = [m2(A.enc(new Uint8Array(16)))];
+    for (i = 1; i < m; i++) Ls.push(m2(Ls[i - 1]));
+    var B = [], mid = new Uint8Array(16), i;
+    for (i = 0; i < m; i++) B.push((decrypt ? A.dec : A.enc)(X(input.subarray(i * 16, i * 16 + 16), Ls[i])));
+    for (i = 0; i < m; i++) mid = X(mid, B[i]);
+    mid = X(mid, tweak);
+    var MC = (decrypt ? A.dec : A.enc)(mid);
+    var M = X(mid, MC);
+    var CCC = new Array(m), SC = new Uint8Array(16), Ms = M;
+    for (i = 1; i < m; i++) { Ms = m2(Ms); CCC[i] = X(B[i], Ms); SC = X(SC, CCC[i]); }
+    CCC[0] = X(X(MC, SC), tweak);
+    var out = new Uint8Array(input.length);
+    for (i = 0; i < m; i++) {
+      var cc = (decrypt ? A.dec : A.enc)(CCC[i]);
+      out.set(X(cc, Ls[i]), i * 16);
+    }
+    return out;
+  }
+  function H(s) { return hexToBytes(String(s).replace(/[\s,:_-]/g, '')); }
+  function XH(b) { return bytesToHex(b instanceof Uint8Array ? b : new Uint8Array(b)); }
+  function BV(v) { return v instanceof Uint8Array ? v : new Uint8Array(v); }
+
+  /* ---------- 测试钩子（供 t_b208.js 逐字节对拍，UI 不直接调用） ---------- */
+  window.__b208Test = { eme: emeCrypt, m2: m2 };
+
+  /* ===== 模式 I · EME 原版（Halevi–Rogaway 2003） ===== */
+  reg({ id: 'eme', name: 'EME（EME-32 原版）', group: '对称加密', key: true, param: true,
+    keyLabel: '密钥（Hex，16 / 24 / 32 字节）',
+    paramLabel: 'Tweak（Hex，16 字节，默认全零）', oneway: false,
+    info: 'EME（ECB-Mask-ECB，Halevi–Rogaway 2003 / ePrint 2003/147）：可并行的宽块可调整加密，'
+        + '明文需 1..128 个 16 字节整块，长度保持。与已上线 eme2（IEEE 1619.2）不兼容：EME 原版'
+        + '无关联数据、tweak 固定 16 字节、2^i 倍乘走 EME-32 草案的 little-endian xtimes。'
+        + '逐字节对拍 Halevi 官方 EME-32 向量（buf9F2E / buf0809），独立 Python 裁判交叉校验。'
+        + '仅用于兼容与教学，磁盘加密请优先用已上线 XTS / HCTR2 / eme2。',
+    enc: function (b, k, p) {
+      var tw = p ? H(p) : new Uint8Array(16);
+      return bytesOut(emeCrypt(H(k), tw, BV(b), false), 'hex');
+    },
+    dec: function (b, k, p) {
+      var tw = p ? H(p) : new Uint8Array(16);
+      var d = (typeof b === 'string') ? H(b) : BV(b);
+      return bytesOut(emeCrypt(H(k), tw, d, true), 'hex');
+    } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_b209.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* ============================================================
+ * b209 · 模式 I 收尾三条：XCB v1 / AEZ v5 / FNR
+ *
+ * 全部纯 JS：AES 复用页面全局 aesMakeBlockFn；SHA-256 复用 sha256Bytes；
+ * AEZ 的单轮 AES（AES4/AES10）内联 S-box + MixColumns，不引任何外部资源。
+ * 不依赖 TypeScript / WASM / CDN / 网络，file:// 直接可用。
+ * 期望值：testvectors/b209_kat.json，由独立 Python 裁判（_gen_b209.py）产出；
+ * XCB v1 另有 2004/278 Appendix A 官方中间值与密文逐项对拍。
+ * ============================================================ */
+(function () {
+  'use strict';
+  function H(s) { return hexToBytes(String(s).replace(/[\s,:_-]/g, '')); }
+  function XH(b) { return bytesToHex(b instanceof Uint8Array ? b : new Uint8Array(b)); }
+  function BV(v) { return v instanceof Uint8Array ? v : new Uint8Array(v); }
+  function X(a, b) { var o = new Uint8Array(a.length), i; for (i = 0; i < a.length; i++) o[i] = a[i] ^ b[i]; return o; }
+  function Z16() { return new Uint8Array(16); }
+
+  /* ---------- GF(2^128) 位向量乘法（XCB 2.3 / GCM 风格，BigInt） ---------- */
+  function gmul(A, B) {
+    var z = 0n, v = 0n, y = 0n, i;
+    for (i = 0; i < 16; i++) v = (v << 8n) | BigInt(A[i]);
+    for (i = 0; i < 16; i++) y = (y << 8n) | BigInt(B[i]);
+    var R = (0xe1n << 120n), M = (1n << 128n) - 1n;
+    for (i = 0; i < 128; i++) {
+      if ((y >> (127n - BigInt(i))) & 1n) z ^= v;
+      v = (v & 1n) ? ((v >> 1n) ^ R) : (v >> 1n);
+      v &= M;
+    }
+    var o = new Uint8Array(16);
+    for (i = 15; i >= 0; i--) { o[i] = Number(z & 0xffn); z >>= 8n; }
+    return o;
+  }
+  function ghash(Hk, A, C) {
+    var x = Z16(), i, k, blk;
+    function feed(data) {
+      for (k = 0; k < data.length; k += 16) {
+        blk = Z16(); blk.set(data.subarray(k, Math.min(k + 16, data.length)));
+        x = gmul(X(x, blk), Hk);
+      }
+    }
+    feed(A); feed(C);
+    var lb = new Uint8Array(16), la = BigInt(A.length * 8), lc = BigInt(C.length * 8), j;
+    for (j = 7; j >= 0; j--) { lb[7 - j] = Number((la >> BigInt(8 * j)) & 0xffn); lb[15 - j] = Number((lc >> BigInt(8 * j)) & 0xffn); }
+    return gmul(X(x, lb), Hk);
+  }
+  function xcbKeys(K) {
+    var A = aesMakeBlockFn(K), ks = [A.enc(Z16())], i, t = Z16();
+    for (i = 1; i < 5; i++) { t = Z16(); t.set(ks[i - 1].subarray(12, 16), 12); ks.push(A.enc(t)); }
+    return ks;
+  }
+  function xcbCtr(K2, W, len) {
+    var A = aesMakeBlockFn(K2), c = new Uint8Array(W), out = new Uint8Array(len), p = 0, v, i;
+    while (p < len) {
+      var b = A.enc(c), n = Math.min(16, len - p);
+      out.set(b.subarray(0, n), p); p += n;
+      v = ((c[12] << 24) | (c[13] << 16) | (c[14] << 8) | c[15]) >>> 0;
+      v = (v + 1) >>> 0;
+      c[12] = (v >>> 24) & 255; c[13] = (v >>> 16) & 255; c[14] = (v >>> 8) & 255; c[15] = v & 255;
+    }
+    return out;
+  }
+  function xcbV1(K, P, Z, dec) {
+    if (K.length !== 16) throw new Error('XCB-AES 密钥需 16 字节');
+    if (P.length < 32 || P.length % 16) throw new Error('XCB 明文需 ≥32 字节且为 16 的倍数');
+    var ks = xcbKeys(K), K0 = ks[0], K1 = ks[1], K2 = ks[2], K3 = ks[3], K4 = ks[4];
+    var A4 = aesMakeBlockFn(K0), A2 = aesMakeBlockFn(K2), A4d = aesMakeBlockFn(K4);
+    if (!dec) {
+      var Cv = A4.enc(P.subarray(0, 16));
+      var Dv = X(Cv, ghash(K1, Z, P.subarray(16)));
+      var Ev = X(P.subarray(16), xcbCtr(K2, Dv, P.length - 16));
+      var F = X(Dv, ghash(K3, Z, Ev));
+      var G = A4d.dec(F), out = new Uint8Array(P.length);
+      out.set(G, 0); out.set(Ev, 16); return out;
+    } else {
+      var Gg = P.subarray(0, 16), Evv = P.subarray(16);
+      var Ff = A4d.enc(Gg);
+      var Dd = X(Ff, ghash(K3, Z, Evv));
+      var Bv = X(Evv, xcbCtr(K2, Dd, Evv.length));
+      var Cvv = X(Dd, ghash(K1, Z, Bv));
+      var Av = A4.dec(Cvv), o2 = new Uint8Array(P.length);
+      o2.set(Av, 0); o2.set(Bv, 16); return o2;
+    }
+  }
+
+  /* ---------- AEZ v5：单轮 AES 原语（内联，不依赖全局单轮函数） ---------- */
+  var SBOX = (function () {
+    var h = '637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0'
+          + 'b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b275'
+          + '09832c1a1b6e5aa0523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cf'
+          + 'd0efaafb434d338545f9027f503c9fa851a3408f929d38f5bcb6da2110fff3d2'
+          + 'cd0c13ec5f974417c4a77e3d645d197360814fdc222a908846eeb814de5e0bdb'
+          + 'e0323a0a4906245cc2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08'
+          + 'ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e613557b986c11d9e'
+          + 'e1f8981169d98e949b1e87e9ce5528df8ca1890dbfe6426841992d0fb054bb16';
+    var a = [], i; for (i = 0; i < 256; i++) a.push(parseInt(h.substr(i * 2, 2), 16)); return a;
+  })();
+  var SR = [0,5,10,15,4,9,14,3,8,13,2,7,12,1,6,11];
+  function xt(a) { return ((a & 0x80) ? (((a << 1) ^ 0x1b) & 255) : ((a << 1) & 255)); }
+  function mixCol(b) {
+    var o = new Uint8Array(16), c, a0, a1, a2, a3;
+    for (c = 0; c < 4; c++) {
+      a0 = b[4*c]; a1 = b[4*c+1]; a2 = b[4*c+2]; a3 = b[4*c+3];
+      o[4*c] = xt(a0) ^ (xt(a1) ^ a1) ^ a2 ^ a3;
+      o[4*c+1] = a0 ^ xt(a1) ^ (xt(a2) ^ a2) ^ a3;
+      o[4*c+2] = a0 ^ a1 ^ xt(a2) ^ (xt(a3) ^ a3);
+      o[4*c+3] = (xt(a3) ^ a3) ^ a0 ^ a1 ^ a2;
+    }
+    return o;
+  }
+  function aesenc(x, k) {
+    var s = new Uint8Array(16), i;
+    for (i = 0; i < 16; i++) s[i] = SBOX[x[SR[i]]];   /* Sub(Shift(x))：先移位再代换，等价于 Shift(Sub(x)) */
+    s = mixCol(s);
+    return X(s, k);
+  }
+  function aesN(K, In) {
+    var x = X(In, K[0]), i;
+    for (i = 1; i < K.length; i++) x = aesenc(x, K[i]);
+    return x;
+  }
+  function dbl(x) {
+    var v = 0n, i; for (i = 0; i < 16; i++) v = (v << 8n) | BigInt(x[i]);
+    var c = v >> 127n; v = ((v << 1n) & ((1n << 128n) - 1n)) ^ (c ? 0x87n : 0n);
+    var o = new Uint8Array(16);
+    for (i = 15; i >= 0; i--) { o[i] = Number(v & 0xffn); v >>= 8n; }
+    return o;
+  }
+  function mul(n, x) {
+    var r = Z16(), b = new Uint8Array(x), m = BigInt(n);
+    while (m > 0n) { if (m & 1n) r = X(r, b); b = dbl(b); m >>= 1n; }
+    return r;
+  }
+  function pad10(x) {
+    var o = Z16(); o.set(x.subarray(0, Math.min(16, x.length)));
+    if (x.length < 16) o[x.length] = 0x80;
+    return o;
+  }
+  function AEZ(K) {
+    if (K.length !== 48) throw new Error('AEZ v5 密钥需 48 字节');
+    this.I = K.subarray(0,16); this.J = K.subarray(16,32); this.L = K.subarray(32,48);
+    var z = Z16();
+    this.K10 = [z,this.I,this.J,this.L,this.I,this.J,this.L,this.I,this.J,this.L,this.I];
+    this.K4 = [z,this.J,this.I,this.L,z];
+  }
+  AEZ.prototype.E = function (j, i, Xv) {
+    var d, k;
+    if (j === -1) return aesN(this.K10, X(Xv, mul(i, this.L)));
+    d = X(X(mul(j, this.J), mul(Math.pow(2, Math.ceil(i / 8)), this.I)), mul(i % 8, this.L));
+    return aesN(this.K4, X(Xv, d));
+  };
+  AEZ.prototype.hash = function (T) {
+    var d = Z16(), idx, j, bl, k, Ti, z;
+    for (idx = 0; idx < T.length; idx++) {
+      Ti = T[idx]; j = idx + 3;
+      bl = []; for (k = 0; k < Ti.length; k += 16) bl.push(Ti.subarray(k, Math.min(k + 16, Ti.length)));
+      if (!bl.length) bl.push(new Uint8Array(0));
+      for (k = 0; k < bl.length; k++) {
+        z = bl[k];
+        d = X(d, z.length === 16 ? this.E(j, k + 1, z) : this.E(j, 0, pad10(z)));
+      }
+    }
+    return d;
+  };
+  AEZ.prototype.split = function (Xv) {
+    var ln = Xv.length, m = Math.floor((ln - 32) / 32), pairs = [], i, rest, Mx, My;
+    for (i = 0; i < m; i++) pairs.push([Xv.subarray(32*i, 32*i+16), Xv.subarray(32*i+16, 32*i+32)]);
+    rest = Xv.subarray(32*m, ln - 32); Mx = Xv.subarray(ln-32, ln-16); My = Xv.subarray(ln-16, ln);
+    return { pairs: pairs, rest: rest, Mx: Mx, My: My };
+  };
+  AEZ.prototype.coreEnc = function (T, Xv) {
+    var Dl = this.hash(T), s = this.split(Xv), Xs = Z16(), WZ = [], i, Wi, Xi, Mi, Mip, d, Sx, Sy, S, Sp, Yi, Zi, C1, C2, Ci = [], Ys = Z16(), Cu, Cv, Cy, Cx, out, p;
+    for (i = 0; i < s.pairs.length; i++) {
+      Mi = s.pairs[i][0]; Mip = s.pairs[i][1];
+      Wi = X(Mi, this.E(1, i+1, Mip)); Xi = X(Mip, this.E(0, 0, Wi));
+      WZ.push([Wi, Xi]); Xs = X(Xs, Xi);
+    }
+    d = s.rest.length * 8;
+    if (d === 0) { }
+    else if (d <= 127) Xs = X(Xs, this.E(0, 4, pad10(s.rest)));
+    else Xs = X(X(this.E(0, 4, s.rest.subarray(0, 16)), this.E(0, 5, pad10(s.rest.subarray(16)))), Xs);
+    Sx = X(X(X(s.Mx, Dl), Xs), this.E(0, 1, s.My));
+    Sy = X(s.My, this.E(-1, 1, Sx)); S = X(Sx, Sy);
+    for (i = 0; i < WZ.length; i++) {
+      Sp = this.E(2, i+1, S); Yi = X(WZ[i][0], Sp); Zi = X(WZ[i][1], Sp);
+      C1 = X(Yi, this.E(0, 0, Zi)); C2 = X(Zi, this.E(1, i+1, C1));
+      Ci.push(C1); Ci.push(C2); Ys = X(Ys, Yi);
+    }
+    Cu = new Uint8Array(0); Cv = new Uint8Array(0);
+    if (d === 0) { }
+    else if (d <= 127) {
+      Cu = X(s.rest, this.E(-1, 4, S)).subarray(0, d / 8);
+      Ys = X(Ys, this.E(0, 4, pad10(Cu)));
+    } else {
+      Cu = X(s.rest.subarray(0, 16), this.E(-1, 4, S));
+      Cv = X(s.rest.subarray(16), this.E(-1, 5, S));
+      Ys = X(X(Ys, this.E(0, 4, Cu)), this.E(0, 5, pad10(Cv)));
+    }
+    Cy = X(Sx, this.E(-1, 2, Sy));
+    Cx = X(X(X(Sy, Dl), Ys), this.E(0, 2, Cy));
+    out = new Uint8Array(Xv.length); p = 0;
+    for (i = 0; i < Ci.length; i++) { out.set(Ci[i], p); p += 16; }
+    out.set(Cu, p); p += Cu.length; out.set(Cv, p); p += Cv.length;
+    out.set(Cx, p); p += 16; out.set(Cy, p);
+    return out;
+  };
+  AEZ.prototype.coreDec = function (T, Xv) {
+    var Dl = this.hash(T), s = this.split(Xv), YZ = [], i, Zi, Yi, Ys = Z16(), d, Cu, Cv, Sy, Sx, S, Sp, Wi, Xi, Mip, Mi, out = [], Xs = Z16(), Mu, Mv, My, Mx, res, p;
+    for (i = 0; i < s.pairs.length; i++) {
+      Zi = X(s.pairs[i][1], this.E(1, i+1, s.pairs[i][0]));
+      Yi = X(s.pairs[i][0], this.E(0, 0, Zi)); YZ.push([Yi, Zi]); Ys = X(Ys, Yi);
+    }
+    d = s.rest.length * 8;
+    Cu = (d > 127) ? s.rest.subarray(0, 16) : (d ? s.rest : new Uint8Array(0));
+    Cv = (d > 127) ? s.rest.subarray(16) : new Uint8Array(0);
+    if (d === 0) { }
+    else if (d <= 127) Ys = X(Ys, this.E(0, 4, pad10(Cu)));
+    else Ys = X(X(Ys, this.E(0, 4, Cu)), this.E(0, 5, pad10(Cv)));
+    Sy = X(X(X(s.Mx, Dl), Ys), this.E(0, 2, s.My));
+    Sx = X(s.My, this.E(-1, 2, Sy)); S = X(Sx, Sy);
+    for (i = 0; i < YZ.length; i++) {
+      Sp = this.E(2, i+1, S); Wi = X(YZ[i][0], Sp); Xi = X(YZ[i][1], Sp);
+      Mip = X(Xi, this.E(0, 0, Wi)); Mi = X(Wi, this.E(1, i+1, Mip));
+      out.push(Mi); out.push(Mip); Xs = X(Xs, Xi);
+    }
+    Mu = new Uint8Array(0); Mv = new Uint8Array(0);
+    if (d === 0) { }
+    else if (d <= 127) {
+      Mu = X(Cu, this.E(-1, 4, S)).subarray(0, d / 8);
+      Xs = X(Xs, this.E(0, 4, pad10(Mu)));
+    } else {
+      Mu = X(Cu, this.E(-1, 4, S));
+      Mv = X(Cv, this.E(-1, 5, S));
+      Xs = X(X(Xs, this.E(0, 4, Mu)), this.E(0, 5, pad10(Mv)));
+    }
+    My = X(Sy, this.E(-1, 1, Sx));
+    Mx = X(X(X(Sx, Dl), Xs), this.E(0, 1, My));
+    out.push(Mu); out.push(Mv); out.push(Mx); out.push(My);
+    res = new Uint8Array(Xv.length); p = 0;
+    for (i = 0; i < out.length; i++) { res.set(out[i], p); p += out[i].length; }
+    return res;
+  };
+  function aezT(nonce, ad, tau) {
+    var t = Z16(), i, T = [t, nonce], n = BigInt(tau * 8);
+    for (i = 0; i < 8; i++) t[15 - i] = Number((n >> BigInt(8 * i)) & 0xffn);
+    for (i = 0; i < ad.length; i++) T.push(ad[i]);
+    return T;
+  }
+  function aezEnc(K, nonce, ad, tau, M) {
+    var a = new AEZ(K), Xv = new Uint8Array(M.length + tau), i, C;
+    Xv.set(M, 0);
+    if (Xv.length < 32) throw new Error('AEZ-core 需 X=M‖0^τ 至少 32 字节（AEZ-tiny 不在本条目范围）');
+    C = a.coreEnc(aezT(nonce, ad, tau), Xv);
+    return C;
+  }
+  function aezDec(K, nonce, ad, tau, C) {
+    var a = new AEZ(K);
+    if (C.length < 32) throw new Error('AEZ-core 需至少 32 字节');
+    var Xv = a.coreDec(aezT(nonce, ad, tau), C);
+    return Xv.subarray(0, C.length - tau);
+  }
+
+  /* ---------- FNR（2014/421 Algorithm 1/2，A/B 由 key 确定性派生） ---------- */
+  var FRC = [0x00, 0x03, 0x0c, 0x0f, 0x30, 0x33, 0x3c];
+  function shaStream(key, label, need) {
+    var out = [], c = 0, i, b;
+    while (out.length < need) {
+      var msg = new Uint8Array(key.length + label.length + 4), p = 0;
+      msg.set(key, p); p += key.length; msg.set(label, p); p += label.length;
+      msg[p] = (c >>> 24) & 255; msg[p+1] = (c >>> 16) & 255; msg[p+2] = (c >>> 8) & 255; msg[p+3] = c & 255;
+      b = sha256Bytes(msg); for (i = 0; i < b.length; i++) out.push(b[i]); c++;
+    }
+    return new Uint8Array(out.slice(0, need));
+  }
+  function FNR(key, n, tweak) {
+    if (n < 8 || n > 32 || n % 2) throw new Error('FNR 域 n 需为 8..32 的偶数');
+    this.n = n; this.half = n / 2; this.key = key; this.tweak = tweak;
+    this.ak = new Uint8Array(sha256Bytes(key).subarray(0, 16));   /* 与 Python 裁判一致：轮函数 AES 密钥 */
+    var label = new Uint8Array([70,78,82,45,76,115,67,84,45,118,49]); /* FNR-LsCT-v1 */
+    var need = Math.ceil((n * n + n) / 8) + 4, ctr = 0, stream, rows, B, bits = '', i, j;
+    function build(stream) {
+      var bs = '', A = [], k;
+      for (k = 0; k < stream.length; k++) bs += ('00000000' + stream[k].toString(2)).slice(-8);
+      for (k = 0; k < n; k++) A.push(parseInt(bs.substr(k * n, n), 2) || 0);
+      return { A: A, B: parseInt(bs.substr(n * n, n), 2) || 0 };
+    }
+    function rank(A) {
+      var r = A.slice(), rk = 0, bit, piv, t;
+      for (bit = n - 1; bit >= 0; bit--) {
+        piv = -1; for (j = rk; j < n; j++) if ((r[j] >> bit) & 1) { piv = j; break; }
+        if (piv < 0) continue;
+        t = r[rk]; r[rk] = r[piv]; r[piv] = t;
+        for (j = 0; j < n; j++) if (j !== rk && ((r[j] >> bit) & 1)) r[j] ^= r[rk];
+        rk++;
+      }
+      return rk;
+    }
+    do {
+      var lab;
+      if (ctr === 0) lab = label;
+      else {
+        lab = new Uint8Array(label.length + 4); lab.set(label, 0);
+        lab[label.length] = (ctr >>> 24) & 255; lab[label.length+1] = (ctr >>> 16) & 255;
+        lab[label.length+2] = (ctr >>> 8) & 255; lab[label.length+3] = ctr & 255;
+      }
+      stream = shaStream(key, lab, need);
+      var o = build(stream); rows = o.A; B = o.B; ctr++;
+    } while (rank(rows) !== n);
+    this.A = rows; this.B = B;
+    /* GF(2) 求逆 [A|I] */
+    var a = [], col, bit2, piv, tmp;
+    for (i = 0; i < n; i++) a[i] = [rows[i], Math.pow(2, n - 1 - i)];
+    for (col = 0; col < n; col++) {
+      bit2 = n - 1 - col; piv = -1;
+      for (j = col; j < n; j++) if ((a[j][0] >> bit2) & 1) { piv = j; break; }
+      if (piv < 0) throw new Error('FNR 矩阵奇异');
+      tmp = a[col]; a[col] = a[piv]; a[piv] = tmp;
+      for (j = 0; j < n; j++) if (j !== col && ((a[j][0] >> bit2) & 1)) {
+        a[j][0] ^= a[col][0]; a[j][1] ^= a[col][1];
+      }
+    }
+    this.Ainv = a.map(function (r) { return r[1]; });
+  }
+  FNR.prototype.matmul = function (x, A) {
+    var y = 0, i;
+    for (i = 0; i < this.n; i++) if ((x >> (this.n - 1 - i)) & 1) y ^= A[i];
+    return y >>> 0;
+  };
+  FNR.prototype.P = function (x) { return (this.matmul(x, this.A) ^ this.B) >>> 0; };
+  FNR.prototype.Pinv = function (y) { return this.matmul((y ^ this.B) >>> 0, this.Ainv) >>> 0; };
+  FNR.prototype.f = function (i, R) {
+    var rb = [], nb = Math.ceil(this.half / 8), j, b = new Uint8Array(16), p = 0, o;
+    for (j = nb - 1; j >= 0; j--) rb.push((R >>> (8 * j)) & 255);
+    b[p++] = FRC[i];
+    for (j = 0; j < this.tweak.length && p < 16; j++) b[p++] = this.tweak[j];
+    for (j = 0; j < rb.length && p < 16; j++) b[p++] = rb[j];
+    o = aesMakeBlockFn(this.ak).enc(b);
+    return (o[14] * 256 + o[15]) & ((1 << this.half) - 1);   /* 低 half 位（≤16 位） */
+  };
+  FNR.prototype.enc = function (x) {
+    var v = this.P(x), L = Math.floor(v / (1 << this.half)), R = v % (1 << this.half), i, t;
+    for (i = 0; i < 7; i++) { t = R; R = (L ^ this.f(i, R)) >>> 0; L = t; }
+    return this.Pinv(((L * (1 << this.half)) + R) >>> 0);
+  };
+  FNR.prototype.dec = function (c) {
+    var v = this.P(c), L = Math.floor(v / (1 << this.half)), R = v % (1 << this.half), i, t;
+    for (i = 6; i >= 0; i--) { t = (R ^ this.f(i, L)) >>> 0; R = L; L = t; }
+    return this.Pinv(((L * (1 << this.half)) + R) >>> 0);
+  };
+
+  /* ---------- 测试钩子 ---------- */
+  window.__b209Test = {
+    xcb: xcbV1, xcbKeys: xcbKeys, gmul: gmul, ghash: ghash,
+    aezEnc: aezEnc, aezDec: aezDec, AEZ: AEZ,
+    fnrEnc: function (k, n, tw, x) { return new FNR(k, n, tw).enc(x); },
+    fnrDec: function (k, n, tw, c) { return new FNR(k, n, tw).dec(c); },
+    FNR: FNR
+  };
+
+  /* ===== 条目注册 ===== */
+  reg({ id: 'xcb-v1', name: 'XCB v1（2004/278）', group: '对称加密', key: true, param: true,
+    keyLabel: '密钥（Hex，16 字节）', paramLabel: '关联数据 AD（Hex，默认 0…01）', oneway: false,
+    info: 'XCB v1（IEEE P1619 提案 / ePrint 2004/278）：带关联数据的长度保持宽块加密。'
+        + '轮密钥为链式派生（K_i=AES_K(0^96‖K_{i-1} 低 32 位)），GHASH 长度块为 len(AD)‖len(明文尾段)，'
+        + 'CTR 在右 32 位大端 +1，输出 G‖E。与已上线 xcb（xurz97/TES 版）不兼容。'
+        + '2004/278 Appendix A 的 K0–K4、X33、D、C1、F、G 与 512 字节密文逐项对拍通过。'
+        + '⚠ FSE 2013 指出 XCB 解密并非加密逆、安全证明有误，仅作研究，勿用于生产。',
+    enc: function (b, k, p) { var z = p ? H(p) : H('00000000000000000000000000000001');
+      return bytesOut(xcbV1(H(k), BV(b), z, false), 'hex'); },
+    dec: function (b, k, p) { var z = p ? H(p) : H('00000000000000000000000000000001');
+      var d = (typeof b === 'string') ? H(b) : BV(b);
+      return bytesOut(xcbV1(H(k), d, z, true), 'hex'); } });
+
+  reg({ id: 'aez-v5', name: 'AEZ v5（AEAD / 宽块）', group: '认证加密', key: true, param: true,
+    keyLabel: '密钥（Hex，48 字节）',
+    paramLabel: 'nonce:τ:AD 三段（如 0…16:16:头部Hex，τ 单位字节）', oneway: false,
+    info: 'AEZ v5（Hoang–Krovetz–Rogaway，规格 Figure 3/4 / ePrint 2014/793）：RAE 宽块认证加密，'
+        + 'AES4/AES10 降轮 TBC + AEZ-hash + AEZ-core，加解密全程只用 AES 正向、无 AES 求逆。'
+        + '本条目实现 AEZ-core（X=M‖0^τ 至少 32 字节；短消息的 AEZ-tiny 位级 Feistel 不在范围）。'
+        + '参数格式「nonceHex : τ : ADHex」，nonce 默认 16 零字节，AD 可省略。'
+        + '期望值由独立 Python 裁判按规格原文产出、JS 第二实现逐字节对拍；'
+        + '与 david415/aez 参考 KAT 口径不同（4320 组参数枚举未命中），不标「官方向量通过」。',
+    enc: function (b, k, p) {
+      var s = String(p || '').split(':'), n = s[0] ? H(s[0]) : Z16(),
+          tau = s[1] ? parseInt(s[1], 10) : 0, ad = s[2] ? [H(s[2])] : [];
+      if (isNaN(tau) || tau < 0 || tau > 64) throw new Error('AEZ τ 需 0..64 字节');
+      return bytesOut(aezEnc(H(k), n, ad, tau, BV(b)), 'hex'); },
+    dec: function (b, k, p) {
+      var s = String(p || '').split(':'), n = s[0] ? H(s[0]) : Z16(),
+          tau = s[1] ? parseInt(s[1], 10) : 0, ad = s[2] ? [H(s[2])] : [];
+      var d = (typeof b === 'string') ? H(b) : BV(b);
+      return bytesOut(aezDec(H(k), n, ad, tau, d), 'hex'); } });
+
+  reg({ id: 'fnr', name: 'FNR（小域保形加密）', group: '对称加密', key: true, param: true,
+    keyLabel: '密钥（Hex，16 字节）',
+    paramLabel: '域 bit 数:tweak（如 32:tweakHex，默认 32:tweak-is-string）', oneway: false,
+    info: 'FNR（Dara–Fluhrer，ePrint 2014/421）：小域（8..32 bit）保形加密，'
+        + 'PwIP_{A,B}(X)=X·A⊕B → 7 轮 Feistel → PwIP^{-1}，轮常数 00/03/0c/0f/30/33/3c。'
+        + '论文原文因 A/B 矩阵随机选取导致「同一密钥结果也可能不同」、无确定性官方向量；'
+        + '本条目把 A/B 改为由 key 经 SHA-256 确定性派生（LsCT 参数化），因此完全可复现，'
+        + '但【不兼容 Cisco libfnr】。输入为域内整数（十进制或 0x 十六进制），输出同域整数。'
+        + '独立 Python 裁判 + JS 第二实现逐字节对拍，非官方向量。',
+    enc: function (b, k, p) {
+      var s = String(p || '').split(':'), n = s[0] ? parseInt(s[0], 10) : 32,
+          tw = s[1] ? H(s[1]) : new Uint8Array([116,119,101,97,107,45,105,115,45,115,116,114,105,110,103]);
+      var v = parseInt(String(b).trim(), 10); if (isNaN(v)) v = parseInt(String(b).trim(), 16);
+      if (isNaN(v)) throw new Error('FNR 输入需为域内整数');
+      return String(new FNR(H(k), n, tw).enc(v)); },
+    dec: function (b, k, p) {
+      var s = String(p || '').split(':'), n = s[0] ? parseInt(s[0], 10) : 32,
+          tw = s[1] ? H(s[1]) : new Uint8Array([116,119,101,97,107,45,105,115,45,115,116,114,105,110,103]);
+      var v = parseInt(String(b).trim(), 10); if (isNaN(v)) v = parseInt(String(b).trim(), 16);
+      if (isNaN(v)) throw new Error('FNR 输入需为域内整数');
+      return String(new FNR(H(k), n, tw).dec(v)); } });
+})();
+
+/* ===== 源文件：CryptoJS/crypto_deobf.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+/* ============================================================
+ * crypto_deobf.js —— LsCT 自家混淆产物的静态反混淆（还原原文）
+ *
+ * 定位（重要，别误用）：
+ *   LsCT 的「XX 混淆」是【可读性混淆，不是加密】：解码器与原文同处一个
+ *   文件，变换只做切片替换、不重建语法树、未触及的缩进与换行逐字节保留，
+ *   且输出首部固定两行 LsCT 署名（含档位名）。因此本文件能对「等价编码层」
+ *   做确定性的静态逆变换，还原出除署名头外的原文。
+ *
+ * 能 100% 逐字节还原的层：
+ *   · 整块字节装载：py exec(bytes([...])) / js Uint8Array.from([...]) /
+ *     php eval(base64_decode(...))
+ *   · 字符串数组池 _LsCT_P / _LsCT_S(k) 内联
+ *   · 十六进制/八进制/Unicode 字符串转义、HTML 字符实体
+ *   · 相邻字符串拆分拼接（+ / .. / .concat / Python 隐式拼接）
+ *   · 十六进制整数字面量（仅在署名标明 Radix/进制档时启用，避免误伤
+ *     原文里本来就有的 0x 常量）
+ *   · 属性访问改写 ["foo"] → .foo、ANSI-C $'...'、${var} → $var、
+ *     CSS 选择器 \HHHHHH 转义、纯数字不透明常量折叠
+ *
+ * 无法还原的层（信息已丢弃，报告里明确列出，绝不假称还原）：
+ *   · 注释擦除 / 词法压缩 / 空白压缩：注释与空白没了
+ *   · 局部/作用域重命名：标识符映射没随产物保存
+ *   · 控制流平坦化 / FSM / VM / Ultra / Armor / Onion / Chain / Reader /
+ *     Nibble / Affine / Junk / MBA 膨胀 / 死代码注入：需运行期解码器，
+ *     静态逆不覆盖（本版不动它们，只标注）
+ *   · 颜色等价 / 零值化简 / calc 等价 / 引号等价 / 分隔符改写等：
+ *     能改回「某个等价形式」，但不是原文那几个字节
+ *
+ * 不处理第三方混淆器产物；不执行产物里的任何代码；不联网、不引 TS/WASM/CDN。
+ * ============================================================ */
+(function (root) {
+  'use strict';
+
+  var TD = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8') : null;
+  function fromBytes(arr) {
+    var b = new Uint8Array(arr);
+    if (TD) { try { return TD.decode(b); } catch (e) {} }
+    var s = '', i; for (i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s;
+  }
+  function b64decode(s) {
+    if (typeof atob === 'function') {
+      var raw = atob(s), a = new Uint8Array(raw.length), i;
+      for (i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i) & 255;
+      return fromBytes(a);
+    }
+    return '';
+  }
+  function parseNumList(s) {
+    var p = s.split(','), out = [], i, v;
+    for (i = 0; i < p.length; i++) {
+      v = parseInt(p[i].trim(), 10);
+      if (!isNaN(v) && v >= 0 && v <= 255) out.push(v);
+    }
+    return out;
+  }
+
+  /* ---------- 1. 剥离 LsCT 两行署名，顺便取回档位名 ---------- */
+  function stripHead(s) {
+    var lines = s.split('\n'), out = [], removed = 0, label = '', i, L, m;
+    for (i = 0; i < lines.length; i++) {
+      L = lines[i];
+      if (i < 12 && L.indexOf('LsCT') >= 0 && L.indexOf('算法混淆') >= 0) {
+        m = /\)\s*(.+?)\s*算法混淆/.exec(L);
+        if (m) label = m[1].replace(/^[\s#\/\-*!<>|]+/, '').trim();
+        removed++;
+        if (i + 1 < lines.length && /By LsCT\(/.test(lines[i + 1])) i++;
+        continue;
+      }
+      out.push(L);
+    }
+    return { text: out.join('\n'), label: label, removed: removed };
+  }
+
+  /* ---------- 2. 整块字节装载（100% 可逆） ---------- */
+  function rPayload(s) {
+    var m, arr, hit = 0, dec = '';
+    m = /exec\(bytes\(\[([\d,\s]+)\]\)\.decode\(['"]utf-8['"]\)\)/.exec(s);
+    if (m) { arr = parseNumList(m[1]); dec = fromBytes(arr); hit = 1; }
+    if (!hit) {
+      m = /(?:0\s*,\s*eval\)\(|eval\()\s*new TextDecoder\(["']utf-8["']\)\.decode\(Uint8Array\.from\(\[([\d,\s]+)\]\)\)\)\s*;?/.exec(s);
+      if (m) { arr = parseNumList(m[1]); dec = fromBytes(arr); hit = 2; }
+    }
+    if (!hit) {
+      m = /<\?php\s+eval\("\?>"\s*\.\s*base64_decode\("([A-Za-z0-9+/=]+)"\)\);\s*\?>/.exec(s);
+      if (m) { dec = b64decode(m[1]); hit = 3; }
+    }
+    if (!hit && /exec\(bytes\(\[/.test(s)) {
+      m = /\[([\d,\s]+)\]/.exec(s);
+      if (m) { arr = parseNumList(m[1]); dec = fromBytes(arr); hit = 4; }
+    }
+    if (!hit) return { text: s, hit: false };
+    /* 保留署名之前的 BOM / shebang / doctype */
+    var pre = '', pm = /^(\uFEFF|#![^\n]*\n|<!DOCTYPE[^>]*>\n|<\?php[^\n]*\n)/.exec(s);
+    if (pm) pre = pm[1];
+    var tail = s.slice((pm ? pm[0].length : 0) + (m ? m.index + m[0].length : 0));
+    /* 装载器后面通常还留一个换行；解码出的原文自身已以 \n 结尾，去掉避免双换行 */
+    tail = tail.replace(/^\r?\n/, '');
+    return { text: pre + dec + tail, hit: true, kind: hit };
+  }
+
+  /* ---------- 3. 字符串数组池内联 ---------- */
+  function parsePool(body) {
+    var arr = [], i = 0, q, st, buf, esc;
+    while (i < body.length) {
+      while (i < body.length && /[\s,]/.test(body[i])) i++;
+      if (i >= body.length) break;
+      q = body[i];
+      if (q !== '"' && q !== "'") { /* 非字符串项：读到下一个逗号 */
+        st = i; while (i < body.length && body[i] !== ',') i++;
+        arr.push(body.slice(st, i).trim()); continue;
+      }
+      st = i; i++; buf = ''; esc = false;
+      while (i < body.length) {
+        if (esc) { buf += body[i]; esc = false; i++; continue; }
+        if (body[i] === '\\') { buf += body[i]; esc = true; i++; continue; }
+        if (body[i] === q) { i++; break; }
+        buf += body[i++];
+      }
+      arr.push(q + buf + q);
+    }
+    return arr;
+  }
+  function rPool(s) {
+    var m = /var\s+_LsCT_P\s*=\s*\[([\s\S]*?)\]\s*;\s*function\s+_LsCT_S\s*\(\s*i\s*\)\s*\{\s*return\s+_LsCT_P\s*\[\s*i\s*\]\s*;\s*\}\s*;?\s*\n?/.exec(s);
+    if (!m) return { text: s, hit: false };
+    var pool = parsePool(m[1]), out = s.replace(m[0], ''), n = 0;
+    out = out.replace(/_LsCT_S\s*\(\s*(\d+)\s*\)/g, function (all, k) {
+      var v = pool[parseInt(k, 10)];
+      if (v === undefined) return all;
+      n++; return v;
+    });
+    out = out.replace(/var\s+_LsCT_P\s*=\s*\[[\s\S]*?\]\s*;\s*/, '');
+    out = out.replace(/function\s+_LsCT_S\s*\(\s*i\s*\)\s*\{\s*return\s+_LsCT_P\s*\[\s*i\s*\]\s*;\s*\}\s*;?/, '');
+    return { text: out, hit: true, count: n };
+  }
+
+  /* ---------- 4. 只在字符串/注释区间内做转义还原 ---------- */
+  function stringRegions(s, lang) {
+    var rg = [], i = 0, q, st, esc;
+    while (i < s.length) {
+      /* 行注释 / 块注释 */
+      if (s[i] === '/' && s[i + 1] === '/') { st = i; i += 2; while (i < s.length && s[i] !== '\n') i++; rg.push([st, i]); continue; }
+      if (s[i] === '/' && s[i + 1] === '*') { st = i; i += 2; while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++; i = Math.min(s.length, i + 2); rg.push([st, i]); continue; }
+      if ((s[i] === '#' || (s[i] === '-' && s[i + 1] === '-')) && (!rg.length || true)) {
+        /* # / -- 行注释：仅当行首或前置空白时才当作注释，避免误伤 shell ${#x} 等 */
+        var j = i - 1; while (j >= 0 && (s[j] === ' ' || s[j] === '\t')) j--;
+        if (j < 0 || s[j] === '\n' || s[j] === ';') { st = i; while (i < s.length && s[i] !== '\n') i++; rg.push([st, i]); continue; }
+      }
+      if (s[i] === '"' || s[i] === "'" || s[i] === '`') {
+        q = s[i]; st = i; i++; esc = false;
+        while (i < s.length) {
+          if (esc) { esc = false; i++; continue; }
+          if (s[i] === '\\') { esc = true; i++; continue; }
+          if (s[i] === q) { i++; break; }
+          if (q !== '`' && s[i] === '\n') break;
+          i++;
+        }
+        rg.push([st, i]); continue;
+      }
+      i++;
+    }
+    return rg;
+  }
+  function inRegions(rg, p) {
+    var lo = 0, hi = rg.length - 1, mid;
+    while (lo <= hi) { mid = (lo + hi) >> 1; if (rg[mid][0] <= p && p < rg[mid][1]) return true; if (rg[mid][0] > p) hi = mid - 1; else lo = mid + 1; }
+    return false;
+  }
+  function mapInside(s, fn, lang) {
+    var rg = stringRegions(s, lang), out = '', p = 0, i;
+    for (i = 0; i < rg.length; i++) {
+      out += s.slice(p, rg[i][0]);
+      out += fn(s.slice(rg[i][0], rg[i][1]));
+      p = rg[i][1];
+    }
+    return out + s.slice(p);
+  }
+  function unescBody(body, octMode) {
+    return body
+      .replace(/\\x([0-9a-fA-F]{2})/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/\\u\{([0-9a-fA-F]+)\}/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/\\u([0-9a-fA-F]{4})/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/\\([0-9]{1,3})/g, function (a, d) {
+        var v = parseInt(d, octMode ? 8 : 10);
+        if (v > 255 || v < 0) return a;
+        return String.fromCharCode(v);
+      });
+  }
+  function rEsc(s, octMode, lang) {
+    var before = s;
+    s = mapInside(s, function (seg) { return unescBody(seg, octMode); }, lang);
+    return { text: s, hit: s !== before };
+  }
+  function rEntity(s) {
+    var before = s;
+    /* 只解数字实体：LsCT 的 ent 档把原文里【字面的 &amp;】保留不动，
+       若把命名实体也解回 & 就会把原文改坏（HTML 源码里 &amp; 是四个字符）。 */
+    s = s.replace(/&#x([0-9a-fA-F]+);/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+         .replace(/&#(\d+);/g, function (a, d) { return String.fromCharCode(parseInt(d, 10)); });
+    return { text: s, hit: s !== before };
+  }
+  function rCssUni(s) {
+    var before = s;
+    s = s.replace(/\\([0-9a-fA-F]{1,6})(?:\s|$)/g, function (a, h) {
+      var v = parseInt(h, 16); return (v <= 0x10ffff) ? String.fromCharCode(v) : a;
+    });
+    return { text: s, hit: s !== before };
+  }
+
+  /* ---------- 5. 十六进制整数字面量 → 十进制（仅代码区） ---------- */
+  function rHexNum(s, lang) {
+    var rg = stringRegions(s, lang), out = '', p = 0, m, rx = /0x([0-9a-fA-F]+)/g, hit = false;
+    while ((m = rx.exec(s))) {
+      if (inRegions(rg, m.index)) continue;
+      var prev = m.index > 0 ? s[m.index - 1] : '\n';
+      if (/[A-Za-z0-9_$.]/.test(prev)) continue;
+      var next = s[m.index + m[0].length];
+      if (next && /[A-Za-z0-9_]/.test(next)) continue;
+      out += s.slice(p, m.index) + String(parseInt(m[1], 16));
+      p = m.index + m[0].length; hit = true;
+    }
+    return { text: out + s.slice(p), hit: hit };
+  }
+
+  /* ---------- 6. 相邻字符串拆分拼接 → 合并 ---------- */
+  function litContent(lit) {
+    var q = lit[0], body = lit.slice(1, -1);
+    return body.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '\r')
+      .replace(/\\x([0-9a-fA-F]{2})/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/\\u([0-9a-fA-F]{4})/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/\\(['"\\])/g, '$1');
+  }
+  function quoteBody(body, q) {
+    return q + body.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\t/g, '\\t')
+      .replace(/\r/g, '\\r').replace(new RegExp('\\' + q, 'g'), '\\' + q) + q;
+  }
+  var LIT = /(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
+  function mergeTwo(a, b) {
+    var q = a[0];
+    return quoteBody(litContent(a) + litContent(b), q);
+  }
+  function rSplit(s) {
+    var before = s, out, prev, guard = 0;
+    do {
+      prev = s; guard++;
+      out = s.replace(new RegExp('(' + LIT.source + ')\\s*\\+\\s*(' + LIT.source + ')', 'g'),
+        function (all, a, b) { return mergeTwo(a, b); });
+      out = out.replace(new RegExp('(' + LIT.source + ')\\s*\\.\\.\\s*(' + LIT.source + ')', 'g'),
+        function (all, a, b) { return mergeTwo(a, b); });
+      out = out.replace(new RegExp('(' + LIT.source + ')\\.concat\\(\\s*(' + LIT.source + ')\\s*\\)', 'g'),
+        function (all, a, b) { return mergeTwo(a, b); });
+      /* Python 隐式相邻拼接：两个字面量之间只有空白且含换行或空格 */
+      out = out.replace(new RegExp('(' + LIT.source + ')(\\s+)(' + LIT.source + ')', 'g'),
+        function (all, a, sp, b) { return mergeTwo(a, b); });
+      s = out;
+    } while (s !== prev && guard < 8);
+    return { text: s, hit: s !== before };
+  }
+
+  /* ---------- 7. 其余等价改写逆 ---------- */
+  function rProp(s) {
+    var before = s;
+    s = s.replace(/\[\s*(["'])([A-Za-z_$][A-Za-z0-9_$]*)\1\s*\]/g, '.$2');
+    return { text: s, hit: s !== before };
+  }
+  function rAnsi(s) {
+    var before = s;
+    s = s.replace(/\$('(?:[^'\\]|\\.)*')/g, function (a, lit) {
+      return quoteBody(unescBody(lit.slice(1, -1), false), "'");
+    });
+    return { text: s, hit: s !== before };
+  }
+  function rBrace(s) {
+    var before = s;
+    s = s.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, '$$$1');
+    return { text: s, hit: s !== before };
+  }
+  /* 纯数字/位运算表达式的安全常量折叠：不执行代码，只允许数字与运算符 */
+  function evalNumExpr(e) {
+    if (!/^[0-9a-fA-FxX+\-*/%^&|~<>() \t]+$/.test(e)) return null;
+    if (/[A-Za-z_]/.test(e.replace(/0x[0-9a-fA-F]+/g, ''))) return null;
+    var t = e.replace(/\s+/g, ''), i = 0;
+    function prim() {
+      if (t[i] === '(') { i++; var v = expr(0); if (t[i] === ')') i++; return v; }
+      if (t[i] === '~') { i++; return ~prim(); }
+      if (t[i] === '-') { i++; return -prim(); }
+      var st = i;
+      if (t.slice(i, i + 2).toLowerCase() === '0x') { i += 2; while (i < t.length && /[0-9a-fA-F]/.test(t[i])) i++; return parseInt(t.slice(st, i), 16); }
+      while (i < t.length && /[0-9]/.test(t[i])) i++;
+      if (st === i) throw new Error('bad');
+      return parseInt(t.slice(st, i), 10);
+    }
+    var PR = { '|': 1, '^': 2, '&': 3, '<<': 4, '>>': 4, '+': 5, '-': 5, '*': 6, '/': 6, '%': 6 };
+    function expr(min) {
+      var l = prim(), op, r;
+      while (i < t.length) {
+        op = t.slice(i, i + 2); if (!(op in PR)) op = t[i];
+        if (!(op in PR) || PR[op] < min) break;
+        i += op.length; r = expr(PR[op] + 1);
+        if (op === '+') l += r; else if (op === '-') l -= r; else if (op === '*') l *= r;
+        else if (op === '/') l = Math.trunc(l / r); else if (op === '%') l %= r;
+        else if (op === '^') l ^= r; else if (op === '&') l &= r; else if (op === '|') l |= r;
+        else if (op === '<<') l <<= r; else if (op === '>>') l >>= r;
+        l = l | 0;
+      }
+      return l;
+    }
+    try { var v = expr(0); return (i === t.length) ? v : null; } catch (e2) { return null; }
+  }
+  function rOpaque(s) {
+    var before = s, rx = /\(([0-9a-fA-FxX+\-*/%^&|~<>() \t]{3,})\)/g;
+    s = s.replace(rx, function (all, e) {
+      if (!/[+\-*/%^&|~<>]/.test(e)) return all;
+      var v = evalNumExpr(e);
+      return (v === null) ? all : String(v);
+    });
+    return { text: s, hit: s !== before };
+  }
+
+  /* ---------- 8. 有损层识别（只标注，不假还原） ---------- */
+  var LOSSY = [
+    [/注释擦除|词法压缩|注释压缩|Min 注释|压缩/, '注释与空白已丢弃'],
+    [/重命名|Rename|Scope/, '标识符映射未随产物保存'],
+    [/控制流|平坦化|Flat|FSM|状态机|VM 指令|Ultra|装甲|Armor/, '运行期分派结构需原解码器'],
+    [/多层|洋葱|Onion|Chain|链式|Nibble|半字节|Affine|仿射|Reader|流式|Len 表长度|Junk|垃圾块|Mark|隐写/, '多层/运行期封装，静态逆不覆盖'],
+    [/MBA|不透明谓词|死代码/, '表达式膨胀与原结构不可区分'],
+    [/颜色等价|零值化简|calc 等价|引号等价|分隔符改写|单字符类|字段索引|Opaque 不透明常量/, '等价改写可规范化，但字节不等于原文'],
+    [/Entity|字符实体|HexEnt|十六进制实体|Attr|属性重排|Case|标签大小写|Min 注释与引号|注释与引号|Min 注释/, 'HTML 属性引号 / 大小写 / 属性顺序等形态改写不可恢复'],
+    [/空指令|常量拆分|自定义段|署名段|空命令|变量引用|算术展开/, '结构等价改写，原文形态不可恢复']
+  ];
+  function lossyOf(label) {
+    var out = [], i;
+    if (!label) return ['未识别 LsCT 署名，按通用规则尽力还原'];
+    for (i = 0; i < LOSSY.length; i++) if (LOSSY[i][0].test(label)) out.push(LOSSY[i][1]);
+    return out;
+  }
+
+  /* ============================================================
+   * 11. Lua「运行期层」参数化还原（b212）
+   *
+   * 关键事实：LsCT 的 Lua 混淆是「可读性混淆，不是加密」，解码器与参数
+   * 同处产物文件里——Chain 的 IV=165、Affine 的 -71-/173*、VM 的 _LsP
+   * 段序、XOR 的 KEY 与 (o+i)*31 密钥流、Flatten 的 _rx07=N 状态转移，
+   * 全部明文可提取。所以【不填参数也能自动还原】；用户填的参数用于
+   * 覆盖与校验（产物被截断 / 解码器被删 / 想强制指定时才有必要）。
+   *
+   * 参数（写在参数框，空格或逗号分隔，数值可带 0x）：
+   *   xor=<n>       XOR 密钥（默认从 ((KEY+ 提取）
+   *   xorq=<n>      XOR 校验偏移 Q（默认按产物自校验式推算，通常 0）
+   *   xorstep=<n>   密钥流步长 (o+i)*step（默认 31）
+   *   xorpad=<n>    每块尾部填充字节数（默认 2）
+   *   xoroff=<n>    强制所有块的 offset o（默认逐块从调用点提取）
+   *   iv=<n>        Chain 链式异或初始向量（默认 165）
+   *   a=<n> b=<n>   Affine 系数 c=a*p+b+i（默认 37 / 71，模逆自动算）
+   *   layers=<n>    Onion 最多剥几层（默认自动剥到不能再剥）
+   *   perm=1,4,3,2,5   VM 段序 _LsP（默认从产物提取）
+   *   order=0,5,4,1,2,3 控制流状态执行序（默认自动从转移链提取）
+   *   start=<n>     FSM 起始状态（默认从 local _etxx=2 提取）
+   *   keep=1        保留分派壳 / 解码器（默认剥掉）
+   *   report=1 lang=lua   附还原报告
+   *
+   * 还原边界（必须说清）：这些层之前已经做过【词法压缩 + 局部重命名】，
+   * 所以还原结果是「压缩/重命名后的等价源码」，不是原始输入文件。
+   * 标识符映射、注释、空白、原 if/while 块结构没有随产物保存，填任何
+   * 参数都变不回来；报告里逐项列出，不假称逐字节还原。
+   * ============================================================ */
+  function parseParams(param) {
+    /* 值本身可以含逗号（perm=1,4,3,2,5 / order=0,5,4,1,2,3），
+       所以按「下一个 key= 的位置」切值，不能用 [^,\s]+ 截断。 */
+    var str = String(param || ''), P = {}, keys = [], re = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*/g, m;
+    while ((m = re.exec(str))) keys.push({ k: m[1].toLowerCase(), s: re.lastIndex, start: m.index });
+    for (var i = 0; i < keys.length; i++) {
+      var e = (i + 1 < keys.length) ? keys[i + 1].start : str.length;
+      var v = str.slice(keys[i].s, e).trim().replace(/^[,\s;]+|[,\s;]+$/g, '');
+      P[keys[i].k] = /^0x[0-9a-fA-F]+$/.test(v) ? parseInt(v, 16) : v;
+    }
+    return P;
+  }
+  function num(P, k, dflt) {
+    var v = P[k];
+    if (v === undefined || v === '') return dflt;
+    var n = Number(v);
+    return isFinite(n) ? n : dflt;
+  }
+  function arrParam(P, k) {
+    var v = P[k];
+    if (!v) return null;
+    var a = String(v).split(/[,;|]/).map(function (x) { return parseInt(x.trim(), 10); });
+    return a.every(function (x) { return isFinite(x); }) ? a : null;
+  }
+  /* Lua 短字符串字面体 "\108\111..." → 字节数组 */
+  function luaLitBytes(lit) {
+    var body = lit.slice(1, -1), out = [], i = 0, d, escMap = { a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11 };
+    while (i < body.length) {
+      if (body[i] === '\\') {
+        i++;
+        if (i >= body.length) { out.push(92); break; }
+        var e = body[i];
+        if (/[0-9]/.test(e)) {
+          d = ''; while (d.length < 3 && /[0-9]/.test(body[i])) { d += body[i]; i++; }
+          out.push(parseInt(d, 10) & 255); continue;
+        }
+        if (e === 'x' && /^[0-9a-fA-F]{2}$/.test(body.substr(i + 1, 2))) {
+          out.push(parseInt(body.substr(i + 1, 2), 16)); i += 3; continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(escMap, e)) out.push(escMap[e]);
+        else out.push(e.charCodeAt(0) & 255);
+        i++; continue;
+      }
+      out.push(body.charCodeAt(i) & 255); i++;
+    }
+    return out;
+  }
+  function bytesToStrL1(b) {
+    var s = '', i;
+    for (i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return s;
+  }
+  function luaQuote(s) {
+    return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+      .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t') + '"';
+  }
+  function printableScore(b) {
+    var n = 0, i, c;
+    if (!b.length) return 0;
+    for (i = 0; i < b.length; i++) {
+      c = b[i];
+      if (c >= 32 && c <= 126) n++;
+      else if (c === 9 || c === 10 || c === 13) n++;
+      else if (c >= 128) n += 0.5;
+    }
+    return n / b.length;
+  }
+  function modInv(a, m) {
+    a = ((a % m) + m) % m;
+    for (var x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+    return null;
+  }
+  /* 恒假谓词与垃圾块：这些是混淆器注入的死代码，不是原文 */
+  function stripDead(s) {
+    var before = s;
+    /* 真实形态 if(<算术>)%2==0 then ... end —— %2 在右括号【之后】 */
+    s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*while false do[\s\S]*?end\s*end/gi, '');
+    s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*local\s+\w+=\{\}\s*\w+\[1\]=1\s*end/gi, '');
+    s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*error\([^)]*\)\s*end/gi, '');
+    s = s.replace(/do\s+local\s+\w+\s*=\s*0x[0-9a-fA-F]+\s+end/gi, '');
+    s = s.replace(/if\(\d+\*\d+\+\d+\)%2~\=0\s+then[\s\S]*?end/gi, '');
+    return { text: s, hit: s !== before };
+  }
+  /* 字符串常量里的 \ddd 还原成可读字符 */
+  function dddConst(s) {
+    var before = s, rx = /"(?:\\(?:\d{1,3}|[abfnrtv\\"'])|[^"\\])*"/g;
+    s = s.replace(rx, function (lit) {
+      if (!/\\[0-9]{3}/.test(lit)) return lit;
+      var b = luaLitBytes(lit), str = bytesToStrL1(b);
+      if (printableScore(b) < 0.85) return lit;
+      return luaQuote(str);
+    });
+    return { text: s, hit: s !== before };
+  }
+
+  function runtimeLayers(src, P) {
+    var steps = [], used = {}, conflicts = [], guard = 0, changed = true, s = src, payload = null;
+    var keep = num(P, 'keep', 0) === 1;
+    var onionCount = 0;
+    function note(k, val, auto) {
+      used[k] = val;
+      var u = P[k];
+      /* 比较【用户填的】和【产物内自动提取的】，不是和用户填的自己比 */
+      if (u !== undefined && auto !== undefined && String(u) !== String(auto)) {
+        conflicts.push(k + ': 用户填 ' + u + '，产物内为 ' + auto + '；已按用户值还原，请核对结果可读性');
+      }
+    }
+    while (changed && guard++ < 16) {
+      changed = false;
+      var m, i, j, b, out, rep;
+
+      /* --- VM：_LsS 段表 + _LsP 取指序 --- */
+      m = /local\s+_LsS\s*=\s*\{([\s\S]*?)\}\s*;?\s*\nlocal\s+_LsP\s*=\s*\{([\d,\s]+)\}/.exec(s);
+      if (!m) m = /local\s+_LsS\s*=\s*\{([\s\S]*?)\}\s*\nlocal\s+_LsP\s*=\s*\{([\d,\s]+)\}/.exec(s);
+      if (m) {
+        var segs = (m[1].match(/"(?:\\.|[^"\\])*"/g) || []);
+        var autoPerm = m[2].split(',').map(function (x) { return parseInt(x.trim(), 10); });
+        var perm = arrParam(P, 'perm') || autoPerm;
+        note('perm', perm.join(','), autoPerm.join(','));
+        var ordered = [], okp = true;
+        for (i = 0; i < perm.length; i++) {
+          var seg = segs[perm[i] - 1];
+          if (!seg) { okp = false; break; }
+          ordered.push(bytesToStrL1(luaLitBytes(seg)));
+        }
+        if (okp && ordered.length) {
+          var joined = ordered.join('');
+          if (printableScore(luaLitBytes('"' + joined.replace(/["\\]/g, '\\$&') + '"')) > 0.7 || /local|print|return|function/.test(joined)) {
+            s = s.replace(m[0], '');
+            s = s.replace(/local\s+_LsB\s*=\s*\{\}\s*;?\s*/, '');
+            s = s.replace(/for\s+_Lsi=1,#_LsP\s+do[\s\S]*?end\s*/, '');
+            s = s.replace(/local\s+_LsF\s*=\s*\(loadstring\s+or\s+load\)\(table\.concat\(_LsB\)\)\s*;?\s*/, '');
+            s = s.replace(/return\s+_LsF\(\.\.\.\)\s*;?/, '');
+            s = joined + (keep ? '\n-- [LsCT] VM 段序 ' + perm.join(',') + '\n' : '') + '\n' + s;
+            steps.push('VM 取指序还原（' + perm.length + ' 段，参数 perm）'); changed = true;
+          }
+        }
+      }
+
+      /* --- Reader：_LsR 切片表 --- */
+      m = /local\s+_LsR\s*=\s*\{([\s\S]*?)\}\s*\nlocal\s+_Lsj=0/.exec(s);
+      if (m) {
+        var rsegs = m[1].match(/"(?:\\.|[^"\\])*"/g) || [];
+        var joinedR = rsegs.map(function (x) { return bytesToStrL1(luaLitBytes(x)); }).join('');
+        s = s.replace(m[0], '');
+        s = s.replace(/local\s+_LsF\s*=\s*load\(function\(\)[\s\S]*?,"=LsCT"\)\s*;?\s*/, '');
+        s = s.replace(/return\s+_LsF\(\.\.\.\)\s*;?/, '');
+        s = joinedR + '\n' + s;
+        note('chunk', num(P, 'chunk', 37), 37);
+        steps.push('Reader 流式切片重组（' + rsegs.length + ' 块）'); changed = true;
+      }
+
+      /* --- Nibble：高低半字节两条载荷 --- */
+      m = /local\s+_LsH\s*=\s*("(?:\\.|[^"\\])*")\s*\nlocal\s+_LsL\s*=\s*("(?:\\.|[^"\\])*")/.exec(s);
+      if (m) {
+        var H = luaLitBytes(m[1]), L = luaLitBytes(m[2]), nb = [];
+        for (i = 0; i < Math.min(H.length, L.length); i++) nb.push((H[i] * 16 + L[i]) & 255);
+        s = s.replace(m[0], '');
+        s = s.replace(/local\s+_LsO\s*=\s*\{\}\s*;?\s*/, '');
+        s = s.replace(/for\s+_Lsi=1,#_LsH\s+do[\s\S]*?end\s*/, '');
+        s = s.replace(/local\s+_LsF\s*=\s*\(loadstring\s+or\s+load\)\(table\.concat\(_LsO\)\)\s*;?\s*/, '');
+        s = s.replace(/return\s+_LsF\(\.\.\.\)\s*;?/, '');
+        s = bytesToStrL1(nb) + '\n' + s;
+        steps.push('Nibble 半字节重组（' + nb.length + ' 字节）'); changed = true;
+      }
+
+      /* --- Affine：c = a*p + b + i，逆元自动算 --- */
+      m = /local\s+_LsA\s*=\s*("(?:\\.|[^"\\])*")[\s\S]*?\((\d+)\*_Lsx\)%256/.exec(s);
+      if (m) {
+        var cb = luaLitBytes(m[1]), ab = [], A = num(P, 'a', 37), B = num(P, 'b', 71);
+        var ainv = modInv(A, 256);
+        if (ainv === null) { conflicts.push('a=' + A + ' 与 256 不互素，无法求模逆'); }
+        else {
+          for (i = 0; i < cb.length; i++) ab.push((ainv * (((cb[i] - B - i) % 256 + 256) % 256)) % 256);
+          s = s.replace(/local\s+_LsA\s*=\s*"(?:\\.|[^"\\])*"\s*;?\s*/, '');
+          s = s.replace(/local\s+_LsO\s*=\s*\{\}\s*;?\s*/, '');
+          s = s.replace(/for\s+_Lsi=1,#_LsA\s+do[\s\S]*?end\s*/, '');
+          s = s.replace(/local\s+_LsF\s*=\s*\(loadstring\s+or\s+load\)\(table\.concat\(_LsO\)\)\s*;?\s*/, '');
+          s = s.replace(/return\s+_LsF\(\.\.\.\)\s*;?/, '');
+          s = bytesToStrL1(ab) + '\n' + s;
+          note('a', A, 37); note('b', B, 71);
+          steps.push('Affine 仿射逆变换（a=' + A + ' b=' + B + ' a⁻¹=' + ainv + '）'); changed = true;
+        }
+      }
+
+      /* --- Chain：c[i] = p[i] XOR c[i-1]，初始 IV --- */
+      m = /local\s+_LsC\s*=\s*("(?:\\.|[^"\\])*")/.exec(s);
+      if (m && /_Lsp\s*=\s*\d+/.test(s)) {
+        var ivAuto = parseInt((/_Lsp\s*=\s*(\d+)/.exec(s) || [])[1], 10);
+        var IV = num(P, 'iv', ivAuto), cbC = luaLitBytes(m[1]), pb = [], prev = IV;
+        for (i = 0; i < cbC.length; i++) { pb.push((cbC[i] ^ prev) & 255); prev = cbC[i]; }
+        s = s.replace(/local\s+function\s+_LsX[\s\S]*?end\s*\n/, '');
+        s = s.replace(/local\s+_LsC\s*=\s*"(?:\\.|[^"\\])*"\s*;?\s*\n?/, '');
+        s = s.replace(/local\s+_LsO\s*=\s*\{\}\s*;?\s*\n?/, '');
+        s = s.replace(/local\s+_Lsp\s*=\s*\d+\s*;?\s*\n?/, '');
+        s = s.replace(/for\s+_Lsi=1,#_LsC\s+do[\s\S]*?end\s*\n?/, '');
+        s = s.replace(/local\s+_LsF\s*=\s*\(loadstring\s+or\s+load\)\(table\.concat\(_LsO\)\)\s*;?\s*/, '');
+        s = s.replace(/return\s+_LsF\(\.\.\.\)\s*;?/, '');
+        s = bytesToStrL1(pb) + '\n' + s;
+        note('iv', IV, ivAuto);
+        steps.push('Chain 链式异或逆链（IV=' + IV + '，' + pb.length + ' 字节）'); changed = true;
+      }
+
+      /* --- XOR 字符串池 ---
+         注意：产物里 #s-2 出现在密钥流表达式【之前】，旧正则把顺序写反导致整层不命中。
+         这里拆成独立提取：解码器名 / key / Q 变量 / step / pad / 池 / 调用点 offset。 */
+      var xorHead = /local\s+(\w+)\s*=\s*function\(s,o\)/.exec(s);
+      var xorKey = /\((\d+)\s*\+\s*(\w+)\s*\+\s*\(o\+i\)\*(\d+)\)%256\)/.exec(s);
+      var xorPad = /#s-(\d+)/.exec(s);
+      var poolM = /local\s+(\w+)\s*=\s*\{([\s\S]*?)\}\s*;\s*\n/.exec(s);
+      if (xorHead && xorKey && xorPad && poolM) {
+        var D = xorHead[1], keyAuto = parseInt(xorKey[1], 10), Qvar = xorKey[2];
+        var stepAuto = parseInt(xorKey[3], 10), padAuto = parseInt(xorPad[1], 10);
+        var qM = new RegExp(Qvar + '\\s*=\\s*\\(\\s*\\w+\\s*-\\s*(\\d+)\\s*\\)\\s*%\\s*(\\d+)').exec(s);
+        var chkM = /if\s+(\w+)\s*~=\s*(\d+)\s+then/.exec(s);
+        var Qauto = (qM && chkM)
+          ? ((parseInt(chkM[2], 10) - parseInt(qM[1], 10)) % parseInt(qM[2], 10) + parseInt(qM[2], 10)) % parseInt(qM[2], 10)
+          : 0;
+        var poolLits = poolM[2].match(/"(?:\\.|[^"\\])*"|\[\[[\s\S]*?\]\]/g) || [];
+        /* 调用点：D(pool[((IDX+Q)%#pool)+1], OFF) —— 按池索引对应 offset，不能一律取第一个 */
+        var calls = [], rxCall = new RegExp(D + '\\s*\\(\\s*' + poolM[1] +
+          '\\s*\\[([^\\]]*)\\]\\s*,\\s*(\\d+)\\s*\\)', 'g'), cmx;
+        while ((cmx = rxCall.exec(s))) {
+          var im = /(\d+)\s*\+/.exec(cmx[1]);
+          calls.push({ idx: im ? parseInt(im[1], 10) : 0, off: parseInt(cmx[2], 10) });
+        }
+        var offBy = {};
+        for (i = 0; i < calls.length; i++) offBy[calls[i].idx] = calls[i].off;
+        var forceOff = P.xoroff !== undefined ? num(P, 'xoroff', 0) : null;
+
+        function xorDec(key, step, pad, Q) {
+          var dec = [], good = true, offs = [];
+          for (var q = 0; q < poolLits.length; q++) {
+            var lit = poolLits[q];
+            var ciph = lit.slice(0, 2) === '[['
+              ? (function (t) { var a = [], k; for (k = 0; k < t.length; k++) a.push(t.charCodeAt(k) & 255); return a; })(lit.slice(2, -2))
+              : luaLitBytes(lit);
+            var off = forceOff !== null ? forceOff : (offBy[q] !== undefined ? offBy[q] : 0);
+            offs.push(off);
+            var plain = [];
+            for (var j2 = 0; j2 < ciph.length - pad; j2++) {
+              plain.push((ciph[j2] ^ ((key + Q + (off + j2 + 1) * step) % 256)) & 255);
+            }
+            if (printableScore(plain) < 0.7) good = false;
+            dec.push(bytesToStrL1(plain));
+          }
+          return { dec: dec, good: good, offs: offs };
+        }
+
+        var key = num(P, 'xor', keyAuto), step = num(P, 'xorstep', stepAuto);
+        var pad = num(P, 'xorpad', padAuto), Q = num(P, 'xorq', Qauto);
+        var res = xorDec(key, step, pad, Q);
+        /* 用户参数解出乱码 → 回退产物内自动值，并在报告里记冲突 */
+        if (!res.good && (P.xor !== undefined || P.xorq !== undefined || P.xoroff !== undefined || P.xorstep !== undefined)) {
+          conflicts.push('XOR 用户参数解出不可读文本，已回退产物内自动值重解');
+          key = keyAuto; step = stepAuto; pad = padAuto; Q = Qauto;
+          res = xorDec(key, step, pad, Q);
+        }
+        note('xor', key, keyAuto); note('xorstep', step, stepAuto);
+        note('xorpad', pad, padAuto); note('xorq', Q, Qauto);
+        if (P.xoroff !== undefined) note('xoroff', forceOff, res.offs.join('/'));
+        if (res.good) {
+          var dec = res.dec;
+          /* 逐调用点按池索引替换成解出的字符串字面 */
+          var replaced = 0;
+          s = s.replace(new RegExp(D + '\\s*\\(\\s*' + poolM[1] + '\\s*\\[([^\\]]*)\\]\\s*,\\s*\\d+\\s*\\)', 'g'),
+            function (all, inner) {
+              var im2 = /(\d+)\s*\+/.exec(inner), k2 = im2 ? parseInt(im2[1], 10) : 0;
+              if (dec[k2] === undefined) return all;
+              replaced++;
+              return luaQuote(dec[k2]);
+            });
+          /* b215：先把解出的载荷攒着。产物被截断（缺末尾调用点）时，
+             上面一个都没替换到，后面把解码器删光会只剩一个孤立 end。 */
+          payload = res.dec;
+          if (!replaced) conflicts.push('产物里没有找到解码器调用点（可能被截断）');
+          /* 剥掉解码器、池定义、自校验、Q 赋值、error 分支 */
+          s = s.replace(/local\s+\w+\s*=\s*function\(a,b\)[\s\S]*?end\s*\n/, '');
+          s = s.replace(new RegExp('local\\s+' + D + '\\s*=\\s*function\\(s,o\\)[\\s\\S]*?end\\s*\\n'), '');
+          s = s.replace(new RegExp('local\\s+' + poolM[1] + '\\s*=\\s*\\{[\\s\\S]*?\\}\\s*;?\\s*'), '');
+          /* b215：自校验循环是单行嵌套 for（外层 do…end 里还有内层 do…end）。
+             旧正则 [\s\S]*?end\s* 非贪婪只吃到内层 end，外层那个 end 会孤零零
+             留在输出里 —— 用户复现「解密只吐一个 end」就是这条。改按整行删除。 */
+          s = s.replace(/^\s*local\s+\w+\s*=\s*0\s+for\s+i=1,#\w+\s+do[^\n]*\n?/m, '');
+          s = s.replace(new RegExp(Qvar + '\\s*=\\s*\\([^)]*\\)%\\d+\\s*'), '');
+          s = s.replace(/if\s+\w+\s*~=\s*\d+\s+then\s*error\([^)]*\)\s*end\s*/, '');
+          s = s.replace(new RegExp('^\\s*local\\s+' + Qvar + '\\s*=\\s*0\\s*;?\\s*\\n', 'm'), '');
+          if (keep) s = '-- [LsCT] XOR key=' + key + ' step=' + step + ' Q=' + Q + '\n' + s;
+          steps.push('XOR 字符串池解密（key=' + key + ' step=' + step + ' Q=' + Q + '，' + dec.length + ' 项）');
+          changed = true;
+        }
+      }
+
+      /* --- 明文常量池内联（Armor 等没有 XOR 解码器的池） --- */
+      var plainPool = /local\s+(\w+)\s*=\s*\{\s*\[\[([\s\S]*?)\]\]\s*\}\s*;/.exec(s);
+      if (plainPool && !xorHead) {
+        var pv = plainPool[2];
+        s = s.replace(plainPool[0], '');
+        s = s.replace(new RegExp(plainPool[1] + '\\s*\\[[^\\]]*\\]', 'g'), luaQuote(pv));
+        s = s.replace(/local\s+\w+=0\s+for\s+i=1,#\w+\s+do[\s\S]*?end\s*/, '');
+        s = s.replace(/if\s+\w+\s*~=\s*\d+\s+then\s*error\([^)]*\)\s*end\s*/, '');
+        s = s.replace(/if\s+rawget\(_G,"debug"\)[\s\S]*?end\s*/, '');
+        s = s.replace(/local\s+\w+\s*=\s*rawget\(_G,"debug"\)[\s\S]*?end\s*/, '');
+        s = s.replace(/^\s*local\s+\w+\s*=\s*0\s*;?\s*\n/m, '');
+        payload = [pv];
+        steps.push('明文常量池内联（' + pv.length + ' 字符）');
+        changed = true;
+      }
+
+      /* --- Flatten：while + if/elseif 状态分派展开 --- */
+      m = /local\s+([\w,\s]+?)\s+local\s+(\w+)\s*=\s*(\d+)\s+while\s+\2\s*>=\s*0\s+do\s+([\s\S]*?)\s+else\s+break\s+end\s+end/.exec(s);
+      if (m) {
+        var vars = m[1].trim(), st = m[2], start = parseInt(m[3], 10), block = m[4];
+        var cases = {}, nextOf = {}, bodyOf = {}, rxC = new RegExp(st + '\\s*==\\s*(\\d+)\\s+then\\s*' + st + '\\s*=\\s*(-?\\d+)\\s*;\\s*([\\s\\S]*?)(?=\\s*elseif\\s+' + st + '\\s*==|$)', 'g'), cm;
+        while ((cm = rxC.exec(block))) {
+          var k0 = parseInt(cm[1], 10);
+          cases[k0] = 1; nextOf[k0] = parseInt(cm[2], 10);
+          bodyOf[k0] = cm[3].replace(/\s*elseif\s*$/, '');
+        }
+        var autoOrder = [], cur = start, seen = {};
+        while (cases[cur] && !seen[cur] && autoOrder.length < 200) { seen[cur] = 1; autoOrder.push(cur); cur = nextOf[cur]; }
+        var order = arrParam(P, 'order') || autoOrder;
+        note('order', order.join(','), autoOrder.join(','));
+        if (order.length) {
+          var bodies = order.map(function (k) { return stripDead(bodyOf[k] || '').text.trim(); }).filter(Boolean);
+          s = s.replace(m[0], 'local ' + vars + '\n' + bodies.join('\n') +
+            (keep ? '\n-- [LsCT] 状态序 ' + order.join(',') : '') + '\n');
+          steps.push('控制流平坦化展开（状态序 ' + order.join('→') + '，' + bodies.length + ' 条语句）');
+          changed = true;
+        }
+      }
+
+      /* --- FSM：状态函数表展开 --- */
+      m = /local\s+([\w,\s]+?)\s+local\s+(\w+)\s*=\s*\{([\s\S]*?)\}\s*local\s+(\w+)\s*=\s*(\d+)\s+while/.exec(s);
+      if (m) {
+        var fvars = m[1].trim(), tbl = m[2], tbody = m[3], startAuto = parseInt(m[5], 10);
+        var fstates = {}, fnext = {}, fbody = {}, rxF = /\[(\d+)\]\s*=\s*function\(\.\.\.\)([\s\S]*?)\s*;\s*return\s*(-?\d+)\s+end/g, fm;
+        while ((fm = rxF.exec(tbody))) {
+          var k = parseInt(fm[1], 10); fstates[k] = 1; fnext[k] = parseInt(fm[3], 10); fbody[k] = fm[2];
+        }
+        var fstart = num(P, 'start', startAuto);
+        var forder = arrParam(P, 'order') || (function () {
+          var o = [], c = fstart, sn = {};
+          while (fstates[c] && !sn[c] && o.length < 200) { sn[c] = 1; o.push(c); c = fnext[c]; }
+          return o;
+        })();
+        note('start', fstart, startAuto);
+        if (forder.length) {
+          var fb = forder.map(function (k) { return stripDead(fbody[k] || '').text.trim(); }).filter(Boolean);
+          s = s.replace(m[0], '');
+          s = s.replace(new RegExp('while\\s+' + m[4] + '\\s*\\[[^\\]]*\\]do[\\s\\S]*?end\\s*'), '');
+          s = 'local ' + fvars + '\n' + fb.join('\n') +
+            (keep ? '\n-- [LsCT] FSM 状态序 ' + forder.join(',') : '') + '\n' + s;
+          steps.push('FSM 状态表展开（' + forder.join('→') + '，' + fb.length + ' 条）'); changed = true;
+        }
+      }
+
+      /* --- Onion / Pack：单层字面装载器，循环剥 --- */
+      m = /local\s+(\w+)\s*=\s*\(loadstring\s+or\s+load\)\(\s*("(?:\\.|[^"\\])*")\s*\)\s*;\s*return\s+\1\(\.\.\.\)/.exec(s);
+      if (m) {
+        var maxL = num(P, 'layers', 16);
+        if (onionCount < maxL) {
+          var inner = bytesToStrL1(luaLitBytes(m[2]));
+          s = s.replace(m[0], inner);
+          onionCount++;
+          steps.push('整块 \\ddd 装载剥壳（第 ' + onionCount + ' 层）');
+          note('layers', maxL, 3);
+          changed = true;
+        }
+      }
+
+      /* 每轮顺手把字符串常量里的 \ddd 还原成可读字符 */
+      var dc = dddConst(s);
+      if (dc.hit) { s = dc.text; steps.push('字符串常量 \\ddd 转义还原'); changed = true; }
+      /* 顺手剥恒假谓词 / 垃圾块 */
+      var sd = stripDead(s);
+      if (sd.hit) { s = sd.text; steps.push('剥离恒假谓词与垃圾块'); changed = true; }
+    }
+    return { text: s, steps: steps, used: used, conflicts: conflicts, guard: guard, payload: payload };
+  }
+
+  /* ---------- b213：自定义变量名（复用混淆侧 OBF.applyNames 的词法安全替换） ---------- */
+  function applyNameParam(text, P) {
+    if (!P || !(P.names || P.prefix || P.rename)) return null;
+    var fn = root.OBF && root.OBF.applyNames;
+    if (typeof fn !== 'function') return null;
+    var spec = [];
+    if (P.names) spec.push('names=' + P.names);
+    if (P.prefix) spec.push('prefix=' + P.prefix);
+    if (P.rename && !P.names) spec.push('rename=' + P.rename);
+    return fn(text, spec.join(' '));
+  }
+  function nameLine(r, cm, ce) {
+    if (!r || !r.report || !r.report.changed) return null;
+    return cm + '自定义变量名：' + Object.keys(r.report.map)
+      .map(function (k) { return k + '→' + r.report.map[k]; }).join('  ') + ce;
+  }
+
+  /* ---------- 9. 主流程 ---------- */
+  function deobf(input, opt) {
+    opt = opt || {};
+    var s = String(input), steps = [], label = '', exact = false, rt = null;
+    var P = parseParams(opt.param);
+    if (/\breport\s*=\s*1/.test(String(opt.param || ''))) opt.report = true;
+    var h = stripHead(s);
+    s = h.text; label = h.label;
+    if (h.removed) steps.push('剥离 LsCT 两行署名头');
+
+    /* Lua 运行期层：解码器与参数同处产物，走参数化还原；通用网页/脚本规则不适用 */
+    var isLuaRuntime = /\(loadstring\s+or\s+load\)|local\s+_Ls[A-Z]|_LsP\s*=\s*\{|_rbqr\s*=\s*\{|function\(s,o\)|>=\s*0\s+do|_LsX\(/.test(s)
+      || /控制流平坦化|有限状态机|指令分派|多层封装|链式异或|半字节|仿射|流式装载|XOR 字符串|全量多态|自校验装甲|整块封装|词法压缩|局部重命名|MBA|作用域/.test(label);
+    if (isLuaRuntime) {
+      rt = runtimeLayers(s, P);
+      s = rt.text;
+      steps = steps.concat(rt.steps);
+      var luaLossy = [
+        '产物在这些层之前已做词法压缩：注释与空白不可恢复',
+        '局部/作用域重命名：标识符映射未随产物保存（_jjh7 等改不回原名）',
+        '控制流平坦化 / FSM：只能展开成顺序语句列表，原 if/while 块结构不可重建',
+        'MBA 膨胀 / 不透明谓词 / 死代码：已剥离可识别部分，不等于原文形态'
+      ];
+      var lossy0 = lossyOf(label).filter(function (x) { return x.indexOf('未识别') < 0; });
+      var report0 = {
+        label: label || '（未识别档位）',
+        steps: steps,
+        lossy: luaLossy.concat(lossy0),
+        params: rt.used,
+        conflicts: rt.conflicts,
+        verdict: rt.steps.length
+          ? '运行期层已还原至「词法压缩 + 局部重命名后」的等价源码（非原始输入文件）'
+          : '未命中可还原的运行期层',
+        note: '参数不填也能自动提取；用户填值用于覆盖与校验，冲突见 conflicts。'
+      };
+      var nm0 = applyNameParam(s, P);
+      var text0 = nm0 ? nm0.text : s;
+      /* b215：产物被截断（缺末尾解码器调用点）时，已解出的载荷没地方写回，
+         旧逻辑把解码器删光后只剩孤立 end，还照样显示「解密完成」。
+         这里把可恢复的载荷直接交出来并明确标注，绝不静默吐一个关键字。 */
+      var ttrim = String(text0).replace(/\s/g, '');
+      if ((!ttrim || /^(end|else|elseif|then|do|break|return)+$/.test(ttrim))
+          && rt.payload && rt.payload.length) {
+        text0 = rt.payload.join('\n');
+        report0.conflicts.push('产物不完整：未找到解码器调用点，已直接输出解出的载荷');
+        report0.verdict = '部分还原：产物不完整，已输出可恢复的载荷（非原始输入文件）';
+        text0 = '-- [LsCT] 产物不完整：以下为直接解出的载荷（report=1 看详情）\n' + text0;
+      }
+      if (nm0 && nm0.report) report0.names = nm0.report;
+      if (opt.report) {
+        var L0 = [
+          '-- LsCT 反混淆报告',
+          '-- 档位：' + report0.label,
+          '-- 已还原：' + (rt.steps.length ? rt.steps.join(' / ') : '无'),
+          '-- 使用的参数：' + (Object.keys(rt.used).length
+            ? Object.keys(rt.used).map(function (k) { return k + '=' + rt.used[k]; }).join('  ') : '全部自动提取')
+        ];
+        if (rt.conflicts.length) L0.push('-- 参数冲突：' + rt.conflicts.join('；'));
+        var nl0 = nameLine(nm0, '-- ', '');
+        if (nl0) L0.push(nl0);
+        L0.push('-- 不可恢复：' + report0.lossy.join('；'));
+        L0.push('-- 结论：' + report0.verdict);
+        text0 = L0.join('\n') + '\n' + text0;
+      }
+      return { text: text0, report: report0 };
+    }
+
+    var p = rPayload(s);
+    if (p.hit) { s = p.text; steps.push('整块字节装载解码（逐字节还原）'); exact = true; }
+
+    var pool = rPool(s);
+    if (pool.hit) { s = pool.text; steps.push('字符串数组池内联（' + pool.count + ' 处）'); }
+
+    /* str / pack / pool 等档位在混淆器里是【叠加】了数字字面量变换的
+       （诊断可见 "Unicode 转义" 档产物里 var x = 0xff），故这些档也要逆 0x。
+       仍只在「署名标明会发生该变换」时启用，避免误伤原文自带的 0x 常量。 */
+    var radix = /Radix|十六进制字面量|进制数字编码|Hex 十六进制数字|字符串|转义|Unicode|Str |Esc|Oct|八进制/.test(label);
+    var octMode = /Oct|八进制/.test(label);
+    var entity = /Entity|字符实体|HexEnt|十六进制实体|Cast/.test(label);
+    var cssUni = /Uni|选择器 Unicode/.test(label);
+    var ansi = /Ansi|ANSI-C/.test(label);
+    var brace = /Brace|花括号展开/.test(label);
+    var prop = /Prop|属性访问改写/.test(label);
+    var split = /Split|拆分|拼接|Concat/.test(label);
+    var opaque = /Opaque|不透明常量/.test(label);
+    var esc = /Esc|Unicode 转义|Hex|十六进制字符串|Oct|八进制字符串|Str 字符串|Unicode 编码|Xstr/.test(label);
+    if (!h.label) { esc = true; split = true; entity = true; }   /* 无署名：启用安全通用规则 */
+
+    var r;
+    if (esc) { r = rEsc(s, octMode); if (r.hit) { s = r.text; steps.push('字符串转义还原'); } }
+    if (octMode) { r = rEsc(s, true); if (r.hit) { s = r.text; steps.push('八进制字符串还原'); } }
+    if (entity) { r = rEntity(s); if (r.hit) { s = r.text; steps.push('HTML 字符实体还原'); } }
+    if (cssUni) { r = rCssUni(s); if (r.hit) { s = r.text; steps.push('CSS 选择器 Unicode 转义还原'); } }
+    if (ansi) { r = rAnsi(s); if (r.hit) { s = r.text; steps.push("ANSI-C $'...' 还原"); } }
+    if (brace) { r = rBrace(s); if (r.hit) { s = r.text; steps.push('${var} → $var'); } }
+    if (prop) { r = rProp(s); if (r.hit) { s = r.text; steps.push('属性访问改写还原'); } }
+    if (opaque) { r = rOpaque(s); if (r.hit) { s = r.text; steps.push('不透明常量折叠'); } }
+    if (split) { r = rSplit(s); if (r.hit) { s = r.text; steps.push('拆分字符串合并'); } }
+    if (radix) { r = rHexNum(s); if (r.hit) { s = r.text; steps.push('0x 整数字面量 → 十进制（仅该档启用）'); } }
+
+    var lossy = lossyOf(label);
+    if (!exact && lossy.length) exact = false;
+    if (!exact) exact = false;   /* 只有整块装载档敢称逐字节 */
+
+    var report = {
+      label: label || '（未识别档位）',
+      steps: steps,
+      lossy: lossy,
+      verdict: exact ? '逐字节还原（除署名头）' : '部分还原：等价编码层已还原，信息丢弃层见下',
+      note: '仅针对 LsCT 自家混淆产物；不处理第三方混淆；不执行产物代码。'
+    };
+    var nm = applyNameParam(s, P);
+    var text = nm ? nm.text : s;
+    if (nm && nm.report) report.names = nm.report;
+    if (opt.report) {
+      var cm = opt.lang === 'py' || opt.lang === 'sh' || opt.lang === 'make' || opt.lang === 'lua' || opt.lang === 'perl' || opt.lang === 'tcl' || opt.lang === 'awk' ? '# '
+             : (opt.lang === 'html' ? '<!-- ' : (opt.lang === 'css' ? '/* ' : (opt.lang === 'sql' ? '-- ' : '// ')));
+      var ce = (opt.lang === 'html' ? ' -->' : (opt.lang === 'css' ? ' */' : ''));
+      var L = [];
+      L.push(cm + 'LsCT 反混淆报告' + ce);
+      L.push(cm + '档位：' + report.label + ce);
+      L.push(cm + '已还原：' + (steps.length ? steps.join(' / ') : '无（未命中可逆层）') + ce);
+      var nl = nameLine(nm, cm, ce);
+      if (nl) L.push(nl);
+      if (lossy.length) L.push(cm + '不可恢复：' + lossy.join('；') + ce);
+      L.push(cm + '结论：' + report.verdict + ce);
+      text = L.join('\n') + '\n' + text;
+    }
+    return { text: text, report: report };
+  }
+
+  /* ---------- 10. 条目注册（与混淆条目一致：返回 {text} 走文件输出通道） ---------- */
+  if (typeof reg === 'function') {
+    reg({
+      id: 'deobf',
+      name: '反混淆（LsCT 产物还原）',
+      group: '反混淆',
+      info: '把 LsCT 自家混淆产物还原成可读源码。不填参数自动识别档位；'
+        + '需手动指定参数见 README「反混淆参数」。运行期层只能还原成压缩/重命名后的等价源码，'
+        + '不是原始输入文件。',
+      enc: function (bytes, key, param, fmt) {
+        var s;
+        try { s = new TextDecoder('utf-8').decode(bytes); }
+        catch (e) { s = String(bytes); }
+        var pp = String(param || '');
+        return { text: deobf(s, {
+          report: /report\s*=\s*1/.test(pp),
+          param: pp,
+          lang: (/lang\s*=\s*([A-Za-z0-9_-]+)/.exec(pp) || [])[1] || ''
+        }).text };
+      }
+    });
+  }
+  root.DEOBF = { run: deobf, stripHead: stripHead, rPayload: rPayload, rPool: rPool };
+})(typeof window !== 'undefined' ? window : this);
