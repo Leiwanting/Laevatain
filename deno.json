@@ -1,0 +1,11 @@
+{
+  "lint": {
+    "rules": {
+      "exclude": [
+        "no-var",
+        "no-unused-vars",
+        "no-inner-declarations"
+      ]
+    }
+  }
+}
