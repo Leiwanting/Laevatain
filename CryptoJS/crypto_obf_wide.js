@@ -23,38 +23,13 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_obf_wide.js —— 按公开混淆技术清单补齐 16 档（第 187 批）
- *
- * 来源：公开资料里各语言反复出现的变换，挑「当前实现还没有」且
- * 「只用切片替换就能保证语义等价」的补上。不重建语法树、不用 printer。
- *
- *   cpp  : mba   算术表达式替换（指令替换 / MBA 的最轻量形态）[OLLVM sub]
- *          split 相邻字面量拆分（字符串拆分，C++ 用编译期相邻拼接）
- *   java : mba 算术表达式替换 / split 字符串拆分拼接
- *   py   : mba / split / imp 动态导入调用（__import__ + getattr）
- *   js   : pool 字符串数组池 + 索引解码（obfuscator.io 招牌）
- *          prop 点号属性 → 括号字符串拼接（document['coo'+'kie']）
- *          split 字符串拆分拼接
- *   html : case 标签大小写扰动 / hexent 十六进制字符实体
- *   css  : calc calc() 等价表达式 / uni 选择器 Unicode 转义
- *   lua  : len 表长度编码（数字不以字面量出现）/ junk 垃圾块注入
- *
- * 刻意没做的：控制流平坦化 / 自定义 VM / 不透明谓词 / 反调试 / 域名锁 /
- * JSFuck 一类符号艺术。它们要么需要重建控制流（会破坏「只做切片」的
- * 结构性保证），要么产生的代码无法在本项目「实跑比对 stdout」的裁判下
- * 证明等价。清单里查到了，但不硬塞。
- *
- * 定位照旧：抗静态阅读的可读性混淆，不是加密；解码器/常量池与原文同文件。
- */
+
 (function (root) {
   'use strict';
   var OBF = root.OBF;
   if (!OBF || !OBF.engines || typeof OBF.applyEdits !== 'function') return;
   var S = OBF.b2l, B = OBF.l2b, AE = OBF.applyEdits;
 
-  /* ---------------- 词法器 ----------------
-   * 与 crypto_obf_src.js 的 scan 同构（本文件不依赖它未导出的内部函数）。
-   * t ∈ ws / comment / str / num / ident / other；str 带 q 与 skip 标记。 */
   function lex(src, cfg) {
     var toks = [], i = 0, n = src.length, c, c2, j, k, q, ok, d, tri, p, eq, close, e, pv, allow, last, cls, esc, found;
     function idCh(ch) { return /[A-Za-z0-9_$]/.test(ch); }
@@ -166,10 +141,6 @@
     return src.slice(s, a);
   }
 
-  /* ---------------- A. 算术表达式替换（cpp / java / py） ----------------
-   * 纯十进制整数 N → (A + B)，A+B=N 且 A,B 都 ≥1。
-   * 跳过 0/1（C++ 的 null pointer constant 必须是字面量 0）、浮点、后缀、
-   * 数字分隔符、十六进制、C++ 预处理行、Python match-case 的字面量模式。 */
   function numMBA(src, lang) {
     var toks = lex(src, CFG[lang]), edits = [], i, t, N, A, head;
     for (i = 0; i < toks.length; i++) {
@@ -189,10 +160,6 @@
     return AE(src, edits);
   }
 
-  /* ---------------- B. 字符串拆分拼接（cpp / java / py / js） ----------------
-   * 关键：切点只落在「转义序列之间」，原文片段逐字复用，绝不重新转义。
-   * C++ 用相邻字面量编译期拼接（"a" "b"），不能用 +（const char* 不支持）。
-   * 跳过前缀字面量（L""/f""/b""）、字符字面量 'A'、指令序言与 docstring、对象键。 */
   function escAdvance(raw, p) {
     var c = raw.charAt(p + 1), j;
     if (c === 'x') return 4;                       // \xNN
@@ -219,9 +186,8 @@
       t = toks[i];
       if (t.t !== 'str' || t.skip || typeof t.q !== 'string' || t.q.length !== 1) continue;
       if (t.q === "'" && (lang === 'cpp' || lang === 'java')) continue;   // 字符字面量
-      /* b198（深挖）：src 是 Latin-1 字节串，UTF-8 汉字占 3 个「字符」。
-       * safeCut 在字符位上切，会把多字节序列劈成两半，拆出来的两个字符串
-       * 各带半个字符 → 运行期输出乱码且不报错。含非 ASCII 一律跳过。 */
+      
+
       if (/[^\x00-\x7f]/.test(t.raw)) continue;
       if (t.raw.length < 4) continue;
       pv = prevOf(toks, i);
@@ -230,13 +196,13 @@
       if (!ALLOW_PREV[pv.raw]) continue;                   // 对象键 { / 语句开头 等
       if (pv.raw === ':' && /\n/.test(src.slice(pv.b, t.a))) continue;  // 缩进块首行 docstring
       nx = nextOf(toks, i);
-      /* 后面紧跟 . / [ / ( 时不能拆：("1" + "2".match(re)) 会因 + 优先级
-         低于成员访问而变成 "1" + ["2"]，语义静默改变且不报错。 */
+      
+
       if (nx && (nx.raw === ':' || nx.raw === '.' || nx.raw === '[' || nx.raw === '(')) continue;
       cut = safeCut(t.raw);
       if (cut < 0) continue;
       var sep = lang === 'cpp' ? '" "' : t.q + ' + ' + t.q;
-      /* e.g. "hello\tworld" → "hello" + "\tworld" */
+      
       var rep = t.raw.slice(0, cut) + t.q + (lang === 'cpp' ? ' ' + t.q : ' + ' + t.q) + t.raw.slice(cut);
       void sep;
       edits.push({ a: t.a, b: t.b, rep: rep });
@@ -244,10 +210,6 @@
     return AE(src, edits);
   }
 
-  /* ---------------- C. Python 动态导入调用 ----------------
-   * `import math` → `math = __import__("math")`；`math.sqrt(` → `getattr(math,"sqrt")(`
-   * 只改顶层/缩进块的绝对导入（不含 as / 逗号 / 点号），只改紧跟 ( 的属性调用。
-   * from-import 一律跳过，不猜相对导入语义。 */
   function pyImp(src) {
     var out = src.replace(/^([ \t]*)import[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*$/gm,
       function (all, ind, mod) { return ind + mod + ' = __import__("' + mod + '")'; });
@@ -267,10 +229,6 @@
     return AE(out, edits);
   }
 
-  /* ---------------- D. JS 字符串数组池 ----------------
-   * 把所有「表达式位置」的字符串抽到顶部数组，原位改成 _LsCT_S(k)。
-   * 跳过：指令序言、import/export/from 说明符、对象键、正则、模板串。
-   * 池定义插在 directive prologue 之后，否则 "use strict" 不再是首语句。 */
   function jsPool(src) {
     var toks = lex(src, CFG.js), edits = [], pool = [], i, t, pv, nx, first = -1;
     for (i = 0; i < toks.length; i++) {
@@ -299,8 +257,6 @@
     return body.slice(0, at) + header + body.slice(at);
   }
 
-  /* ---------------- E. JS 点号属性改写 ----------------
-   * obj.foo → obj["f" + "oo"]。跳过可选链、数字成员、正则与字符串内部。 */
   function jsProp(src) {
     var toks = lex(src, CFG.js), edits = [], i, t, pv, ppv;
     for (i = 0; i < toks.length; i++) {
@@ -316,9 +272,6 @@
     return AE(src, edits);
   }
 
-  /* ---------------- F. HTML 标签大小写扰动 ----------------
-   * 只改标签名（HTML 标签名大小写不敏感）；属性值、文本、注释、script/style
-   * 原始文本区一律不动。裁判 HTMLParser 会把 tag.lower() 归一化。 */
   function htmlCase(src) {
     var out = [], i = 0, n = src.length, j, name, end, q, edits = [], mode = 'text', rawTag = '';
     function addTag(a, b, nm, idx) {
@@ -338,7 +291,7 @@
         while (j < n && /[A-Za-z0-9]/.test(src.charAt(j))) { name += src.charAt(j); j++; }
         if (!name) { i++; continue; }
         addTag(j - name.length, j, name, end ? 1 : 0);
-        /* 跳过标签余部（引号内的 < 不算标签） */
+        
         q = '';
         while (j < n) {
           var c = src.charAt(j);
@@ -360,9 +313,6 @@
     return AE(src, edits);
   }
 
-  /* ---------------- G/H. CSS 声明值区替换 ----------------
-   * 只在最内层 { ... } 块里、冒号之后的片段上动手；@media 的 selector 不碰。
-   * 字符串/注释整体划为保护区。 */
   var UNIT = '(px|em|rem|%|pt|pc|in|cm|mm|ex|ch|vh|vw|vmin|vmax|deg|rad|grad|turn|s|ms)';
   function cssDecl(src, replacer) {
     var toks = lex(src, CFG.css);
@@ -395,9 +345,6 @@
     });
   }
 
-  /* ---------------- I. CSS 选择器 Unicode 转义 ----------------
-   * 只改类选择器 .foo 的字母，每个字符固定用 6 位 hex escape，避免后续
-   * hex 字符被吞进同一个转义（CSS 最多吃 6 位）。ID / 伪类 / keyframes 不动。 */
   function cssUni(src) {
     var edits = [], re = /([^{}]+)\{/g, m;
     while ((m = re.exec(src))) {
@@ -417,7 +364,7 @@
     return AE(src, edits);
   }
 
-  /* ---------------- J/K. Lua 两档 ---------------- */
+  
   function luaNumLen(src) {
     var toks = lex(src, { quotes: ['"', "'"], line: '--', block: ['--[[', ']]'], triples: ['[[', ']]'] });
     var edits = [], i, t, N;
@@ -441,7 +388,7 @@
     'local _lsct_noop = (loadstring or load)("")'
   ].join('\n') + '\n';
 
-  /* ---------------- 组装与注册 ---------------- */
+  
   var GROUPS = { cpp: 'C++ 混淆', java: 'Java 混淆', py: 'Python 混淆', js: 'JS 混淆',
     html: 'HTML 混淆', css: 'CSS 混淆', lua: 'Lua 混淆' };
   var VARIANTS = {
@@ -482,10 +429,6 @@
     });
   });
 
-  /* 链式覆盖：新档位走本文件，旧档位交回上一层。
-   * Lua 特殊：OBF.engines.lua.obfuscate 是 core 注册时的旧引用，而
-   * adv/ex/more 覆盖的是 LUAOBF.obfuscate。这里把两者统一到最新链，
-   * 顺带修掉「UI 文件输出通道调不到新档位」的断链。 */
   var TRANSFORM = {
     cpp:  { mba: numMBA, split: strSplit },
     java: { mba: numMBA, split: strSplit },
@@ -499,8 +442,8 @@
     var sp = OBF.splitPre(S(bytes));
     var body;
     if (lang === 'html' && variant === 'hexent') {
-      /* 复用 ent 档输出，再把 &#123; 整体换成 &#x7b;（纯 ASCII 字节替换，
-         署名里的 UTF-8 汉字不参与匹配，Latin-1 往返逐字节保真） */
+      
+
       var ent = orig(bytes, 'ent', label);
       var s = S(ent).replace(/&#([0-9]+);/g, function (all, d) { return '&#x' + parseInt(d, 10).toString(16) + ';'; });
       return B(s);
@@ -516,8 +459,10 @@
     if (!O) return origLua(bytes, variant, label);
     var sp = O.splitPrefix(bytes);
     var rest;
-    if (variant === 'len') rest = O.utf8(luaNumLen(S(sp.rest)));
-    else rest = O.concat(O.utf8(LUA_JUNK), sp.rest);      /* junk：垃圾块在 shebang 之后 */
+    
+
+    if (variant === 'len') rest = B(luaNumLen(S(sp.rest)));
+    else rest = O.concat(B(LUA_JUNK), sp.rest);      
     var merged = O.concat(sp.pre, rest);
     return origLua(merged, 'lite', label);
   }

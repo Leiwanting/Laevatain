@@ -23,24 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_obf_b202.js —— 三个新代码混淆大类
- *
- * Makefile / jq / sed，每门 3 档共 9 条。三门在本环境里都有【真解释器】：
- *   make -> make -f <file> <target>
- *   jq   -> jq -f <prog> <input.json>
- *   sed  -> sed -f <prog> <input.txt>
- * 全部比 stdout + exit code，不采信实现自己的判断（旧 agent 立下的硬规矩）。
- *
- * 沿用 b198 的四条：只做切片替换、不重建语法树、宁可少改绝不改坏、
- * 署名头用 OBF.headText（语言注释语法已在 common.js 的 COMMENT 里注册）。
- *
- * ⚠ 三门各自最容易「不报错、只输出错」的地方：
- *   Makefile：define..endef 块内的 # 是正文不是注释；$(shell ...) 里的
- *             括号不是「变量引用」；recipe 行（tab 开头）不能当赋值语句。
- *   jq：字符串里的 # 与 .foo 不是注释/字段；.foo?、.foo(...) 不能改。
- *   sed：s#...#...# 里的 # 不是注释；[.] 改成 . 会变成通配（语义破坏），
- *        所以 Cls 只放行字母数字单字符类。
- */
+
 (function (root) {
   'use strict';
   var OBF = root.OBF;
@@ -51,8 +34,8 @@
     for (var i = 0; i < R.length; i++) if (a < R[i][1] && b > R[i][0]) return true;
     return false;
   }
-  /* 扫描字符串的字节区间（按 Latin-1 单字节处理，UTF-8 源码里 0x22 仍是引号）。
-   * 支持 \ 转义；返回 [start,end] 列表，含引号本身。 */
+  
+
   function strRanges(src, q) {
     var R = [], i = 0;
     while (i < src.length) {
@@ -61,7 +44,7 @@
         while (i < src.length) {
           if (src.charAt(i) === '\\') { i += 2; continue; }
           if (src.charAt(i) === q) { i++; break; }
-          if (src.charAt(i) === '\n') break;   /* 未闭合：只保护到行尾 */
+          if (src.charAt(i) === '\n') break;   
           i++;
         }
         R.push([st, Math.min(i, src.length)]);
@@ -69,7 +52,7 @@
     }
     return R;
   }
-  /* 行注释区间：行首（可有空白）# 到行尾。 */
+  
   function commentRanges(src) {
     var R = [], off = 0, lines = src.split('\n');
     for (var i = 0; i < lines.length; i++) {
@@ -81,8 +64,6 @@
   }
   function apply(src, e) { return OBF.applyEdits(src, e); }
 
-  /* ============ Makefile ============ */
-  /* define..endef 区间：块内 # 是正文，且不能把整块当赋值行改写。 */
   function makeDefineRanges(src) {
     var R = [], off = 0, lines = src.split('\n'), inDef = false, st = 0;
     for (var i = 0; i < lines.length; i++) {
@@ -96,33 +77,33 @@
   }
   function makeTransform(src, v) {
     var defs = makeDefineRanges(src), cmts = commentRanges(src), e = [], i, m, a, b;
-    /* 行注释擦除：define 块内跳过 */
+    
     if (v === 'cmt') {
       var off = 0, lines = src.split('\n');
       for (i = 0; i < lines.length; i++) {
         var L = lines[i], mm = /^([ \t]*)#/.exec(L);
         if (mm && !inAny(defs, off + mm[1].length, off + L.length)) {
-          var delEnd = off + L.length + 1;   /* 连同换行一起删 */
+          var delEnd = off + L.length + 1;   
           e.push({ a: off, b: Math.min(delEnd, src.length), rep: '' });
         }
         off += L.length + 1;
       }
       return apply(src, e);
     }
-    /* 变量引用括号等价 $(NAME) <-> ${NAME} */
+    
     if (v === 'var') {
       var re = /\$\(([A-Za-z_][A-Za-z0-9_]*)\)/g;
       while ((m = re.exec(src))) {
         a = m.index; b = a + m[0].length;
         if (inAny(defs, a, b) || inAny(cmts, a, b)) continue;
-        /* make 函数形如 $(shell ...)、$(if ...) 不会被上面的正则匹配（含空格），
-           但 $(VAR) 后面紧跟 ':' 或 '=' 时是赋值/目标，仍等价，放行。 */
+        
+
         e.push({ a: a, b: b, rep: '${' + m[1] + '}' });
       }
       return apply(src, e);
     }
-    /* 简单赋值 -> define/endef 等价块。
-     * 只放行：行首 NAME = VALUE，VALUE 单行、不含 $ # \ 、非 recipe(tab 开头)。 */
+    
+
     if (v === 'def') {
       var off2 = 0, lines2 = src.split('\n');
       for (i = 0; i < lines2.length; i++) {
@@ -140,7 +121,7 @@
     return src;
   }
 
-  /* ============ jq ============ */
+  
   function jqTransform(src, v) {
     var strs = strRanges(src, '"'), cmts = commentRanges(src), e = [], m, a, b, i;
     if (v === 'cmt') {
@@ -154,19 +135,19 @@
       }
       return apply(src, e);
     }
-    /* .foo -> .["foo"]：后面不能跟 ( [ = ? / 数字字母，避免函数调用/可选/索引 */
+    
     if (v === 'idx') {
       var re = /\.([A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(\[=?\/])/g;
       while ((m = re.exec(src))) {
         a = m.index; b = a + m[0].length;
         if (inAny(strs, a, b) || inAny(cmts, a, b)) continue;
-        /* 前面是 '.' 说明是 .. 或 ...，跳过 */
+        
         if (a > 0 && src.charAt(a - 1) === '.') continue;
         e.push({ a: a, b: b, rep: '.["' + m[1] + '"]' });
       }
       return apply(src, e);
     }
-    /* 纯 ASCII 双引号字符串 -> \uXXXX；含转义/非 ASCII 的整条跳过 */
+    
     if (v === 'str') {
       for (i = 0; i < strs.length; i++) {
         a = strs[i][0]; b = strs[i][1];
@@ -184,14 +165,14 @@
     return src;
   }
 
-  /* ============ sed ============ */
+  
   function sedTransform(src, v) {
     var cmts = commentRanges(src), e = [], m, a, b, i;
     if (v === 'cmt') {
       var off = 0, lines = src.split('\n');
       for (i = 0; i < lines.length; i++) {
         var L = lines[i], mm = /^([ \t]*)#/.exec(L);
-        /* ⚠ s#...#...# 里的 # 不是注释；这类行整行跳过 */
+        
         if (mm && !/^\s*s#/.test(L)) {
           e.push({ a: off, b: Math.min(off + L.length + 1, src.length), rep: '' });
         }
@@ -199,20 +180,20 @@
       }
       return apply(src, e);
     }
-    /* 单字符类 [X] -> X，X 仅字母数字（放行元字符会改变正则语义） */
+    
     if (v === 'cls') {
       var re = /\[([A-Za-z0-9])\]/g;
       while ((m = re.exec(src))) {
         a = m.index; b = a + m[0].length;
         if (inAny(cmts, a, b)) continue;
-        /* 前面是 '[' 或后面是 '-' 说明是区间/复合类的一部分，跳过 */
+        
         if (a > 0 && src.charAt(a - 1) === '[') continue;
         if (src.charAt(b) === '-') continue;
         e.push({ a: a, b: b, rep: m[1] });
       }
       return apply(src, e);
     }
-    /* s/../../ 分隔符 / -> |，模式与替换里不含 | 与 \（避免转义歧义） */
+    
     if (v === 'del') {
       var re2 = /\bs\/([^/\\|\n]*)\/([^/\\|\n]*)\/([gIpwM0-9]*)/g;
       while ((m = re2.exec(src))) {
@@ -225,7 +206,7 @@
     return src;
   }
 
-  /* ============ 注册 ============ */
+  
   var LANGS = {
     make: { group: 'Makefile 混淆', ext: 'mk',  variants: ['cmt', 'var', 'def'],
             name: 'Makefile', transform: makeTransform },

@@ -23,14 +23,9 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * ML-KEM（FIPS 203，NIST 后量子密钥封装机制）
- * 参考实现：kyber_py（声明 FIPS 203 一致性），本实现逐字节对齐
- * ============================================================ */
+
 var MLKEM_Q = 3329;
-/* 关键：主工程的 concatBytes 只接受 2 个参数，多传的会被静默丢弃
-   （本项目已在 Argon2 的 H0 处踩过一次同样的坑）。
-   这里统一用可折叠的变参版本，避免密文/公钥末尾字段被静默截断。 */
+
 function mlkemCat(parts) {
   var out = parts[0];
   for (var i = 1; i < parts.length; i++) out = concatBytes(out, parts[i]);
@@ -43,9 +38,7 @@ function mlkemP(k) {
   throw new Error('ML-KEM 只支持 512 / 768 / 1024');
 }
 function sha3Hash(bits, input, outLen) {
-  // rate = 200 - 2*容量字节 = 200 - bits/4
-  //   224→144   256→136   384→104   512→72
-  // 旧写法只区分 512/非512，384 会错用 136（=SHA3-256 的 rate），结果完全不是 SHA3-384
+
   var rate = 200 - bits / 4;
   var A = kecStateNew();
   keccakAbsorb(A, input, rate, 0x06);
@@ -67,9 +60,7 @@ var MLKEM_ZETAS = (function () {
   return z;
 })();
 function mlkemMod(v) { v %= 3329; return v < 0 ? v + 3329 : v; }
-/* 注意：底层是 Int32Array（上限 2^31）。Python 用任意精度整数，7 层蝶形后
-   系数可膨胀到 ~3329^7，不逐层取模会静默截断高位。
-   加减乘对取模是同态的，逐层取模与最后统一取模等价。 */
+
 function mlkemToNTT(c) {
   var k = 1, l = 128;
   while (l >= 2) {
@@ -83,8 +74,8 @@ function mlkemToNTT(c) {
         c[j + l] = mlkemMod(u - t);
         c[j] = mlkemMod(u + t);
       }
-      /* Python 的 for 结束后 j = start+l-1（故原文写 start = j+l+1）；
-         JS 的 for 结束后 j = start+l，照抄会每轮多跳 1 位。这里必须写成 j+l。 */
+      
+
       start = j + l;
     }
     l = l >> 1;
@@ -104,7 +95,7 @@ function mlkemFromNTT(c) {
         c[j] = mlkemMod(t + u);
         c[j + l] = mlkemMod(zeta * mlkemMod(u - t));
       }
-      start = j + l;      /* 同上：JS 循环变量退出值与 Python 差 1 */
+      start = j + l;      
     }
     l = l << 1;
   }
@@ -154,22 +145,19 @@ function mlkemCBD(prfBytes, eta) {
   for (var i = 0; i < 256; i++) {
     var a = 0, c = 0;
     for (var j = 0; j < eta; j++) { a += bits[2 * i * eta + j]; c += bits[2 * i * eta + eta + j]; }
-    /* 必须归一化到 [0, q)：参考实现里 -1 存成 3328。
-       若保留负值，ByteEncode 时 JS 按补码取位，编码出的位模式就完全不同。 */
+    
+
     out[i] = mlkemMod(a - c);
   }
   return out;
 }
-/* PRF(eta, sigma, N) = SHAKE256(sigma || N, 64*eta) */
+
 function mlkemPRF(eta, sigma, N) {
   return shake256Digest(concatBytes(sigma, new Uint8Array([N])), 64 * eta);
 }
 function mlkemSampleNTT(rho, i, j) {
-  /* XOF 必须取 840 字节（5 个 rate 块，rate=168），不能只取 504。
-     拒绝采样每个候选的接受率仅 3329/4096 ≈ 81.3%，336 个候选的期望接受数
-     约 273、标准差约 7.2，取不够 256 个的概率约 0.8%——一旦发生，剩余系数
-     会静默留 0，表现为「偶发的单个向量失败」，极难定位。
-     参考实现实测 _xof 输出即为 840 字节。 */
+  
+
   var buf = shake128Digest(concatBytes(rho, new Uint8Array([j, i])), 840);
   var c = new Int32Array(256), m = 0, k = 0;
   while (m < 256 && k + 3 <= buf.length) {
@@ -209,9 +197,8 @@ function mlkemPKEKeygen(k, d) {
   var eHat = e.map(function (p) { return mlkemToNTT(p.slice()); });
   var tHat = mlkemMatTVec(A, sHat, k, false);
   for (var i = 0; i < k; i++) tHat[i] = mlkemAdd(tHat[i], eHat[i]);
-  /* FIPS 203 算法 13：ek = ByteEncode_12(t̂) ‖ ρ，dk = ByteEncode_12(ŝ)。
-     两者编码的都是【NTT 域】系数，不是标准域——我先前做了一次 from_ntt 又编了原始 s，
-     结果 ek/dk 都跟参考实现对不上。 */
+  
+
   var ekParts = [], dkParts = [];
   for (var i = 0; i < k; i++) ekParts.push(mlkemByteEncode(tHat[i], 12));
   for (var i = 0; i < k; i++) dkParts.push(mlkemByteEncode(sHat[i], 12));
@@ -231,7 +218,7 @@ function mlkemPKEEncrypt(k, ek, m, rnd) {
   for (var i = 0; i < k; i++) e1.push(mlkemCBD(mlkemPRF(P.eta2, rnd, N++), P.eta2));
   var e2 = mlkemCBD(mlkemPRF(P.eta2, rnd, N++), P.eta2);
   var rHat = r.map(function (p) { return mlkemToNTT(p.slice()); });
-  var uHat = mlkemMatTVec(A, rHat, k, true);          /* A^T · r */
+  var uHat = mlkemMatTVec(A, rHat, k, true);          
   var u = [];
   for (var i = 0; i < k; i++) u.push(mlkemAdd(mlkemFromNTT(uHat[i]), e1[i]));
   var vHat = new Int32Array(256);
@@ -258,8 +245,8 @@ function mlkemPKEDecrypt(k, dkPKE, c) {
   for (var i = 0; i < k; i++) s.push(mlkemByteDecode(dkPKE.subarray(i * 384, (i + 1) * 384), 12));
   var acc = new Int32Array(256);
   for (var i = 0; i < k; i++) acc = mlkemAdd(acc, mlkemBaseMul(s[i], mlkemToNTT(u[i].slice())));
-  /* 关键：mlkemFromNTT 是【原地】修改。若写成 mlkemFromNTT(acc)[i] 放在循环里，
-     逆变换会被重复施加 256 次，结果全成垃圾。必须先算一次再取用。 */
+  
+
   var w = mlkemFromNTT(acc.slice());
   var m = new Int32Array(256);
   for (var i = 0; i < 256; i++) m[i] = mlkemCompress(mlkemMod(v[i] - w[i]), 1);
@@ -289,9 +276,8 @@ function mlkemDecaps(k, dk, c) {
   var g = sha3_512split(concatBytes(mp, h));
   var Kbar2 = g[0], r2 = g[1];
   var c2 = mlkemPKEEncrypt(k, ek, mp, r2);
-  /* 常量时间比较：不能用 for+break，那会在首个不匹配字节处提前退出，
-     通过计时泄漏「密文是否被篡改」，构成 FO 变换的选择密文攻击面。
-     长度不同时先做异或置位，再逐字节累积差异，全程无分支。 */
+  
+
   var diff = c2.length ^ c.length;
   var n = c.length < c2.length ? c.length : c2.length;
   for (var i = 0; i < n; i++) diff |= c2[i] ^ c[i];

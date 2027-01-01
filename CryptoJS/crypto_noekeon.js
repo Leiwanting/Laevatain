@@ -23,20 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * NOEKEON —— 128 位分组 / 128 位密钥（NESSIE 入围，Joan Daemen 等）
- *
- * 结构与常量全部取自 Botan 官方实现 src/lib/block/noekeon/noekeon.cpp。
- *
- * 三个要点：
- *   1. gamma 是对合（自逆），所以加密解密共用同一函数
- *   2. theta 也是对合，但**解密用 DK、加密用 EK**，两者不同
- *   3. 轮常数共 17 个：加密用 RC[0..15] 进轮、RC[16] 收尾；
- *      解密反向用 RC[16..1] 进轮、RC[0] 收尾
- *   4. Pi1/Pi2 只对 A1/A2/A3 旋转，A0 不动（A0 只吃轮常数）
- *
- * 向量来源：Botan src/tests/data/block/noekeon.vec
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
@@ -46,7 +33,7 @@
   function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
   function rotr(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
 
-  /* Theta 的对合性质：带 EK 或带 DK 都是同一个流程，只是异或的常量不同 */
+  
   function theta(A, EK) {
     var T = (A[0] ^ A[2]) >>> 0;
     T = (T ^ rotl(T, 8) ^ rotr(T, 8)) >>> 0;
@@ -61,7 +48,7 @@
     A[2] = (A[2] ^ T) >>> 0;
   }
 
-  /* gamma 是对合，无需单独写逆 */
+  
   function gamma(A) {
     var T;
     A[1] = (A[1] ^ (~A[3] & ~A[2])) >>> 0;
@@ -75,7 +62,7 @@
   function pi1(A) { A[1] = rotl(A[1], 1); A[2] = rotl(A[2], 5); A[3] = rotl(A[3], 2); }
   function pi2(A) { A[1] = rotr(A[1], 1); A[2] = rotr(A[2], 5); A[3] = rotr(A[3], 2); }
 
-  /* 与加密同构，但用 null key（不异或子密钥） */
+  
   function keySchedule(key) {
     var A = new Uint32Array([
       ((key[0] << 24) | (key[1] << 16) | (key[2] << 8) | key[3]) >>> 0,
@@ -110,8 +97,6 @@
     return b;
   }
 
-  /* 预计算密钥编排版：ks 由 keySchedule 算出后在整段数据上复用。
-     ⚠ 原来每块都跑一次 keySchedule（16 轮 theta+pi+gamma），64KB 数据 = 4096 次白算。 */
   function noekeonEncKS(pt, ks) {
     var A = toWords(pt), j;
     for (j = 0; j != 16; ++j) {

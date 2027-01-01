@@ -23,18 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* MQOM（MQOM3-L1-gf16-fast-ct）界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_mqom.js（须先加载），本文件只做界面注册。
- *
- * 验收依据（全部由官方 C 参考实现实跑对照，不是自洽）：
- *   KeyGen        —— 100/100 组 NIST KAT，pk / sk 逐字节一致
- *   ConvertToLine —— x0 / u0 / u1 / pdelta，3 组 × 17 轮
- *   com1（签名侧）—— 3 组 × 17 轮
- *   ComputePAlpha —— alpha0 / alpha1，3 组 × 17 轮
- *   GGM 全树      —— 16/16（反向喂给官方 dump_leaves 复现）
- *   端到端        —— 3 组签出的签名被 verify 接受，且全部中间值与官方一致
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -66,13 +55,10 @@
     return new Uint8Array(b || []);
   }
   function rnd(n) {
-    var o = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(o);
-    else for (var i = 0; i < n; i++) o[i] = Math.floor(Math.random() * 256);
-    return o;
+    return lsctRandomBytes(n);
   }
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'mqom-keygen',
     name: 'MQOM 生成密钥（多变量签名）',
@@ -100,7 +86,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'mqom-sign',
     name: 'MQOM 签名（多变量签名）',
@@ -143,7 +129,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'mqom-verify',
     name: 'MQOM 验签（多变量签名）',

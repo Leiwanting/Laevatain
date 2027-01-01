@@ -23,34 +23,13 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SRP-6a（RFC 5054，安全远程口令协议）
- * ------------------------------------------------------------
- * 语义逐行对照 Botan 2.19.5 官方 C++ 源码 src/lib/misc/srp6/srp6.cpp：
- *   k = H( enc(N, p_bytes) ‖ enc(g, p_bytes) )        ← N 与 g 都要补齐到 p_bytes
- *   x = H( salt ‖ H( I ‖ ":" ‖ P ) )
- *   v = g^x mod N
- *   A = g^a mod N
- *   B = (v·k + g^b) mod N
- *   u = H( enc(A, p_bytes) ‖ enc(B, p_bytes) )
- *   客户端 S = (B − k·g^x)^(a + u·x) mod N
- *   服务端 S = (A · v^u)^b mod N
- *   S 以 enc(S, p_bytes)（定长大端）输出
- * enc() 即 BigInt::encode_1363：定长大端，左侧补零。
- *
- * 向量：src/tests/data/srp6a.vec
- *   首个分节直接取自 RFC 5054 附录（N/g/I/P/s/a/b 全给出），
- *   其余分节来自 secure-remote-password 官方测试集，共用同一组 N/g/I/P/s/a/b，
- *   逐个换哈希（SHA-1/224/256/384/512、BLAKE2b(224/256/384/512)…）。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
   function G(n) { return (typeof window !== 'undefined' ? window : globalThis)[n]; }
   var push = (typeof reg === 'function') ? reg : function (o) { ALGOS.push(o); };
 
-  /* RFC 5054 附录 A 的 SRP 群（srp6a.vec 用的就是这一系列）。
-   * N 与 g 全部从官方向量文件逐字提取，不是手抄。 */
   var SRP_GROUPS = {
     '1024': { n: 'eeaf0ab9adb38dd69c33f80afa8fc5e86072618775ff3c0b9ea2314c9c256576d674df7496ea81d3383b4813d692c6e0e0d5d8e250b98be48e495c1d6089dad15dc7d7b46154d6b6ce8ef4ad69b15d4982559b297bcf1885c529f566660e57ec68edbc3c05726cc02fd4cbf4976eaa9afd5138fe8376435b9fc61d2fc0eb06e3', g: 2n },
     '1536': { n: '9def3cafb939277ab1f12a8617a47bbbdba51df499ac4c80beeea9614b19cc4d5f4f5f556e27cbde51c6a94be4607a291558903ba0d0f84380b655bb9a22e8dcdf028a7cec67f0d08134b1c8b97989149b609e0be3bab63d47548381dbc5b1fc764e3f4b53dd9da1158bfd3e2b9c8cf56edf019539349627db2fd53d24b7c48665772e437d6c7f8ce442734af7ccb7ae837c264ae3a9beb87f8a2fe9b8b5292e5a021fff5e91479e8ce7a28c2442c6f315180f93499a234dcf76e3fed135f9bb', g: 2n },
@@ -79,7 +58,7 @@
   }
   function hexB(s) {
     s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
     return o;
@@ -90,14 +69,14 @@
     return s;
   }
   function bnOf(b) { var n = 0n; for (var i = 0; i < b.length; i++) n = (n << 8n) | BigInt(b[i]); return n; }
-  /* BigInt::encode_1363：定长大端，超长则报错而不是静默截断 */
+  
   function enc1363(x, len) {
     var o = new Uint8Array(len);
     for (var i = len - 1; i >= 0; i--) { o[i] = Number(x & 0xFFn); x >>= 8n; }
     if (x !== 0n) throw new Error('数值超出 ' + len + ' 字节，无法按定长编码');
     return o;
   }
-  /* Montgomery ladder 模幂：每步恒定「平方+乘」，用常量时间选择代替按指数位的分支 */
+  
   function modPow(base, exp, mod) {
     if (mod === 1n) return 0n;
     var r0 = 1n, r1 = ((base % mod) + mod) % mod, i, bit, n0, n1;
@@ -113,10 +92,7 @@
   function posMod(x, m) { var r = x % m; return r < 0n ? r + m : r; }
 
   function randHex(bytes) {
-    var o = new Uint8Array(bytes);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(o);
-    else for (var i = 0; i < bytes; i++) o[i] = Math.floor(Math.random() * 256);
-    return toHex(o);
+    return toHex(lsctRandomBytes(bytes));
   }
 
   push({
@@ -142,7 +118,7 @@
 
       var H = hfn(hn);
       var N = bnOf(hexB(grp.n)), g = grp.g;
-      var pBytes = grp.n.length / 2; /* 群模数的字节长度 */
+      var pBytes = grp.n.length / 2; 
 
       var salt = hexB(saltHex);
       var a = bnOf(hexB(aHex)), bb = bnOf(hexB(bHex));

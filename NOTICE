@@ -62,3 +62,5 @@ sha256sum LICENSE   # 应等于 0d96a4ff…cb0
 - SPDX `license-list-data` 的 `text/AGPL-3.0-only.txt` 是**规范化排版文本**
   （34,020 B）：条款相同，但空白与折行不同于官方 .txt。本仓库采用官方
   .txt 逐字全文，上述 `diff` 校验方能成立。
+
+> 最近核对：2026-12-27（b253 发布）；版权、-only 口径与全文校验方式未变更。

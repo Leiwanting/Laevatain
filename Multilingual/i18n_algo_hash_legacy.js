@@ -1,3 +1,29 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_hash_legacy.js —— b191 五个哈希条目的八语译文
  * zh-CN 取自运行时 ALGOS[i].info（由 _b191_genjs.py 同串生成，不手抄）。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。

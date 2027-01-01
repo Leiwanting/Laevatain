@@ -23,37 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * crypto_deobf.js —— LsCT 自家混淆产物的静态反混淆（还原原文）
- *
- * 定位（重要，别误用）：
- *   LsCT 的「XX 混淆」是【可读性混淆，不是加密】：解码器与原文同处一个
- *   文件，变换只做切片替换、不重建语法树、未触及的缩进与换行逐字节保留，
- *   且输出首部固定两行 LsCT 署名（含档位名）。因此本文件能对「等价编码层」
- *   做确定性的静态逆变换，还原出除署名头外的原文。
- *
- * 能 100% 逐字节还原的层：
- *   · 整块字节装载：py exec(bytes([...])) / js Uint8Array.from([...]) /
- *     php eval(base64_decode(...))
- *   · 字符串数组池 _LsCT_P / _LsCT_S(k) 内联
- *   · 十六进制/八进制/Unicode 字符串转义、HTML 字符实体
- *   · 相邻字符串拆分拼接（+ / .. / .concat / Python 隐式拼接）
- *   · 十六进制整数字面量（仅在署名标明 Radix/进制档时启用，避免误伤
- *     原文里本来就有的 0x 常量）
- *   · 属性访问改写 ["foo"] → .foo、ANSI-C $'...'、${var} → $var、
- *     CSS 选择器 \HHHHHH 转义、纯数字不透明常量折叠
- *
- * 无法还原的层（信息已丢弃，报告里明确列出，绝不假称还原）：
- *   · 注释擦除 / 词法压缩 / 空白压缩：注释与空白没了
- *   · 局部/作用域重命名：标识符映射没随产物保存
- *   · 控制流平坦化 / FSM / VM / Ultra / Armor / Onion / Chain / Reader /
- *     Nibble / Affine / Junk / MBA 膨胀 / 死代码注入：需运行期解码器，
- *     静态逆不覆盖（本版不动它们，只标注）
- *   · 颜色等价 / 零值化简 / calc 等价 / 引号等价 / 分隔符改写等：
- *     能改回「某个等价形式」，但不是原文那几个字节
- *
- * 不处理第三方混淆器产物；不执行产物里的任何代码；不联网、不引 TS/WASM/CDN。
- * ============================================================ */
+
 (function (root) {
   'use strict';
 
@@ -80,7 +50,7 @@
     return out;
   }
 
-  /* ---------- 1. 剥离 LsCT 两行署名，顺便取回档位名 ---------- */
+  
   function stripHead(s) {
     var lines = s.split('\n'), out = [], removed = 0, label = '', i, L, m;
     for (i = 0; i < lines.length; i++) {
@@ -97,7 +67,7 @@
     return { text: out.join('\n'), label: label, removed: removed };
   }
 
-  /* ---------- 2. 整块字节装载（100% 可逆） ---------- */
+  
   function rPayload(s) {
     var m, arr, hit = 0, dec = '';
     m = /exec\(bytes\(\[([\d,\s]+)\]\)\.decode\(['"]utf-8['"]\)\)/.exec(s);
@@ -115,23 +85,23 @@
       if (m) { arr = parseNumList(m[1]); dec = fromBytes(arr); hit = 4; }
     }
     if (!hit) return { text: s, hit: false };
-    /* 保留署名之前的 BOM / shebang / doctype */
+    
     var pre = '', pm = /^(\uFEFF|#![^\n]*\n|<!DOCTYPE[^>]*>\n|<\?php[^\n]*\n)/.exec(s);
     if (pm) pre = pm[1];
     var tail = s.slice((pm ? pm[0].length : 0) + (m ? m.index + m[0].length : 0));
-    /* 装载器后面通常还留一个换行；解码出的原文自身已以 \n 结尾，去掉避免双换行 */
+    
     tail = tail.replace(/^\r?\n/, '');
     return { text: pre + dec + tail, hit: true, kind: hit };
   }
 
-  /* ---------- 3. 字符串数组池内联 ---------- */
+  
   function parsePool(body) {
     var arr = [], i = 0, q, st, buf, esc;
     while (i < body.length) {
       while (i < body.length && /[\s,]/.test(body[i])) i++;
       if (i >= body.length) break;
       q = body[i];
-      if (q !== '"' && q !== "'") { /* 非字符串项：读到下一个逗号 */
+      if (q !== '"' && q !== "'") { 
         st = i; while (i < body.length && body[i] !== ',') i++;
         arr.push(body.slice(st, i).trim()); continue;
       }
@@ -160,15 +130,15 @@
     return { text: out, hit: true, count: n };
   }
 
-  /* ---------- 4. 只在字符串/注释区间内做转义还原 ---------- */
+  
   function stringRegions(s, lang) {
     var rg = [], i = 0, q, st, esc;
     while (i < s.length) {
-      /* 行注释 / 块注释 */
+      
       if (s[i] === '/' && s[i + 1] === '/') { st = i; i += 2; while (i < s.length && s[i] !== '\n') i++; rg.push([st, i]); continue; }
       if (s[i] === '/' && s[i + 1] === '*') { st = i; i += 2; while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++; i = Math.min(s.length, i + 2); rg.push([st, i]); continue; }
       if ((s[i] === '#' || (s[i] === '-' && s[i + 1] === '-')) && (!rg.length || true)) {
-        /* # / -- 行注释：仅当行首或前置空白时才当作注释，避免误伤 shell ${#x} 等 */
+        
         var j = i - 1; while (j >= 0 && (s[j] === ' ' || s[j] === '\t')) j--;
         if (j < 0 || s[j] === '\n' || s[j] === ';') { st = i; while (i < s.length && s[i] !== '\n') i++; rg.push([st, i]); continue; }
       }
@@ -219,8 +189,8 @@
   }
   function rEntity(s) {
     var before = s;
-    /* 只解数字实体：LsCT 的 ent 档把原文里【字面的 &amp;】保留不动，
-       若把命名实体也解回 & 就会把原文改坏（HTML 源码里 &amp; 是四个字符）。 */
+    
+
     s = s.replace(/&#x([0-9a-fA-F]+);/g, function (a, h) { return String.fromCharCode(parseInt(h, 16)); })
          .replace(/&#(\d+);/g, function (a, d) { return String.fromCharCode(parseInt(d, 10)); });
     return { text: s, hit: s !== before };
@@ -233,7 +203,7 @@
     return { text: s, hit: s !== before };
   }
 
-  /* ---------- 5. 十六进制整数字面量 → 十进制（仅代码区） ---------- */
+  
   function rHexNum(s, lang) {
     var rg = stringRegions(s, lang), out = '', p = 0, m, rx = /0x([0-9a-fA-F]+)/g, hit = false;
     while ((m = rx.exec(s))) {
@@ -248,7 +218,7 @@
     return { text: out + s.slice(p), hit: hit };
   }
 
-  /* ---------- 6. 相邻字符串拆分拼接 → 合并 ---------- */
+  
   function litContent(lit) {
     var q = lit[0], body = lit.slice(1, -1);
     return body.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '\r')
@@ -275,7 +245,7 @@
         function (all, a, b) { return mergeTwo(a, b); });
       out = out.replace(new RegExp('(' + LIT.source + ')\\.concat\\(\\s*(' + LIT.source + ')\\s*\\)', 'g'),
         function (all, a, b) { return mergeTwo(a, b); });
-      /* Python 隐式相邻拼接：两个字面量之间只有空白且含换行或空格 */
+      
       out = out.replace(new RegExp('(' + LIT.source + ')(\\s+)(' + LIT.source + ')', 'g'),
         function (all, a, sp, b) { return mergeTwo(a, b); });
       s = out;
@@ -283,7 +253,7 @@
     return { text: s, hit: s !== before };
   }
 
-  /* ---------- 7. 其余等价改写逆 ---------- */
+  
   function rProp(s) {
     var before = s;
     s = s.replace(/\[\s*(["'])([A-Za-z_$][A-Za-z0-9_$]*)\1\s*\]/g, '.$2');
@@ -301,7 +271,7 @@
     s = s.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, '$$$1');
     return { text: s, hit: s !== before };
   }
-  /* 纯数字/位运算表达式的安全常量折叠：不执行代码，只允许数字与运算符 */
+  
   function evalNumExpr(e) {
     if (!/^[0-9a-fA-FxX+\-*/%^&|~<>() \t]+$/.test(e)) return null;
     if (/[A-Za-z_]/.test(e.replace(/0x[0-9a-fA-F]+/g, ''))) return null;
@@ -343,7 +313,7 @@
     return { text: s, hit: s !== before };
   }
 
-  /* ---------- 8. 有损层识别（只标注，不假还原） ---------- */
+  
   var LOSSY = [
     [/注释擦除|词法压缩|注释压缩|Min 注释|压缩/, '注释与空白已丢弃'],
     [/重命名|Rename|Scope/, '标识符映射未随产物保存'],
@@ -361,38 +331,9 @@
     return out;
   }
 
-  /* ============================================================
-   * 11. Lua「运行期层」参数化还原（b212）
-   *
-   * 关键事实：LsCT 的 Lua 混淆是「可读性混淆，不是加密」，解码器与参数
-   * 同处产物文件里——Chain 的 IV=165、Affine 的 -71-/173*、VM 的 _LsP
-   * 段序、XOR 的 KEY 与 (o+i)*31 密钥流、Flatten 的 _rx07=N 状态转移，
-   * 全部明文可提取。所以【不填参数也能自动还原】；用户填的参数用于
-   * 覆盖与校验（产物被截断 / 解码器被删 / 想强制指定时才有必要）。
-   *
-   * 参数（写在参数框，空格或逗号分隔，数值可带 0x）：
-   *   xor=<n>       XOR 密钥（默认从 ((KEY+ 提取）
-   *   xorq=<n>      XOR 校验偏移 Q（默认按产物自校验式推算，通常 0）
-   *   xorstep=<n>   密钥流步长 (o+i)*step（默认 31）
-   *   xorpad=<n>    每块尾部填充字节数（默认 2）
-   *   xoroff=<n>    强制所有块的 offset o（默认逐块从调用点提取）
-   *   iv=<n>        Chain 链式异或初始向量（默认 165）
-   *   a=<n> b=<n>   Affine 系数 c=a*p+b+i（默认 37 / 71，模逆自动算）
-   *   layers=<n>    Onion 最多剥几层（默认自动剥到不能再剥）
-   *   perm=1,4,3,2,5   VM 段序 _LsP（默认从产物提取）
-   *   order=0,5,4,1,2,3 控制流状态执行序（默认自动从转移链提取）
-   *   start=<n>     FSM 起始状态（默认从 local _etxx=2 提取）
-   *   keep=1        保留分派壳 / 解码器（默认剥掉）
-   *   report=1 lang=lua   附还原报告
-   *
-   * 还原边界（必须说清）：这些层之前已经做过【词法压缩 + 局部重命名】，
-   * 所以还原结果是「压缩/重命名后的等价源码」，不是原始输入文件。
-   * 标识符映射、注释、空白、原 if/while 块结构没有随产物保存，填任何
-   * 参数都变不回来；报告里逐项列出，不假称逐字节还原。
-   * ============================================================ */
   function parseParams(param) {
-    /* 值本身可以含逗号（perm=1,4,3,2,5 / order=0,5,4,1,2,3），
-       所以按「下一个 key= 的位置」切值，不能用 [^,\s]+ 截断。 */
+    
+
     var str = String(param || ''), P = {}, keys = [], re = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*/g, m;
     while ((m = re.exec(str))) keys.push({ k: m[1].toLowerCase(), s: re.lastIndex, start: m.index });
     for (var i = 0; i < keys.length; i++) {
@@ -414,7 +355,7 @@
     var a = String(v).split(/[,;|]/).map(function (x) { return parseInt(x.trim(), 10); });
     return a.every(function (x) { return isFinite(x); }) ? a : null;
   }
-  /* Lua 短字符串字面体 "\108\111..." → 字节数组 */
+  
   function luaLitBytes(lit) {
     var body = lit.slice(1, -1), out = [], i = 0, d, escMap = { a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11 };
     while (i < body.length) {
@@ -462,10 +403,10 @@
     for (var x = 1; x < m; x++) if ((a * x) % m === 1) return x;
     return null;
   }
-  /* 恒假谓词与垃圾块：这些是混淆器注入的死代码，不是原文 */
+  
   function stripDead(s) {
     var before = s;
-    /* 真实形态 if(<算术>)%2==0 then ... end —— %2 在右括号【之后】 */
+    
     s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*while false do[\s\S]*?end\s*end/gi, '');
     s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*local\s+\w+=\{\}\s*\w+\[1\]=1\s*end/gi, '');
     s = s.replace(/if\([^)]*\)\s*%2==\d+\s*then\s*error\([^)]*\)\s*end/gi, '');
@@ -473,7 +414,7 @@
     s = s.replace(/if\(\d+\*\d+\+\d+\)%2~\=0\s+then[\s\S]*?end/gi, '');
     return { text: s, hit: s !== before };
   }
-  /* 字符串常量里的 \ddd 还原成可读字符 */
+  
   function dddConst(s) {
     var before = s, rx = /"(?:\\(?:\d{1,3}|[abfnrtv\\"'])|[^"\\])*"/g;
     s = s.replace(rx, function (lit) {
@@ -492,7 +433,7 @@
     function note(k, val, auto) {
       used[k] = val;
       var u = P[k];
-      /* 比较【用户填的】和【产物内自动提取的】，不是和用户填的自己比 */
+      
       if (u !== undefined && auto !== undefined && String(u) !== String(auto)) {
         conflicts.push(k + ': 用户填 ' + u + '，产物内为 ' + auto + '；已按用户值还原，请核对结果可读性');
       }
@@ -501,7 +442,7 @@
       changed = false;
       var m, i, j, b, out, rep;
 
-      /* --- VM：_LsS 段表 + _LsP 取指序 --- */
+      
       m = /local\s+_LsS\s*=\s*\{([\s\S]*?)\}\s*;?\s*\nlocal\s+_LsP\s*=\s*\{([\d,\s]+)\}/.exec(s);
       if (!m) m = /local\s+_LsS\s*=\s*\{([\s\S]*?)\}\s*\nlocal\s+_LsP\s*=\s*\{([\d,\s]+)\}/.exec(s);
       if (m) {
@@ -529,7 +470,7 @@
         }
       }
 
-      /* --- Reader：_LsR 切片表 --- */
+      
       m = /local\s+_LsR\s*=\s*\{([\s\S]*?)\}\s*\nlocal\s+_Lsj=0/.exec(s);
       if (m) {
         var rsegs = m[1].match(/"(?:\\.|[^"\\])*"/g) || [];
@@ -542,7 +483,7 @@
         steps.push('Reader 流式切片重组（' + rsegs.length + ' 块）'); changed = true;
       }
 
-      /* --- Nibble：高低半字节两条载荷 --- */
+      
       m = /local\s+_LsH\s*=\s*("(?:\\.|[^"\\])*")\s*\nlocal\s+_LsL\s*=\s*("(?:\\.|[^"\\])*")/.exec(s);
       if (m) {
         var H = luaLitBytes(m[1]), L = luaLitBytes(m[2]), nb = [];
@@ -556,7 +497,7 @@
         steps.push('Nibble 半字节重组（' + nb.length + ' 字节）'); changed = true;
       }
 
-      /* --- Affine：c = a*p + b + i，逆元自动算 --- */
+      
       m = /local\s+_LsA\s*=\s*("(?:\\.|[^"\\])*")[\s\S]*?\((\d+)\*_Lsx\)%256/.exec(s);
       if (m) {
         var cb = luaLitBytes(m[1]), ab = [], A = num(P, 'a', 37), B = num(P, 'b', 71);
@@ -575,7 +516,7 @@
         }
       }
 
-      /* --- Chain：c[i] = p[i] XOR c[i-1]，初始 IV --- */
+      
       m = /local\s+_LsC\s*=\s*("(?:\\.|[^"\\])*")/.exec(s);
       if (m && /_Lsp\s*=\s*\d+/.test(s)) {
         var ivAuto = parseInt((/_Lsp\s*=\s*(\d+)/.exec(s) || [])[1], 10);
@@ -593,9 +534,6 @@
         steps.push('Chain 链式异或逆链（IV=' + IV + '，' + pb.length + ' 字节）'); changed = true;
       }
 
-      /* --- XOR 字符串池 ---
-         注意：产物里 #s-2 出现在密钥流表达式【之前】，旧正则把顺序写反导致整层不命中。
-         这里拆成独立提取：解码器名 / key / Q 变量 / step / pad / 池 / 调用点 offset。 */
       var xorHead = /local\s+(\w+)\s*=\s*function\(s,o\)/.exec(s);
       var xorKey = /\((\d+)\s*\+\s*(\w+)\s*\+\s*\(o\+i\)\*(\d+)\)%256\)/.exec(s);
       var xorPad = /#s-(\d+)/.exec(s);
@@ -609,7 +547,7 @@
           ? ((parseInt(chkM[2], 10) - parseInt(qM[1], 10)) % parseInt(qM[2], 10) + parseInt(qM[2], 10)) % parseInt(qM[2], 10)
           : 0;
         var poolLits = poolM[2].match(/"(?:\\.|[^"\\])*"|\[\[[\s\S]*?\]\]/g) || [];
-        /* 调用点：D(pool[((IDX+Q)%#pool)+1], OFF) —— 按池索引对应 offset，不能一律取第一个 */
+        
         var calls = [], rxCall = new RegExp(D + '\\s*\\(\\s*' + poolM[1] +
           '\\s*\\[([^\\]]*)\\]\\s*,\\s*(\\d+)\\s*\\)', 'g'), cmx;
         while ((cmx = rxCall.exec(s))) {
@@ -642,7 +580,7 @@
         var key = num(P, 'xor', keyAuto), step = num(P, 'xorstep', stepAuto);
         var pad = num(P, 'xorpad', padAuto), Q = num(P, 'xorq', Qauto);
         var res = xorDec(key, step, pad, Q);
-        /* 用户参数解出乱码 → 回退产物内自动值，并在报告里记冲突 */
+        
         if (!res.good && (P.xor !== undefined || P.xorq !== undefined || P.xoroff !== undefined || P.xorstep !== undefined)) {
           conflicts.push('XOR 用户参数解出不可读文本，已回退产物内自动值重解');
           key = keyAuto; step = stepAuto; pad = padAuto; Q = Qauto;
@@ -653,7 +591,7 @@
         if (P.xoroff !== undefined) note('xoroff', forceOff, res.offs.join('/'));
         if (res.good) {
           var dec = res.dec;
-          /* 逐调用点按池索引替换成解出的字符串字面 */
+          
           var replaced = 0;
           s = s.replace(new RegExp(D + '\\s*\\(\\s*' + poolM[1] + '\\s*\\[([^\\]]*)\\]\\s*,\\s*\\d+\\s*\\)', 'g'),
             function (all, inner) {
@@ -662,17 +600,16 @@
               replaced++;
               return luaQuote(dec[k2]);
             });
-          /* b215：先把解出的载荷攒着。产物被截断（缺末尾调用点）时，
-             上面一个都没替换到，后面把解码器删光会只剩一个孤立 end。 */
+          
+
           payload = res.dec;
           if (!replaced) conflicts.push('产物里没有找到解码器调用点（可能被截断）');
-          /* 剥掉解码器、池定义、自校验、Q 赋值、error 分支 */
+          
           s = s.replace(/local\s+\w+\s*=\s*function\(a,b\)[\s\S]*?end\s*\n/, '');
           s = s.replace(new RegExp('local\\s+' + D + '\\s*=\\s*function\\(s,o\\)[\\s\\S]*?end\\s*\\n'), '');
           s = s.replace(new RegExp('local\\s+' + poolM[1] + '\\s*=\\s*\\{[\\s\\S]*?\\}\\s*;?\\s*'), '');
-          /* b215：自校验循环是单行嵌套 for（外层 do…end 里还有内层 do…end）。
-             旧正则 [\s\S]*?end\s* 非贪婪只吃到内层 end，外层那个 end 会孤零零
-             留在输出里 —— 用户复现「解密只吐一个 end」就是这条。改按整行删除。 */
+          
+
           s = s.replace(/^\s*local\s+\w+\s*=\s*0\s+for\s+i=1,#\w+\s+do[^\n]*\n?/m, '');
           s = s.replace(new RegExp(Qvar + '\\s*=\\s*\\([^)]*\\)%\\d+\\s*'), '');
           s = s.replace(/if\s+\w+\s*~=\s*\d+\s+then\s*error\([^)]*\)\s*end\s*/, '');
@@ -683,7 +620,7 @@
         }
       }
 
-      /* --- 明文常量池内联（Armor 等没有 XOR 解码器的池） --- */
+      
       var plainPool = /local\s+(\w+)\s*=\s*\{\s*\[\[([\s\S]*?)\]\]\s*\}\s*;/.exec(s);
       if (plainPool && !xorHead) {
         var pv = plainPool[2];
@@ -699,7 +636,7 @@
         changed = true;
       }
 
-      /* --- Flatten：while + if/elseif 状态分派展开 --- */
+      
       m = /local\s+([\w,\s]+?)\s+local\s+(\w+)\s*=\s*(\d+)\s+while\s+\2\s*>=\s*0\s+do\s+([\s\S]*?)\s+else\s+break\s+end\s+end/.exec(s);
       if (m) {
         var vars = m[1].trim(), st = m[2], start = parseInt(m[3], 10), block = m[4];
@@ -722,7 +659,7 @@
         }
       }
 
-      /* --- FSM：状态函数表展开 --- */
+      
       m = /local\s+([\w,\s]+?)\s+local\s+(\w+)\s*=\s*\{([\s\S]*?)\}\s*local\s+(\w+)\s*=\s*(\d+)\s+while/.exec(s);
       if (m) {
         var fvars = m[1].trim(), tbl = m[2], tbody = m[3], startAuto = parseInt(m[5], 10);
@@ -747,7 +684,7 @@
         }
       }
 
-      /* --- Onion / Pack：单层字面装载器，循环剥 --- */
+      
       m = /local\s+(\w+)\s*=\s*\(loadstring\s+or\s+load\)\(\s*("(?:\\.|[^"\\])*")\s*\)\s*;\s*return\s+\1\(\.\.\.\)/.exec(s);
       if (m) {
         var maxL = num(P, 'layers', 16);
@@ -761,17 +698,17 @@
         }
       }
 
-      /* 每轮顺手把字符串常量里的 \ddd 还原成可读字符 */
+      
       var dc = dddConst(s);
       if (dc.hit) { s = dc.text; steps.push('字符串常量 \\ddd 转义还原'); changed = true; }
-      /* 顺手剥恒假谓词 / 垃圾块 */
+      
       var sd = stripDead(s);
       if (sd.hit) { s = sd.text; steps.push('剥离恒假谓词与垃圾块'); changed = true; }
     }
     return { text: s, steps: steps, used: used, conflicts: conflicts, guard: guard, payload: payload };
   }
 
-  /* ---------- b213：自定义变量名（复用混淆侧 OBF.applyNames 的词法安全替换） ---------- */
+  
   function applyNameParam(text, P) {
     if (!P || !(P.names || P.prefix || P.rename)) return null;
     var fn = root.OBF && root.OBF.applyNames;
@@ -788,7 +725,7 @@
       .map(function (k) { return k + '→' + r.report.map[k]; }).join('  ') + ce;
   }
 
-  /* ---------- 9. 主流程 ---------- */
+  
   function deobf(input, opt) {
     opt = opt || {};
     var s = String(input), steps = [], label = '', exact = false, rt = null;
@@ -798,7 +735,7 @@
     s = h.text; label = h.label;
     if (h.removed) steps.push('剥离 LsCT 两行署名头');
 
-    /* Lua 运行期层：解码器与参数同处产物，走参数化还原；通用网页/脚本规则不适用 */
+    
     var isLuaRuntime = /\(loadstring\s+or\s+load\)|local\s+_Ls[A-Z]|_LsP\s*=\s*\{|_rbqr\s*=\s*\{|function\(s,o\)|>=\s*0\s+do|_LsX\(/.test(s)
       || /控制流平坦化|有限状态机|指令分派|多层封装|链式异或|半字节|仿射|流式装载|XOR 字符串|全量多态|自校验装甲|整块封装|词法压缩|局部重命名|MBA|作用域/.test(label);
     if (isLuaRuntime) {
@@ -825,9 +762,8 @@
       };
       var nm0 = applyNameParam(s, P);
       var text0 = nm0 ? nm0.text : s;
-      /* b215：产物被截断（缺末尾解码器调用点）时，已解出的载荷没地方写回，
-         旧逻辑把解码器删光后只剩孤立 end，还照样显示「解密完成」。
-         这里把可恢复的载荷直接交出来并明确标注，绝不静默吐一个关键字。 */
+      
+
       var ttrim = String(text0).replace(/\s/g, '');
       if ((!ttrim || /^(end|else|elseif|then|do|break|return)+$/.test(ttrim))
           && rt.payload && rt.payload.length) {
@@ -861,9 +797,6 @@
     var pool = rPool(s);
     if (pool.hit) { s = pool.text; steps.push('字符串数组池内联（' + pool.count + ' 处）'); }
 
-    /* str / pack / pool 等档位在混淆器里是【叠加】了数字字面量变换的
-       （诊断可见 "Unicode 转义" 档产物里 var x = 0xff），故这些档也要逆 0x。
-       仍只在「署名标明会发生该变换」时启用，避免误伤原文自带的 0x 常量。 */
     var radix = /Radix|十六进制字面量|进制数字编码|Hex 十六进制数字|字符串|转义|Unicode|Str |Esc|Oct|八进制/.test(label);
     var octMode = /Oct|八进制/.test(label);
     var entity = /Entity|字符实体|HexEnt|十六进制实体|Cast/.test(label);
@@ -874,7 +807,7 @@
     var split = /Split|拆分|拼接|Concat/.test(label);
     var opaque = /Opaque|不透明常量/.test(label);
     var esc = /Esc|Unicode 转义|Hex|十六进制字符串|Oct|八进制字符串|Str 字符串|Unicode 编码|Xstr/.test(label);
-    if (!h.label) { esc = true; split = true; entity = true; }   /* 无署名：启用安全通用规则 */
+    if (!h.label) { esc = true; split = true; entity = true; }   
 
     var r;
     if (esc) { r = rEsc(s, octMode); if (r.hit) { s = r.text; steps.push('字符串转义还原'); } }
@@ -890,7 +823,7 @@
 
     var lossy = lossyOf(label);
     if (!exact && lossy.length) exact = false;
-    if (!exact) exact = false;   /* 只有整块装载档敢称逐字节 */
+    if (!exact) exact = false;   
 
     var report = {
       label: label || '（未识别档位）',
@@ -919,27 +852,5 @@
     return { text: text, report: report };
   }
 
-  /* ---------- 10. 条目注册（与混淆条目一致：返回 {text} 走文件输出通道） ---------- */
-  if (typeof reg === 'function') {
-    reg({
-      id: 'deobf',
-      name: '反混淆（LsCT 产物还原）',
-      group: '反混淆',
-      info: '把 LsCT 自家混淆产物还原成可读源码。不填参数自动识别档位；'
-        + '需手动指定参数见 README「反混淆参数」。运行期层只能还原成压缩/重命名后的等价源码，'
-        + '不是原始输入文件。',
-      enc: function (bytes, key, param, fmt) {
-        var s;
-        try { s = new TextDecoder('utf-8').decode(bytes); }
-        catch (e) { s = String(bytes); }
-        var pp = String(param || '');
-        return { text: deobf(s, {
-          report: /report\s*=\s*1/.test(pp),
-          param: pp,
-          lang: (/lang\s*=\s*([A-Za-z0-9_-]+)/.exec(pp) || [])[1] || ''
-        }).text };
-      }
-    });
-  }
   root.DEOBF = { run: deobf, stripHead: stripHead, rPayload: rPayload, rPool: rPool };
 })(typeof window !== 'undefined' ? window : this);

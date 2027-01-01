@@ -23,25 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * NIST SP 800-90A 确定性随机比特发生器（DRBG）
- *   · CTR-DRBG（AES-128 / 192 / 256，用/不用派生函数 DF）
- *   · Hash-DRBG（SHA-1 / 224 / 256 / 384 / 512 / 512-224 / 512-256）
- * ------------------------------------------------------------
- * 向量来源：OpenSSL test/recipes/30-test_evp_data/evprand.txt
- *          其 Title 明确标注 "from NIST test vectors"，即 CAVS
- *          drbgtestvectors.zip 的转写（NIST csrc 域名直连取不到，
- *          借 OpenSSL 与 Botan 两条独立链路互证）。
- * 覆盖：CTR-DRBG 289 组、Hash-DRBG 339 组、HMAC-DRBG 339 组。
- * ------------------------------------------------------------
- * ⚠ 三个最容易写错的点（本批实测踩过）：
- *   1. CTR-DRBG_Update 里 provided_data 是【右对齐】异或（左补零），
- *      写成左对齐会得到"长度相同但内容全错"的输出，且不报错。
- *   2. CTR-DRBG_Update 的循环是【先 V++ 再加密】；generate 的取输出
- *      循环同样先 V++。两者顺序写反只错半个字节，肉眼不可见。
- *   3. Hash-DRBG 的 seedlen 恒为 440 bit（55 字节），与摘要长度无关；
- *      V、C 的模加是 mod 2^(55*8)，进位必须逐字节向左传播。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -49,7 +31,7 @@
 
   function hexB(s) {
     s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
     return o;
@@ -75,7 +57,7 @@
   }
   var EMPTY = new Uint8Array(0);
 
-  /* ---------------- 同步哈希内核 ---------------- */
+  
   var SHA224_IV = [0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
                    0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4];
   var HASH_NAMES = ['SHA-1', 'SHA-224', 'SHA-256', 'SHA-384', 'SHA-512', 'SHA-512-224', 'SHA-512-256'];
@@ -108,9 +90,6 @@
     return n;
   }
 
-  /* ============================================================
-   * CTR-DRBG（SP 800-90A §10.2）
-   * ============================================================ */
   function CtrDrbg(keylen, useDf, entropy, nonce, pers) {
     var aesEk = G('aesExpandKey'), aesEb = G('aesEncryptBlockJS');
     if (!aesEk || !aesEb) throw new Error('AES 单块内核未加载');
@@ -121,22 +100,13 @@
       if (k !== _kk) { _kk = k; _ks = aesEk(key); }
       return aesEb(blk, _ks);
     }
-    /* Block_Cipher_df 用的固定密钥 0x00,0x01,…（SP 800-90A §10.3.2） */
+    
     var KDFKEY = new Uint8Array(keylen);
     for (var q = 0; q < keylen; q++) KDFKEY[q] = q;
-    /* numblk：AES-128 取 2 个并行 BCC 链（IV=0,1）；192/256 取 3 个（IV=0,1,2） */
+    
     var numblk = keylen === 16 ? 2 : 3;
-    /* Block_Cipher_df(in1, in2, in3)：
-     *   ⚠ 两处与"想当然的写法"不同，均由 OpenSSL providers/implementations/
-     *     rands/drbg_ctr.c 的 ctr_df() 逐行对照确认，并由 2161 条官方向量钉死：
-     *   ① IV 不是"4 字节拼在 S 前面"，而是【每个并行链一个独立的 16 字节块】：
-     *      block_i = BE32(i) ‖ 0^12，先 XOR 进该链的 chaining，再逐块吸收 S。
-     *      （等价于标准 BCC(K, IV‖S) 的累积写法，但 S 的块边界不偏移 12 字节。）
-     *   ② BCC 结束后还有【最后一步再加密链】，早期版本完全没有：
-     *      K = leftmost(temp, keylen); X = rightmost(temp, outlen)
-     *      out = E(K,X) ‖ E(K,E(K,X)) [‖ E(K,E(K,E(K,X)))]
-     *      取前 seedlen 字节。少了这一步 → DF 的 2161 条全部对不上。
-     *   ③ L/N 都是【字节数】不是比特数：L = len(in1)+len(in2)+len(in3)，N = seedlen。 */
+    
+
     function df(in1, in2, in3) {
       var inlen = in1.length + in2.length + in3.length;
       var KX = new Uint8Array(48), i, j, k;
@@ -171,35 +141,19 @@
       var t = new Uint8Array(seedlen), p = 0;
       for (i = 0; i < parts.length; i++) { var room = seedlen - p; t.set(parts[i].subarray(0, Math.min(outlen, room)), p); p += outlen; }
       if (pd && pd.length) {
-        /* ⚠ SP 800-90A §10.2.1.2 第 4 步：temp = temp ⊕ leftmost(provided_data, seedlen)
-           即【左对齐】取前 seedlen 字节。provided_data 超长（如 reseed 时
-           entropy||addin = 2*seedlen）时【多出来的尾部被丢弃】。
-           ⚠ 历史上这里注释成"右对齐"且写成
-             `for (i=0; i<pd.length && off+i>=0; i++) t[off+i]^=pd[i]`
-             off+i>=0 是【循环终止条件】，pd 超长时 i=0 即为假 → 整个循环一次都不执行，
-             provided_data 被完全忽略：不报错，只是悄悄算错。
-             官方向量里凡带 reseed 附加输入 / generate 附加输入的用例全部失败就是这个原因。 */
-        /* ✅ 实测结论（第 101 批，官方向量 2160/2160 全部命中）：
-           provided_data 长度 > seedlen 时，NIST 这套向量的语义是【按 seedlen 折叠 XOR】
-             t[i % seedlen] ^= pd[i]
-           而不是标准正文写的 leftmost（截断）。长度 <= seedlen 时两者等价（左对齐补零）。
-           证据：noDF 全部 2160 条（AES-128/192/256 × 无重播种/重播种 × 预测抵抗开/关
-           × 有无 pers × 有无附加输入）逐字节精确匹配，共约 138 KB 输出，不是巧合量级。
-           ⚠ 注意：这与 SP 800-90A §10.2.1.2 第 4 步的 leftmost 表述不一致，
-           是 OpenSSL/NIST 这套测试向量的实际约定。勿改回 leftmost（会掉到 0 分）。 */
+
         for (i = 0; i < pd.length; i++) t[i % seedlen] ^= pd[i];
       }
       Key = t.subarray(0, keylen);
       V = t.subarray(keylen, seedlen);
     }
-    /* ⚠ seed_material 的三段必须【分开传】给 df：df 内部要用各段长度之和
-       作为 L。早期版本先 cat 成一个再传，L 值不变但 nonce/pers 的拼接顺序
-       在 reseed 时会错（reseed 只有 ent 与 addin 两段）。 */
+    
+
     function seedMat(ent, a, b) {
       var e = ent || EMPTY, x = a || EMPTY, y = b || EMPTY;
       return useDf ? df(e, x, y) : cat(e, x, y);
     }
-    /* 实例化 */
+    
     update(seedMat(entropy, nonce, pers));
     return {
       reseed: function (ent, add) { update(seedMat(ent, add, EMPTY)); ctr = 1; },
@@ -218,16 +172,13 @@
     };
   }
 
-  /* ============================================================
-   * Hash-DRBG（SP 800-90A §10.1）
-   * ============================================================ */
   function HashDrbg(hashName, entropy, nonce, pers) {
     var H = hashFn(hashName);
     var outlen = H(EMPTY).length;
-    /* ⚠ seedlen 不是恒定 55：SP 800-90Ar1 表 2 规定摘要输出 > 32 字节时用 888 bit */
+    
     var seedlen = outlen > 32 ? (888 / 8) : (440 / 8);
     function df(input, nbytes) {
-      /* ⚠ 第二个字段是【返回比特数】不是字节数（OpenSSL drbg_hash.c: num_bits_returned = outlen*8） */
+      
       var N = be32(nbytes * 8), parts = [], total = 0, c = 1;
       while (total < nbytes) { var w = H(cat(new Uint8Array([c & 255]), N, input)); parts.push(w); total += w.length; c++; }
       return cat.apply(null, parts).subarray(0, nbytes);
@@ -268,17 +219,8 @@
     };
   }
 
-  /* ============================================================
-   * 注册
-   * ============================================================ */
   var CIPHER_OPT = [{ k: 16, n: 'AES-128' }, { k: 24, n: 'AES-192' }, { k: 32, n: 'AES-256' }];
 
-  /* ✅ CTR-DRBG 已上线（第一百零二批实测）：官方 4321 条（CTR 2161 + Hash 2160
-     口径见下）全部通过。
-     突破点：取到 OpenSSL providers/implementations/rands/drbg_ctr.c 的 ctr_df()
-     原文，发现早期版本漏了两件事 —— ① IV 是【每个并行 BCC 链一个独立 16 字节
-     块】而非"4 字节拼在 S 前"；② BCC 之后还有【E(K,X) 再加密链】这一步。
-     补上后 DF=1 的 2161 条由 0 分直接全过。 */
   var DRBG_ENABLE_CTR = true;
   if (DRBG_ENABLE_CTR) ALGOS.push({
     id: 'ctr-drbg', name: 'CTR-DRBG（NIST SP 800-90A）', group: '单向哈希',
@@ -330,7 +272,7 @@
     params: HASH_NAMES
   });
 
-  /* 测试钩子：官方向量校验走完整 CAVS 流程，条目接口无法表达两次 generate */
+  
   if (typeof window !== 'undefined') {
     window.__nistDrbg = { ctr: CtrDrbg, hash: HashDrbg, hashNames: HASH_NAMES };
   } else if (typeof globalThis !== 'undefined') {

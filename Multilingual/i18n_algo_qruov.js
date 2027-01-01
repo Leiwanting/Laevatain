@@ -1,3 +1,29 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_qruov.js —— QR-UOV（商环 UOV）条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -42,7 +68,6 @@
       'Проверяет подпись QR-UOV. Порядок: из pk извлекается seed_pk и распаковывается P3 → mu = SHAKE256(seed_pk‖сообщение) → msg = выборка с отклонением от SHAKE256(mu‖salt) → из подписи восстанавливаются блочный вектор vinegar y и блочный вектор oil → для каждого i проверяется, равен ли коэффициент с номером perm(0)=0 выражения yᵀ·(2·(oil·Pi2) + y·Pi1) + oil·P3ᵀ·oil значению msg[i]. Совпадает с 16 наборами KAT официальной эталонной реализации: все подлинные подписи принимаются, а изменённое сообщение, изменённая подпись, изменённое salt, подменённый pk и полностью нулевая подпись все отвергаются.'
     ]
   };
-
 
   if (typeof I18N !== 'undefined' && I18N && typeof I18N.__ALGO_TABLES !== 'undefined') {
     I18N.__ALGO_TABLES.push(INFO);

@@ -24,13 +24,6 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * b207 · 算法 E / F / H + 模式 J / M
- *
- * 裁判口径：testvectors/b207_kat.json 的期望值全部由独立 Python 实现
- * （_gen_b207.py）产出，本文件是第二份独立实现，逐字节对拍。
- * 规范定义写在每个函数上方；未冒充「官方 KAT 对拍」。
- * ============================================================ */
 (function () {
   'use strict';
   var M32 = 0xffffffff;
@@ -67,8 +60,8 @@
     }
     return v;
   }
-  /* Chaskey ARX MAC：K1=2K、K2=2K1（GF(2^128)）；整块末块 XOR K1，
-     非整块 10* 填充后 XOR K2；末状态 XOR K 取前 16 字节。12 轮 / LTS 16 轮。 */
+  
+
   function chaskey(key, msg, rounds) {
     var k = wordsLE(key), k1 = dblLE(k), k2 = dblLE(k1), v = k.slice(), i, b, pad, last;
     var blocks = [];
@@ -86,7 +79,7 @@
     return packLE(xor4(v, k));
   }
 
-  /* ---- 内联 BLAKE2b-512（SS58 校验和用；项目无全局 blake2b） ---- */
+  
   var B2IV = [0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
               0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n];
   var B2SIG = [
@@ -140,7 +133,7 @@
     return out;
   }
 
-  /* RC4-drop：标准 RC4 KSA/PRGA，丢弃前 drop 字节密钥流后再异或。 */
+  
   function rc4drop(key, data, drop) {
     var S = new Uint8Array(256), i, j = 0, t;
     for (i = 0; i < 256; i++) S[i] = i;
@@ -159,7 +152,7 @@
     var z = 0, i, s = '', arr = Array.prototype.slice.call(b), out = [], n, r;
     while (z < arr.length && arr[z] === 0) z++;
     for (i = z; i < arr.length; i++) out.push(arr[i]);
-    /* 大整数除法（Base58 逐位），避免依赖 BigInt 之外的环境 */
+    
     var digs = [];
     for (i = 0; i < out.length; i++) {
       var carry = out[i];
@@ -173,7 +166,7 @@
     var s = String(str), z = 0, i, digs = [], out = [], carry, d, j;
     while (z < s.length && s[z] === '1') z++;
     for (i = 0; i < s.length; i++) digs.push(B58.indexOf(s[i]));
-    /* 逐位 58 进制 → 256 进制 */
+    
     var bytes = [];
     for (i = 0; i < digs.length; i++) {
       carry = digs[i];
@@ -191,7 +184,7 @@
     }
     return crc;
   }
-  /* StrKey（Stellar / XRP）：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) → Base58 */
+  
   function strkeyEnc(ver, payload) {
     var raw = new Uint8Array(1 + payload.length + 2), i;
     raw[0] = ver; for (i = 0; i < payload.length; i++) raw[1+i] = payload[i];
@@ -205,8 +198,8 @@
     if (c !== want) throw new Error('StrKey CRC16-XModem 校验失败');
     return { ver: raw[0], payload: raw.subarray(1, raw.length-2) };
   }
-  /* SS58（Polkadot）：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body)[:2] → Base58。
-     blake2b-512 由已上线全局函数提供；若不可用则明确报错，不静默降级。 */
+  
+
   function ss58Enc(pre, pub) {
     var body = new Uint8Array(1 + pub.length), i;
     body[0] = pre; for (i = 0; i < pub.length; i++) body[1+i] = pub[i];
@@ -226,8 +219,8 @@
     if (h[0] !== raw[raw.length-2] || h[1] !== raw[raw.length-1]) throw new Error('SS58 校验和失败');
     return { prefix: body[0], pub: body.subarray(1) };
   }
-  /* PMAC（Rogaway，整块消息路径）：L=E_K(0)，L_i=dbl(L_{i-1})，
-     Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。 */
+  
+
   function dblBE(L) {
     var out = new Uint8Array(16), c = L[0] >>> 7, i;
     for (i = 0; i < 15; i++) out[i] = ((L[i] << 1) | (L[i+1] >>> 7)) & 255;
@@ -252,8 +245,8 @@
     for (b = 0; b < 16; b++) x[b] = last[b] ^ Ls[blocks.length-1][b] ^ sigma[b];
     return E(x);
   }
-  /* XCBC（Black–Rogaway）：K1/K2/K3 = E_K(0x01/0x02/0x03 ×16)；
-     CBC-MAC(K1)，整块末块 XOR K2、非整块 10* 填充后 XOR K3。 */
+  
+
   function xcbc(key, msg) {
     var E = aesMakeBlockFn(key).enc, i, t, b;
     function constBlock(v) { var x = new Uint8Array(16); for (var j=0;j<16;j++) x[j]=v; return x; }
@@ -276,7 +269,7 @@
     }
     return E(x);
   }
-  /* LUKS2 头解析：magic/version/label/cipher/AF/KDF/segment/uuid 只读解析，不解密。 */
+  
   function luks2Parse(data) {
     var d = data instanceof Uint8Array ? data : new Uint8Array(data), i;
     if (d.length < 4096 + 2) throw new Error('LUKS2 头不足 4098 字节');
@@ -300,7 +293,7 @@
       segment_offset: Number(seg.offset || 0)
     };
   }
-  /* ESSIV salt = Hash(主密钥)。sha256/sha512 用已上线摘要；sm3 走全局函数。 */
+  
   function essivSalt(key, hashname) {
     if (hashname !== 'sha256') throw new Error('ESSIV 当前只接 sha256 后端');
     var fn = typeof sha256Bytes === 'function' ? sha256Bytes : (window.sha256Bytes);
@@ -309,7 +302,7 @@
     return r instanceof Uint8Array ? r : new Uint8Array(r);
   }
 
-  /* ---------- 测试钩子（供 t_b207.js 逐字节对拍，UI 不直接调用） ---------- */
+  
   window.__b207Test = {
     chaskey: chaskey, rc4drop: rc4drop, strkeyEnc: strkeyEnc, strkeyDec: strkeyDec,
     ss58Enc: ss58Enc, ss58Dec: ss58Dec, pmac: pmac, xcbc: xcbc,
@@ -321,7 +314,7 @@
   function X(b) { return bytesToHex(b instanceof Uint8Array ? b : new Uint8Array(b)); }
   function B(v) { return v instanceof Uint8Array ? v : new Uint8Array(v); }
 
-  /* ===== 算法 E · RC4-drop ===== */
+  
   [1536, 3072].forEach(function (drop) {
     reg({ id: 'rc4-drop' + drop, name: 'RC4-drop' + drop, group: '对称加密', stream: true, key: true,
       keyLabel: '密钥（Hex，1–32 字节）', oneway: false,
@@ -330,7 +323,7 @@
       dec: function (b, k) { var d = (typeof b === 'string') ? H(b) : B(b); return bytesOut(rc4drop(H(k), d, drop), 'hex'); } });
   });
 
-  /* ===== 算法 F · Chaskey ===== */
+  
   [[12, 'chaskey', 'Chaskey-12'], [16, 'chaskey-lts', 'Chaskey-LTS']].forEach(function (t) {
     reg({ id: t[1], name: t[2] + ' MAC', group: '认证加密', key: true, oneway: true,
       keyLabel: '密钥（Hex，16 字节）',
@@ -339,19 +332,29 @@
       dec: function () { throw new Error(t[2] + ' 是单向 MAC，不支持解密'); } });
   });
 
-  /* ===== 算法 H · 钱包地址 ===== */
+  
   reg({ id: 'strkey', name: 'StrKey（Stellar / XRP）', group: '编码', key: false, param: true,
     paramLabel: '版本字节（十进制，默认 48 = Ed25519 公钥 G…）', oneway: false,
     info: 'Stellar / XRP StrKey：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) 再做 Base58。编码/解码双向，CRC 不符明确报错。独立 Python 裁判逐字节对拍。',
-    enc: function (b, k, p) { var ver = parseInt(String(p || '48'), 10); if (isNaN(ver)) ver = 48; return strkeyEnc(ver, B(b)); },
+    enc: function (b, k, p) {
+      var ver = parseInt(String(p || '48'), 10);
+      if (isNaN(ver)) ver = 48;
+      if (ver < 0 || ver > 255) throw new Error('版本字节须为 0~255 的整数（当前 ' + ver + '）');
+      return strkeyEnc(ver, B(b));
+    },
     dec: function (b) { var s = String(b), d = strkeyDec(s); return bytesOut(d.payload, 'hex'); } });
   reg({ id: 'ss58', name: 'SS58（Polkadot 地址）', group: '编码', key: false, param: true,
     paramLabel: '地址前缀（十进制，默认 0 = Polkadot）', oneway: false,
     info: 'Polkadot SS58：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body) 前 2 字节校验和，再做 Base58。校验和不符明确报错。独立 Python 裁判逐字节对拍。',
-    enc: function (b, k, p) { var pre = parseInt(String(p || '0'), 10); if (isNaN(pre)) pre = 0; return ss58Enc(pre, B(b)); },
+    enc: function (b, k, p) {
+      var pre = parseInt(String(p || '0'), 10);
+      if (isNaN(pre)) pre = 0;
+      if (pre < 0 || pre > 255) throw new Error('地址前缀须为 0~255 的整数（当前 ' + pre + '；本实现为单字节前缀）');
+      return ss58Enc(pre, B(b));
+    },
     dec: function (b) { return bytesOut(ss58Dec(String(b)).pub, 'hex'); } });
 
-  /* ===== 模式 J · PMAC / XCBC ===== */
+  
   reg({ id: 'pmac', name: 'PMAC（AES-128 并行 MAC）', group: '认证加密', key: true, oneway: true,
     keyLabel: '密钥（Hex，16 字节）',
     info: 'Rogaway PMAC：L=E_K(0)，L_i=dbl(L_{i-1})，Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。可并行认证。本条目仅接受 16 字节整块消息；非整块请先用填充。独立双实现裁判。',
@@ -363,7 +366,7 @@
     enc: function (b, k) { return bytesOut(xcbc(H(k), B(b)), 'hex'); },
     dec: function () { throw new Error('XCBC-MAC 是单向 MAC，不支持解密'); } });
 
-  /* ===== 模式 M · LUKS2 头解析 / ESSIV ===== */
+  
   reg({ id: 'luks2-hdr', name: 'LUKS2 头解析（只读）', group: '密钥工具', key: false, oneway: true,
     info: 'LUKS2 on-disk 头只读解析：校验 magic/version，读出 JSON area 的 label / uuid / cipher / AF 参数 / Argon2 KDF / segment offset。不解密、不改动磁盘。独立 Python 构造样本逐字段对拍。',
     enc: function (b) { var d = (typeof b === 'string') ? H(b) : B(b); return JSON.stringify(luks2Parse(d)); },

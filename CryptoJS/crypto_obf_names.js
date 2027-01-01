@@ -23,29 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_obf_names.js —— 第 188 批 / 第 189 批修订
- *
- * b188：54 个既有档位统一改成「{英文简称} {中文}」显示名；
- *       新增 WASM / Rust / PHP / Shell 四个语言子类，各 3 档。
- * b189：按「无独立运行裁判不上架、要求未满足不上架」的规矩撤下 9 档：
- *       · Rust 3 / PHP 3 —— 本环境无 rustc / php，只有逆变换逐字节还原 +
- *         结构断言，不是编译实跑，不构成独立裁判；
- *       · WASM 3 —— 二进制格式没有注释语法，两行 LsCT 署名无法落在
- *         「文件最上面一行」，写进自定义段属格式变通，按规矩不上架。
- *       引擎、译文与验收代码全部保留在源目录（OBF.engines 仍 11 个），
- *       待有编译器 / 用户认可 WASM 二进制格式豁免后再挂回。
- *       仅 Shell 3 档达标：bash 实跑 stdout + 退出码，署名 shebang 例外
- *       沿用 b180 已确立的规矩（源文件自带 #! / BOM 保留在署名之前）。
- * 署名头仍用 LABEL（纯中文），不会拼成「XOR 字符串加密算法混淆」。
- * b196：署名两行改版（首行去尾随空格、第二行带 Version<版本> <批次> 与 Owner），
- *       由 OBF.lsctVersion() 统一供给；档位名仍取 LABEL，不因显示名改动而变化。
- * b192：Rust/PHP 六档以 rustc 1.100.0 + php-wasm 8.3 固化真裁判挂回，
- *       WASM 新增 swap / pad 两档；引擎、译文、KAT、验收代码全部在位。
- */
+
 (function (root) {
   'use strict';
 
-  /* ---------------- 1. 既有档位显示名 ---------------- */
+  
   var DISPLAY = {
     'lua-obf-lite': 'Lex 词法压缩',
     'lua-obf-rename': 'Scope 局部重命名',
@@ -111,7 +93,7 @@
     }
   }
 
-  /* ---------------- 2. 新语言公共件 ---------------- */
+  
   var OBF = root.OBF;
   if (!OBF) return;
 
@@ -126,9 +108,9 @@
   }
   function B(s) { return OBF.l2b(s); }
 
-  /* ---- 通用词法切片工具：只做定长替换，不重建语法树 ---- */
+  
   function scanQuotes(src, quotes) {
-    /* 返回字符串/注释保护区间 [a,b) */
+    
     var out = [], i = 0, n = src.length;
     while (i < n) {
       var q = src.charAt(i);
@@ -156,7 +138,7 @@
   }
   function editsApply(src, edits) { return OBF.applyEdits(src, edits); }
 
-  /* ---- Rust：Min / Concat / Radix ---- */
+  
   function rustTransform(src, v) {
     var g = scanQuotes(src, ['"']);
     var e = [];
@@ -164,7 +146,7 @@
       var re = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g, m;
       while ((m = re.exec(src))) e.push({ a: m.index, b: m.index + m[0].length, rep: '' });
     } else if (v === 'concat') {
-      /* "abc" -> concat!("a", "bc")：concat! 产生同类型 &'static str */
+      
       for (var i = 0; i < g.length; i++) {
         var t = g[i]; if (t.q !== '"') continue;
         var inner = src.slice(t.a + 1, t.b - 1);
@@ -187,7 +169,7 @@
     return editsApply(src, e);
   }
 
-  /* ---- PHP：Xstr / Eval / Opaque ---- */
+  
   function phpTransform(src, v) {
     var g = scanQuotes(src, ['"', "'"]);
     var e = [];
@@ -212,7 +194,7 @@
         e.push({ a: a2, b: b2, rep: '(' + lo + ' + ' + hi + ')' });
       }
     } else if (v === 'eval') {
-      /* 整块封装：载荷与解码器同处一文件，只增加静态阅读成本 */
+      
       var sp = OBF.splitPre(S(src));
       var payload = S(B(sp.body));
       var b64 = '';
@@ -225,15 +207,14 @@
         b64 += c2 === undefined ? '=' : CH[((c2 & 15) << 2) | (c3 === undefined ? 0 : c3 >> 6)];
         b64 += c3 === undefined ? '=' : CH[c3 & 63];
       }
-      /* b192：eval 的字符串必须先以 ?> 进入 HTML 模式，载荷里自带的 <?php
-         才会被重新当作开标签解析；直接 eval(整份 PHP 文件) 会把 '<' 当代码，
-         PHP 报 "unexpected token <"（php-wasm 8.3 真裁判抓到）。 */
+      
+
       return sp.bom + sp.shebang + sp.doctype +
         '<?php eval("?>" . base64_decode("' + b64 + '")); ?>' + '\n';
     }
     return editsApply(src, e);
   }
-  /* eval 档的逆变换：从 base64 载荷还原正文（裁判用） */
+  
   function phpEvalInverse(src) {
     var m = /eval\("?>"\s*\.\s*base64_decode\("([A-Za-z0-9+/=]+)"\)\)/.exec(src) ||
             /eval\(base64_decode\("([A-Za-z0-9+/=]+)"\)\)/.exec(src);
@@ -251,19 +232,6 @@
     try { return new TextDecoder('utf-8').decode(u); } catch (e) { return OBF.b2l(u); }
   }
 
-  /* ---- Shell：Ansi / Var / Noop / Quote / Arith / Brace ---- */
-  /* b198（深挖）：旧实现全用「全局正则 + 只看单引号」的裸匹配，bash 实跑
-   * 抓出 6 组静默语义破坏：
-   *   · quoted/unquoted heredoc 正文里的 'a' 被 ansi/quote 改写 → 输出变化；
-   *   · heredoc 正文里的 $name 被 var/brace 改写 → 输出变化；
-   *   · 单引号 / $'…' / 转义 \$ 里的 $name 被 var/brace 改写 → 输出变化；
-   *   · heredoc 正文里的注释行/空行被 noop 插入 ':' → 多输出一行。
-   * 根因：没有「上下文保护区」。这里先扫描出四类区间，所有变换按区间过滤。
-   *   h  = heredoc 正文（起始行之后、到定界符行），任何档位都不碰；
-   *   q1 = 单引号字面量（ansi/quote 的目标本身，var/brace 必须跳过）；
-   *   q2 = 双引号 / ANSI-C $'…' 字面量（ansi/quote/var/brace 都跳过）；
-   *   x  = 转义的 \$（\$name 里的 $ 是字面量，不能加花括号）。
-   * 宁可少改绝不改坏：识别不出的上下文一律不改写。 */
   function inAny(R, a, b) {
     for (var i = 0; i < R.length; i++) if (a < R[i][1] && b > R[i][0]) return true;
     return false;
@@ -280,9 +248,8 @@
       }
       m = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/g;
       while ((z = m.exec(lines[i]))) {
-        /* b200：起始行的 <<'EOF' / <<-"EOF" 本身也必须保护。
-         * 旧实现只保护「正文」，定界符里的单引号串被 ansi 改成
-         * <<$'\x45\x4f\x46'，quoted heredoc 的引号语义随之变得脆弱。 */
+        
+
         hd.push([offs[i] + z.index, offs[i] + z.index + z[0].length]);
         pending = z[2];
       }
@@ -306,25 +273,22 @@
         var t = lines[i].trim(), pos = off;
         off += lines[i].length + 1;
         if (i === 0 && t.indexOf('#!') === 0) { out.push(':'); continue; }
-        /* heredoc 正文里插 ':' 会被 cat 原样吐出，必须跳过 */
+        
         if (inAny(C.h, pos, pos + 1)) continue;
         if (t === '' || t.charAt(0) === '#') out.push(':');
       }
       return out.join('\n');
     }
     if (v === 'ansi') {
-      /* b200：旧实现用 /'([允许字符]+)'/ 全局正则「自己找引号配对」，
-       * 在 printf '%s\n' 'a$HOME b' 里会把「上一个串的结束引号」和
-       * 「下一个串的开始引号」之间的空格误当成单引号串，改成 $'\x20'，
-       * 直接吃掉参数分隔符（不报错、只输出错）。
-       * 改为只遍历 shContext 按词法正确配对的 q1 区间。 */
+      
+
       for (var qi = 0; qi < C.q1.length; qi++) {
         var seg = C.q1[qi];
         a = seg[0]; b = seg[1];
         if (inAny(C.h, a, b) || inAny(C.hd, a, b)) continue;
         var body = src.slice(a + 1, b - 1);
-        /* 只放行可打印 ASCII 且不含反斜杠 / 反引号的单行内容；
-         * 含 \n、\\、` 的一律跳过，宁可少改绝不改坏。 */
+        
+
         if (!body.length || !/^[\x20-\x7E]+$/.test(body) ||
             body.indexOf('\\') >= 0 || body.indexOf('`') >= 0) continue;
         hx = '';
@@ -343,7 +307,7 @@
     return editsApply(src, e);
   }
 
-  /* ---- WASM：LEB128 + section 重编码 ---- */
+  
   function readUleb(b, p) {
     var v = 0, sh = 0, c, start = p;
     do { c = b[p++]; v += (c & 0x7f) * Math.pow(2, sh); sh += 7; } while (c & 0x80);
@@ -388,13 +352,13 @@
         var bs = readUleb(pl, q);
         var body = pl.slice(bs.next, bs.next + bs.v);
         q = bs.next + bs.v;
-        /* 函数体格式：vec(locals) + instr + 0x0b(end) */
+        
         if (body.length && body[body.length - 1] === 0x0b) {
           if (v === 'nop') {
             body.splice(body.length - 1, 0, 0x01);
           } else {
             var nb = [], k = 0, changed = false;
-            /* locals vec：count + (n,type) 对，整体原样搬 */
+            
             var lc = readUleb(body, k);
             var lEnd = lc.next + lc.v * 2;
             for (k = 0; k < lEnd && k < body.length; k++) nb.push(body[k]);
@@ -425,10 +389,8 @@
       var pl2 = sections[s].payload;
       bodyBytes = bodyBytes.concat([sections[s].id], writeUleb(pl2.length), pl2);
     }
-    /* b192 两个新变体：只动「承载署名的自定义段」，不动任何标准 section。
-       WebAssembly 规范允许自定义段出现在任意 section 之间，验证器忽略其内容，
-       故 swap（把 lsct 挪到 magic 之后）与 pad（段内尾部补 8 个零字节）都不改
-       模块语义，仍由 WebAssembly.instantiate 逐档实跑验收。 */
+    
+
     var sigPayload = wasmSignature(label), sigBytes;
     if (v === 'pad') {
       var padded = Array.prototype.slice.call(sigPayload);
@@ -443,15 +405,15 @@
     return new Uint8Array(out);
   }
 
-  /* ---------------- 3. 引擎与条目 ---------------- */
+  
   var LANGS = {
     wasm: { group: 'WASM 混淆', variants: ['nop', 'csplit', 'cust', 'swap', 'pad'], ext: 'wasm' },
     rust: { group: 'Rust 混淆', variants: ['min', 'concat', 'radix'], ext: 'rs' },
     php:  { group: 'PHP 混淆',  variants: ['xstr', 'eval', 'opaque'], ext: 'php' },
     sh:   { group: 'Shell 混淆', variants: ['ansi', 'var', 'noop'],    ext: 'sh' }
   };
-  /* b189：只上架有独立运行裁判且署名合规的档位。引擎仍全部注册，
-     但 reg() 只读这里 —— 未达标档不会出现在 ALGOS / 清单 / 界面 / i18n。 */
+  
+
   var PUBLISHED = ['sh-obf-ansi', 'sh-obf-var', 'sh-obf-noop'];
 
   var NAMES = {
@@ -509,8 +471,8 @@
         var sp = OBF.splitPre(S(bytes));
         var body, outBytes;
         if (lang === 'wasm') {
-          /* 二进制：署名进自定义段，不能走文本 headText；也不能 splitPre，
-             BOM / shebang 对 wasm 是无意义的字节，强行拼会破坏 magic。 */
+          
+
           return wasmTransform(
             bytes instanceof Uint8Array ? bytes : B(S(bytes)),
             variant, label || LABEL[lang][variant]);
@@ -519,17 +481,12 @@
         else if (lang === 'php') body = phpTransform(sp.body, variant);
         else body = shTransform(sp.body, variant);
         var head = OBF.headText(lang, label || LABEL[lang][variant]);
-        /* PHP 标签外的内容会原样输出到 stdout（inline HTML）。
-           把署名塞在文件最前面会多输出两行，语义不等价——必须放进 <?php 内部。
-           这是四门新语言里唯一需要特判的一门。 */
-        /* PHP 标签外的文本会原样输出，署名必须放进 <?php 内部。
-           b192：head 含中文，绝不能随 body 一起走 B()（Latin-1 会把汉字码位
-           截断成乱码字节）。前缀与正文按字节原样还原，署名单独 UTF-8 编码。 */
+
         var headUtf = head, phpPre = null, phpRest = null;
         if (lang === 'php') {
           var pi = body.indexOf('<?php');
           if (pi >= 0) {
-            /* 不额外多吃一个换行：否则删掉署名后还原的正文会比原文多一行 */
+            
             phpPre = body.slice(0, pi + 5);
             phpRest = body.slice(pi + 5).replace(/^\r?\n/, '');
           }
@@ -543,28 +500,10 @@
     });
   });
 
-
-  /* ===== b190：继续代码混淆线（不再反复上架/撤下） =====
-   * 1) WASM 3 档挂回。独立运行裁判是 Node WebAssembly.instantiate 逐档实跑
-   *    （b188 已通过，b189 的 t_obf_lang 仍复跑通过）。二进制格式物理上不存在
-   *    「文本首行」，两行 LsCT 署名写入名为 lsct 的自定义段；这是格式约束，
-   *    不是未达标，INFO 首段已如实写明。此处显式登记豁免，避免再来回改。
-   * 2) Shell 新增 3 档，全部以 bash 实跑 stdout + 退出码为独立裁判。
-   * 3) Rust / PHP 6 档保持不注册：本环境 rustc / php 均不可获取（出口 403，
-   *    tree-sitter / wabt 亦不可用）。期间不再反复，待编译器到位一次性挂回。
-   */
   PUBLISHED.push('wasm-obf-nop', 'wasm-obf-csplit', 'wasm-obf-cust',
                  'sh-obf-quote', 'sh-obf-arith', 'sh-obf-brace');
-  /* ===== b192：Rust / PHP 六档挂回，WASM 再补两档 =====
-   * 旧规矩「没独立运行裁判不上架」这次是满足的，不是变通：
-   *   · rustc 1.100.0（_vendor/rustc-1.100.0-x86_64-unknown-linux-gnu）本机
-   *     编译并执行 5 组样本；
-   *   · php-wasm 8.3（PHP 8.3.36）runStream 实跑 6 组样本；
-   *   · 11 组的 原始源码 / 混淆输出 / stdout / 退出码 全部固化进
-   *     Json/rust_php_obf_kat.json，t_obf_native.js 逐字节比对，不依赖编译器常驻；
-   *   · WASM 五档一律 Node WebAssembly.instantiate 实跑（lsct 自定义段为
-   *     二进制格式豁免，b190 已登记）。
-   * 期间反复上架/撤下的那六档到此定死，不再动。 */
+  
+
   PUBLISHED.push('rust-obf-min', 'rust-obf-concat', 'rust-obf-radix',
                  'php-obf-xstr', 'php-obf-eval', 'php-obf-opaque',
                  'wasm-obf-swap', 'wasm-obf-pad');
@@ -583,9 +522,6 @@
   INFO_LANG['sh-obf-arith'] = 'Shell 源码混淆（算术展开编码）：' + DETAIL.arith + _tail;
   INFO_LANG['sh-obf-brace'] = 'Shell 源码混淆（变量花括号展开）：' + DETAIL.brace + _tail;
 
-  /* b198：统一走 shContext 的四类保护区，不再各自用「只看单引号」的裸正则。
-   * skipQ1=false 用于 quote 档（它的匹配对象本身就是单引号字面量）；
-   * 其余档位连单引号内部也一并跳过。 */
   function _outsideCtx(src, re, build, skipQ1) {
     var C = shContext(src), e = [], m, a, b;
     while ((m = re.exec(src))) {
@@ -601,10 +537,8 @@
     var e = [], m, n, a, b;
     var C = shContext(src);
     if (v === 'quote') {
-      /* b200：与 ansi 同款根因 —— 裸正则会把「上串结束引号」和「下串
-       * 开始引号」之间的空格误配成一个单引号串。改走 q1 词法区间。
-       * 只放行纯 ASCII 且不含 $ ` \ " 的内容：双引号里 $ 会展开、反引号
-       * 会命令替换，放行它们就是静默语义破坏。 */
+      
+
       for (var qj = 0; qj < C.q1.length; qj++) {
         var sg = C.q1[qj]; a = sg[0]; b = sg[1];
         if (inAny(C.h, a, b) || inAny(C.hd, a, b)) continue;

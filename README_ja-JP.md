@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
+  <img src="https://img.shields.io/badge/Version-4.8.11--b257-1a56a8?style=for-the-badge" alt="4.8.11 b257" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -26,12 +26,12 @@
 
 **純フロントエンドでオフライン動作する**暗号ツールボックスです。単一ページの HTML アプリで、バックエンド不要・ネットワーク不要・データのアップロードは一切ありません。
 
-現在 **623 件のアルゴリズム**を内蔵（32 分野。正式な件数は `算法清单.txt` の `TOTAL|623` に準拠）。符号化、ハッシュ、対称暗号、非対称暗号、耐量子、楕円曲線と高等代数、しきい値暗号、認証付き暗号、チェックサム、および 18 種のコード難読化を網羅します。
+現在 **635 件のアルゴリズム**を内蔵（32 分野。正式な件数は `算法清单.txt` の `TOTAL|635` に準拠）。符号化、ハッシュ、対称暗号、非対称暗号、耐量子、楕円曲線と高等代数、しきい値暗号、認証付き暗号、チェックサム、および 18 種のコード難読化を網羅します。
 
 - **ライセンス**：**AGPL-3.0-only**（GNU AGPL v3 全文は `LICENSE`。§13 のネットワーク条項は SaaS を対象。第三者コンポーネントは各自のライセンスを保持。`THIRD_PARTY_NOTICES.md` 参照）
 - **商用ライセンス**：現在**提供していません**。著作権者が将来開放する場合は別途告知します
 - **第三者由来**：`THIRD_PARTY_NOTICES.md` 参照
-- **バージョン**：`4.2.5 / b218`（2026-12-07、VERSION / version.js 参照。SemVer 準拠、コード名なし）
+- **バージョン**：`4.8.11 / b257`（2027-01-01、VERSION / version.js 参照。SemVer 準拠、コード名なし）
 - **正式名称**：`Laevatain_sky's Cryptography Toolbox`（12 言語すべてで翻訳しません）
 
 > **ライセンス変更の経緯**：b202 でオリジナル部分を MIT から GPL-3.0-only へ、今回さらに **AGPL-3.0-only**
@@ -70,7 +70,7 @@ python3 -m http.server 8000   # その後 http://localhost:8000 を開く
 
 - **純フロントエンド**：すべての演算はブラウザ内で完結し、鍵と平文は**端末から出ません**
 - **オフライン動作**：CDN に依存せず、ネットワーク要求もしません（README の徽章はドキュメント画像で実行時には読み込みません）
-- **623 アルゴリズム / 32 分野**：古典暗号から耐量子まで（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 パラメータ / FrodoKEM（640/976/1344） / Falcon 検証・署名・鍵生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256）。さらに 18 種のコード難読化（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
+- **635 アルゴリズム / 32 分野**：古典暗号から耐量子まで（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 パラメータ / FrodoKEM（640/976/1344） / Falcon 検証・署名・鍵生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256）。さらに 18 種のコード難読化（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
 - **国密を完全収録**：SM2（署名 / 暗号化 / 鍵交換）、SM3、SM4、SM9（識別ベース暗号）、ZUC-128
 - **公式ベクトルで検証**：中核アルゴリズムは RFC / NIST / BIP / 3GPP / 公式参照実装と照合
 - **内蔵セルフテスト**：画面のボタンひとつで各アルゴリズムの可用性を一括確認
@@ -79,15 +79,15 @@ python3 -m http.server 8000   # その後 http://localhost:8000 を開く
 
 ## アルゴリズム網羅
 
-下表は `算法清单.txt` の 32 分野別集計で、合計 **623**（ファイル末尾の `TOTAL|623` と一致）。
+下表は `算法清单.txt` の 32 分野別集計で、合計 **635**（ファイル末尾の `TOTAL|635` と一致）。
 b202 で追加した SIPHash-128、TupleHash、ParallelHash、Makefile/jq/sed 難読化なども算入済みです。
 
 | 分野 | 件数 | 代表 |
 |---|---|---|
 | エンコード | 29 | Base64/32/58/85/91、Bech32/32m、BIP-39、Punycode、CBOR |
 | 古典暗号 | 6 | ヴィジュネル、Atbash、アフィン、レールフェンス、Playfair、ベーコン |
-| 一方向ハッシュ | 106 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
-| 対称暗号 | 143 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| 一方向ハッシュ | 108 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| 対称暗号 | 144 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
 | 非対称暗号 | 40 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
 | デジタル署名 | 9 | ECDSA、DSA、SM2 署名、PASETO v2/v4.public |
 | 鍵ツール | 6 | keygen（19 種）、鍵導出、X25519、TLS 1.3 HKDF-Expand-Label、age keygen |
@@ -99,7 +99,7 @@ b202 で追加した SIPHash-128、TupleHash、ParallelHash、Makefile/jq/sed �
 | 鍵導出 | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
 | 耐量子（署名・鍵生成） | 30 | Falcon 検証/署名/鍵生成、XMSS、LMS、SLH-DSA |
 | コード難読化（18 種） | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
-| **合計** | **623** | `TOTAL|623` と一致 |
+| **合計** | **635** | `TOTAL|635` と一致 |
 
 完全な一覧は `算法清单.txt`（プロジェクトルート、実測時間付き）を参照してください。
 
@@ -245,7 +245,7 @@ bls_const.js / pqc_*.js        ペアリング定数と耐量子コア
 CryptoJS/                      中核スクリプト（各ファイル先頭に AGPL-3.0-only と §13 を明記）
 bundle-*.js                    上記を読み込み順に結合したもの
 version.js / VERSION           バージョンの単一情報源
-算法清单.txt                   623 件の完全一覧（TOTAL|623）
+算法清单.txt                   635 件の完全一覧（TOTAL|635）
 LICENSE                        GNU AGPL v3.0 全文（FSF 公式 .txt 逐字、34,523 B）
 THIRD_PARTY_NOTICES.md         第三者由来とライセンス
 NOTICE                         著作権 / -only の扱い / LICENSE 検証
@@ -265,6 +265,11 @@ README.md / README_zh-CN.md / README_ja-JP.md / README_ko-KR.md   4 言語ドキ
 Copyright (C) 2026 Laevatain_sky (Laevatian) · オリジナル部分は **AGPL-3.0-only**、全文は `LICENSE`。
 
 ## 反難読化パラメータ（任意、通常は空欄で可）
+
+> Lua 難読化では毎回**補助変数名をランダム化**します（エンジン自体は検証用に
+> 決定的なまま）。`seed=123` で前回のファイルを再現できます。`names=_ovoy` は
+> **最初の**補助名のみ変更します。特定の名前は `names=_z7nb:_ovoy`、
+> 全ては `prefix=Foo` を使ってください。
 
 難読化産物で「復号」を押すと自動的に復元します。パラメータ欄が必要なのは、産物が途中で切れている、
 デコーダが削除されている、あるいは値を強制指定したい場合だけです：

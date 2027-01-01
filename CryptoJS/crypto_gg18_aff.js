@@ -23,43 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（三）：Π^aff-g（仿射变换证明）
- * ------------------------------------------------------------
- * 证明目标（statement）：
- *   给定 Paillier 公钥 N、Ring-Pedersen 参数 (Ñ,s,t)、椭圆曲线生成元 g，
- *   以及密文 C（其明文 m 证明方【不知道】），证明：
- *
- *       X = g^x                                  （x 的群承诺）
- *       Y = (1+N)^y · ρ_y^N  mod N²              （y 的 Paillier 加密）
- *       D = C^x · (1+N)^y · ρ^N  mod N²          （对 C 做仿射变换）
- *
- *   且 |x| ≲ 2^{ℓ+ε}、|y| ≲ 2^{ℓ'+ε}，全程不泄露 x、y。
- *
- * 用途：CGGMP21 的 MtA-with-check 里，接收方计算 c₂ = aⱼ ⊙ C ⊖ Enc(β')
- *   之后必须证明「我确实是用同一个 x 做的数乘与同一个 y 做的加法」。
- *   缺了这道，接收方可以随意构造 c₂，把 MtA 的结果带偏而不被发现。
- *
- * statement 来源（不是凭记忆）：
- *   docs.rs/paillier-zk 的 paillier_affine_operation_in_range 模块明确写出
- *   「Called Πaff-g or Πaff-g in the CGGMP21 paper」，并给出
- *       C is some ciphertext; Y = encrypt(y, nonce_y); X = g*x;
- *       D = oadd(enc(y,nonce), omul(x,C))
- *   即 D = C^x ⊕ Enc(y)。本文件按此实现。
- *
- * ⚠ 范围界的真实含义（必须说清，否则会被误用）：
- *   界是 |z1| ≤ 2^{ℓ+ε}、|z2| ≤ 2^{ℓ'+ε}，而 z1 = α + e·x、|e| ≤ q。
- *   所以它能挡住的是 |x| 大到让 e·x 超过 2^{ℓ+ε} 的情形，
- *   即实际保证的是 |x| ≲ 2^{ℓ+ε}/q ≈ 2^{ℓ+ε−256}，【不是】精确的 ±2^ℓ。
- *   这不影响它的真实用途：ℓ=256、ε=384 时界约 2^640，而 N 是 1024 位，
- *   2^640 << N，足以杜绝 MtA 里的 mod N 静默回绕 —— 这才是这道证明的目的。
- *
- * ⚠ 五个代数等式对【超范围】的作弊者同样成立，真正抓住他的只有范围界。
- *   测试里必须专门构造「五等式全过 + z 越界」的样本，否则范围界写成恒真也全绿。
- *
- * ⚠ 负指数：e 可为负，ρ^e、C^e、Y^e 必须先 modinv 再算，不能取绝对值。
- *   指数本身【不】取模（ord(s) 不是 Ñ），一律走 powS()。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -88,9 +52,10 @@
   }
   function hex(v) { return v.toString(16); }
 
-  /* ---- Fiat–Shamir 挑战：e ∈ [-q, q]，有符号 ---- */
-  function affChallenge(pk, rp, C, D, Y, X, A, Ay, Bx, By, E, S, R, l, lp, eps) {
-    var h = 'gg18-pi-aff|' + hex(pk.n) + '|' + hex(rp.N) + '|' + hex(rp.s) + '|' + hex(rp.t) + '|' +
+  
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function affChallenge(pk, rp, C, D, Y, X, A, Ay, Bx, By, E, S, R, l, lp, eps, sid) {
+    var h = fsPrefix(sid) + 'gg18-pi-aff|' + hex(pk.n) + '|' + hex(rp.N) + '|' + hex(rp.s) + '|' + hex(rp.t) + '|' +
       hex(C) + '|' + hex(D) + '|' + hex(Y) + '|' +
       hex(X.x) + '|' + hex(X.y) + '|' +
       hex(A) + '|' + hex(Ay) + '|' + hex(Bx) + '|' + hex(By) + '|' +
@@ -101,10 +66,7 @@
     return digestToBig(affSha512(bytes)) % (2n * cv.n + 1n) - cv.n;
   }
 
-  /* ---- 证明 ----
-     x,y: 秘密；rho: D 的随机因子；rhoY: Y 的随机因子
-     C  : 输入密文（明文未知） */
-  function affProve(x, y, rho, rhoY, pk, rp, C, l, lp, eps) {
+  function affProve(x, y, rho, rhoY, pk, rp, C, l, lp, eps, sid) {
     var Z = ZK(), cv = curveOf(AFF_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
     var N = pk.n, N2 = pk.n2, Nh = rp.N;
@@ -125,9 +87,8 @@
       beta = Z.randSigned(lp + eps);
       r = Z.randUnit(pk);
       rY = Z.randUnit(pk);
-      /* 论文原文：μ ← ±2^ℓ·Ñ、γ ← ±2^{ℓ+ε}·Ñ（Ñ 因子保证 Pedersen 承诺的隐藏性）。
-         套件（一）Π^enc 原本写成 ±2^{ℓ+16} / ±2^{ℓ+ε+16}（比论文弱），
-         本批已一并修正为论文取值，两处现在一致。 */
+      
+
       mu = Z.randSigned(l) * Nh;
       gamma = Z.randSigned(l + eps) * Nh;
       nu = Z.randSigned(lp) * Nh;
@@ -142,7 +103,7 @@
       R = cv.mul(((alpha % q) + q) % q, Gp);
       if (!R) throw new Error('EC 点乘失败（R）');
 
-      e = affChallenge(pk, rp, C, D, Y, X, A, Ay, Bx, By, E, S, R, l, lp, eps);
+      e = affChallenge(pk, rp, C, D, Y, X, A, Ay, Bx, By, E, S, R, l, lp, eps, sid);
       z1 = alpha + e * x;
       z2 = beta + e * y;
       z3 = gamma + e * mu;
@@ -163,20 +124,20 @@
     };
   }
 
-  /* ---- 验证：五个代数等式 + 两个范围界 ---- */
-  function affVerify(pf, pk, rp) {
+  
+  function affVerify(pf, pk, rp, sid) {
     var Z = ZK(), cv = curveOf(AFF_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
     var N = pk.n, N2 = pk.n2, Nh = rp.N;
     var out = { ok: false, checks: {}, why: [] };
 
-    /* ① 挑战可复现 */
+    
     var e2 = affChallenge(pk, rp, pf.C, pf.D, pf.Y, pf.X, pf.A, pf.Ay, pf.Bx, pf.By,
-      pf.E, pf.S, pf.R, pf.l, pf.lp, pf.eps);
+      pf.E, pf.S, pf.R, pf.l, pf.lp, pf.eps, sid);
     out.checks.challenge = (e2 === pf.e);
     if (!out.checks.challenge) out.why.push('Fiat–Shamir 挑战不匹配');
 
-    /* ② 范围界（抓作弊者的那一道） */
+    
     var B1 = (1n << BigInt(pf.l + pf.eps)) + q * (1n << BigInt(pf.l));
     var B2 = (1n << BigInt(pf.lp + pf.eps)) + q * (1n << BigInt(pf.lp));
     out.checks.rangeX = (pf.z1 <= B1 && pf.z1 >= -B1);
@@ -184,32 +145,32 @@
     if (!out.checks.rangeX) out.why.push('z1 超界 —— x 很可能不在承诺范围内');
     if (!out.checks.rangeY) out.why.push('z2 超界 —— y 很可能不在承诺范围内');
 
-    /* ③ EC 等式：g^z1 == R · X^e */
+    
     var Le = cv.mul(((pf.z1 % q) + q) % q, Gp);
     var Re = cv.mul(((pf.e % q) + q) % q, pf.X);
     var Re2 = cv.add(pf.R, Re);
     out.checks.ec = !!(Le && Re2 && Le.x === Re2.x && Le.y === Re2.y);
     if (!out.checks.ec) out.why.push('EC 等式不成立（X 与 z1 用的不是同一个 x）');
 
-    /* ④ 仿射等式：C^z1 · (1+N)^z2 · w^N == A · D^e mod N² */
+    
     var l4 = (Z.powS(pf.C, pf.z1, N2) * Z.powS(1n + N, pf.z2, N2) * Z.powm(pf.w, N, N2)) % N2;
     var r4 = (pf.A * Z.powS(pf.D, pf.e, N2)) % N2;
     out.checks.affine = (l4 === r4);
     if (!out.checks.affine) out.why.push('仿射等式不成立（D 不是 C^x ⊕ Enc(y)）');
 
-    /* ⑤ Y 等式：(1+N)^z2 · wY^N == Ay · Y^e mod N² */
+    
     var l5 = (Z.powS(1n + N, pf.z2, N2) * Z.powm(pf.wY, N, N2)) % N2;
     var r5 = (pf.Ay * Z.powS(pf.Y, pf.e, N2)) % N2;
     out.checks.encY = (l5 === r5);
     if (!out.checks.encY) out.why.push('Y 等式不成立（Y 里的 y 与 D 里的不是同一个）');
 
-    /* ⑥ Ring-Pedersen 等式（x 侧）：s^z1 · t^z3 == Bx · E^e mod Ñ */
+    
     var l6 = (Z.powS(rp.s, pf.z1, Nh) * Z.powS(rp.t, pf.z3, Nh)) % Nh;
     var r6 = (pf.Bx * Z.powS(pf.E, pf.e, Nh)) % Nh;
     out.checks.pedX = (l6 === r6);
     if (!out.checks.pedX) out.why.push('Ring-Pedersen 等式（x 侧）不成立');
 
-    /* ⑦ Ring-Pedersen 等式（y 侧）：s^z2 · t^z4 == By · S^e mod Ñ */
+    
     var l7 = (Z.powS(rp.s, pf.z2, Nh) * Z.powS(rp.t, pf.z4, Nh)) % Nh;
     var r7 = (pf.By * Z.powS(pf.S, pf.e, Nh)) % Nh;
     out.checks.pedY = (l7 === r7);
@@ -323,7 +284,7 @@
         }
         var pk = Z.paillier(bits);
         var rp = Z.ringPedersen(bits);
-        /* C 的明文 m 由工具随机生成 —— 证明方【不】知道它，这正是 Π^aff 的设定 */
+        
         var m = Z.randSigned(l);
         var rhoC = Z.randUnit(pk);
         var C = Z.encP(pk, m, rhoC);

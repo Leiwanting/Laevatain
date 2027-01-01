@@ -23,46 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * b202 加密算法线：6 个新条目
- *
- *  ① SipHash-128-2-4 / SipHash-128-4-8（128 位输出）
- *     裁判：veorq/SipHash 官方 siphash.c 原样编译（codeload 拉取），
- *     用 outlen=16 分支产出 64 组 KAT；2-4 与 4-8 分别以 -DcROUNDS/-DdROUNDS
- *     编译，两组向量互不相同。JS 侧用 BigInt 精确复刻 64 位运算。
- *     ⚠ 128 位分支与 64 位分支有三处不同，漏一处就全错且不报错：
- *       · 初始化 v1 ^= 0xee
- *       · 终结 v2 ^= 0xee（不是 0xff）
- *       · 输出前 8 字节后 v1 ^= 0xdd，再跑 d 轮，输出后 8 字节
- *
- *  ② TupleHash128 / TupleHash256（NIST SP 800-185）
- *  ③ ParallelHash128 / ParallelHash256（NIST SP 800-185）
- *     裁判：XKCP 官方 SP800-185.c + KeccakSponge.c + KeccakHash.c +
- *     KeccakP-1600-opt64.c 编译出的 genkat，126 组 rc=0 全通过。
- *     JS 侧复用 crypto_core.js 已上线的 cshake128/256Digest（0x04 suffix）、
- *     shake128/256Digest（0x1F suffix）、leftEncode / rightEncode。
- *
- *     TupleHash = cSHAKE( Σ [left_encode(8·|Xi|) ‖ Xi] ‖ right_encode(8L),
- *                        L, "TupleHash", S )
- *
- *     ParallelHash：XKCP 的 finalNode 等价于
- *       cSHAKE( left_encode(B) ‖ Σ SHAKE(Xi, 2·security/8)
- *               ‖ right_encode(nBlocks) ‖ right_encode(8L),
- *               L, "ParallelHash", S )
- *     其中每个分块用【原始 SHAKE】(0x1F)、输出 capacityInBytes 字节；
- *     外层用 cSHAKE 的 0x04 padding（name 非空）。
- *     ⚠ XKCP 要求 B 为 2 的幂（标准本身允许任意 B），本实现同样校验，
- *       并在条目说明里写明，不静默接受非法 B。
- *
- *     两个坑都由 KAT 抓到过：
- *       · right_encode(8L) 的 8L 是【比特】长度，写成 L 会全错；
- *       · 块数 nBlocks 用 ceil(len/B)，空输入时是 0，
- *         right_encode(0) = 00 01 也不能省。
- * ============================================================ */
+
 (function () {
   var G = '单向哈希';
 
-  /* ---------------- SipHash-128 ---------------- */
+  
   var MSK = 0xffffffffffffffffn;
   function le64(b, o) {
     var x = 0n;
@@ -75,7 +40,7 @@
     var k0 = le64(key, 0), k1 = le64(key, 8);
     var v = [k0 ^ 0x736f6d6570736575n, k1 ^ 0x646f72616e646f6dn,
              k0 ^ 0x6c7967656e657261n, k1 ^ 0x7465646279746573n];
-    v[1] ^= 0xeen;                                   /* 仅 128 位输出 */
+    v[1] ^= 0xeen;                                   
     function rnd() {
       v[0] = (v[0] + v[1]) & MSK; v[1] = rot(v[1], 13); v[1] ^= v[0]; v[0] = rot(v[0], 32);
       v[2] = (v[2] + v[3]) & MSK; v[3] = rot(v[3], 16); v[3] ^= v[2];
@@ -89,15 +54,15 @@
     }
     var t = new Uint8Array(8), rem = n - i;
     for (var j = 0; j < rem; j++) t[j] = msg[i + j];
-    t[7] = n & 0xff;                              /* 长度打在最高字节 */
+    t[7] = n & 0xff;                              
     var bb = le64(t, 0);
     v[3] ^= bb; for (r = 0; r < c; r++) rnd(); v[0] ^= bb;
-    v[2] ^= 0xeen;                                /* 128 位用 ee，64 位用 ff */
+    v[2] ^= 0xeen;                                
     for (r = 0; r < d; r++) rnd();
     var out = new Uint8Array(16);
     var o1 = (v[0] ^ v[1] ^ v[2] ^ v[3]) & MSK;
     for (var q = 0; q < 8; q++) { out[q] = Number(o1 & 0xffn); o1 >>= 8n; }
-    v[1] ^= 0xddn;                                /* 第二次终结 */
+    v[1] ^= 0xddn;                                
     for (r = 0; r < d; r++) rnd();
     var o2 = (v[0] ^ v[1] ^ v[2] ^ v[3]) & MSK;
     for (q = 0; q < 8; q++) { out[8 + q] = Number(o2 & 0xffn); o2 >>= 8n; }
@@ -123,12 +88,10 @@
     info: 'SipHash 的 128 位输出变体（c=4, d=8），与 SipHash-128-2-4 同为 16 字节输出但轮数不同、结果不同。参照 veorq/SipHash 官方实现以 -DcROUNDS=4 -DdROUNDS=8 编译产出的 64 组 KAT。',
     enc: sipEnc(4, 8) });
 
-  /* ---------------- SP 800-185 ---------------- */
+  
   function splitTuple(b) {
-    /* 主输入框按 '|'（0x7C）切成多个元素。
-     * ⚠ 空输入表示【0 个元素】（XKCP 的 nEl=0），不是「1 个空元素」——
-     *   这个区别由官方 KAT 抓到过：nEl=0 与 1 个空元素的结果完全不同。
-     *   写 'a|' 才是 2 个元素（后者为空）。 */
+    
+
     if (!b.length) return [];
     var out = [], cur = [];
     for (var i = 0; i < b.length; i++) {
@@ -150,8 +113,8 @@
     if (isNaN(n) || n < 1 || n > 4096) n = dflt;
     return n;
   }
-  /* 定制串 S：默认按 UTF-8 文本；写 hex: 前缀可按十六进制字节精确指定。
-   * 这样既方便人填 "my-app"，也能让 KAT 里的任意二进制 S 逐字节复现。 */
+  
+
   function parseS(k) {
     var s = String(k || '');
     if (s.indexOf('hex:') === 0) {
@@ -161,8 +124,8 @@
     }
     return strToBytes(s);
   }
-  /* 核心：直接吃元素数组。UI 走 splitTuple，KAT 走这里（避免随机字节里
-   * 恰好出现 0x7C 被误当分隔符 —— 这是探针第一版假红的根因）。 */
+  
+
   function tupleHashElements(els, S, L, sec) {
     var parts = [];
     els.forEach(function (el) { parts.push(leftEncode(el.length * 8), el); });
@@ -180,7 +143,7 @@
     var ps = String(p || '').split(',');
     var L = parseInt(ps[0], 10); if (isNaN(L) || L < 1 || L > 4096) L = dflt;
     var B = parseInt(ps[1], 10); if (isNaN(B) || B < 8) B = 128;
-    /* XKCP 官方实现要求 B 为 2 的幂；不合法就直接报错，不静默折算 */
+    
     if ((B & (B - 1)) !== 0) throw new Error('块大小 B 必须是 2 的幂（XKCP 官方实现约束，如 128 / 256 / 512）');
     var S = sOverride || parseS(k);
     var capBytes = sec === 256 ? 64 : 32;
@@ -214,8 +177,6 @@
     info: 'ParallelHash 的 256 位安全版本（各块 SHAKE256 取 64 字节摘要，外层 cSHAKE256，默认输出 64 字节）。与 ParallelHash128 结果不互通。',
     enc: function (b, k, p, fmt) { return bytesOut(parallelHash(b, k, p, 256, 64), fmt); } });
 
-  /* 只导出计算函数（不注册额外条目），供 t_b202_algo 用官方向量逐字节对拍。
-   * sOverride 允许直接传 Uint8Array 定制串，绕开 UI 的文本/Hex 解析。 */
   if (typeof window !== 'undefined') {
     window.__LSCT_B202 = {
       siphash128: siphash128,

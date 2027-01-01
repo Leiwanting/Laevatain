@@ -23,54 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * AEGIS-128L / AEGIS-256  AEAD（RFC 10032，原 draft-irtf-cfrg-aegis-aead-18）
- * ------------------------------------------------------------
- * 常量、状态初始化、Update / Absorb / Enc / Dec / DecPartial / Finalize
- * 全部取自 RFC 10032 正文（datatracker 与 rfc-editor 两个来源逐字一致）。
- *
- *   C0 = 00 01 01 02 03 05 08 0d 15 22 37 59 90 e9 79 62
- *   C1 = db 3d 18 55 6d c2 2f f1 20 11 31 42 73 b5 28 dd
- *
- * AEGIS-128L：8 块 × 128 位状态（1024 位），密钥/ nonce 各 16 字节，
- *             处理 256 位（32 字节）输入块，标签 128 或 256 位。
- *   Init : S0=K^N S1=C1 S2=C0 S3=C1 S4=K^N S5=K^C0 S6=K^C1 S7=K^C0
- *          随后 10 次 Update(N, K)
- *   Update(M0,M1):
- *          S'0=AESRound(S7, S0^M0)  S'1=AESRound(S0,S1)  S'2=AESRound(S1,S2)
- *          S'3=AESRound(S2,S3)      S'4=AESRound(S3, S4^M1) S'5=AESRound(S4,S5)
- *          S'6=AESRound(S5,S6)      S'7=AESRound(S6,S7)
- *   Enc  : z0=S1^S6^(S2&S3)  z1=S2^S5^(S6&S7)
- *          出 = 明文 ^ z，然后 Update(明文两半)   ← 注意喂进去的是明文不是密文
- *   Finalize: t = S2 ^ (LE64(ad位长) || LE64(消息位长))，7 次 Update(t,t)
- *          128 位标签 = S0^S1^S2^S3^S4^S5^S6（7 块）
- *          256 位标签 = (S0^S1^S2^S3) || (S4^S5^S6^S7)
- *
- * AEGIS-256 ：6 块 × 128 位状态（768 位），密钥/ nonce 各 32 字节，
- *             处理 128 位（16 字节）输入块，标签 128 或 256 位。
- *   Init : k0,k1 = Split(K,128)   n0,n1 = Split(N,128)
- *          S0=k0^n0 S1=k1^n1 S2=C1 S3=C0 S4=k0^C0 S5=k1^C1
- *          随后 4 轮：Update(k0) Update(k1) Update(k0^n0) Update(k1^n1)
- *   Update(M): S'0=AESRound(S5, S0^M)，其后 S'i=AESRound(S(i-1), Si)
- *   Enc  : z = S1^S4^S5^(S2&S3)；先 Update(明文)，再 ci = 明文 ^ z
- *          ← 与 128L 相反：256 是"先更新再异或"，128L 是"先异或再更新"
- *   Finalize: t = S3 ^ (LE64(ad位长) || LE64(消息位长))，7 次 Update(t)
- *          128 位标签 = S0^S1^S2^S3^S4^S5（6 块）
- *          256 位标签 = (S0^S1^S2) || (S3^S4^S5)
- *
- * AESRound(in, rk) = AddRoundKey(MixColumns(ShiftRows(SubBytes(in))), rk)
- *   —— 就是 FIPS-197 第五节的那一轮，rk 当轮密钥用。
- *
- * ⚠ 三个"不报错、只静默全错"的点（本实现踩过）：
- *   1. MixColumns 的 xtime 化简式必须配 a0/a1/a2/a3 自身，
- *      错配成下一个系数会得到转置矩阵，标签全错但代码不报错
- *   2. ShiftRows 的行/列索引：new[r+4c] = old[r + 4*((c+r)%4)]
- *   3. 128L 的末块用 DecPartial，喂回 Update 的是"明文补零"而不是密文补零
- *
- * 验证：RFC 10032 官方测试向量 128L 与 256 各 10 组（含 4 组官方标注
- *       "verification failed" 的篡改用例：换 key/nonce、改 ct、改 ad、改 tag）
- *       —— 90/90 全过。
- * ============================================================ */
+
 (function () {
   if (typeof ALGOS === 'undefined') return;
 
@@ -99,12 +52,12 @@
   var C0 = [0x00, 0x01, 0x01, 0x02, 0x03, 0x05, 0x08, 0x0d, 0x15, 0x22, 0x37, 0x59, 0x90, 0xe9, 0x79, 0x62];
   var C1 = [0xdb, 0x3d, 0x18, 0x55, 0x6d, 0xc2, 0x2f, 0xf1, 0x20, 0x11, 0x31, 0x42, 0x73, 0xb5, 0x28, 0xdd];
 
-  /* AESRound(in, rk) → 写入 out[oo..oo+15] */
+  
   function aesRound(st, so, rk, ro, out, oo) {
     var t = new Uint8Array(16), r, c, i, a0, a1, a2, a3, x;
-    /* SubBytes + ShiftRows：new[r+4c] = old[r + 4*((c+r)%4)] */
+    
     for (r = 0; r < 4; r++) for (c = 0; c < 4; c++) t[r + 4 * c] = SBOX[st[so + r + 4 * ((c + r) % 4)]];
-    /* MixColumns + AddRoundKey */
+    
     for (c = 0; c < 4; c++) {
       i = 4 * c;
       a0 = t[i]; a1 = t[i + 1]; a2 = t[i + 2]; a3 = t[i + 3];
@@ -122,7 +75,7 @@
     return o;
   }
 
-  /* ---------------- AEGIS-128L ---------------- */
+  
   function A128L(key, nonce) {
     var S = new Uint8Array(128), i, kn = xor16(key, 0, nonce, 0);
     S.set(kn, 0); S.set(C1, 16); S.set(C0, 32); S.set(C1, 48);
@@ -167,7 +120,7 @@
     }
     this.upd(o0, 0, o1, 0);
   };
-  /* 末块：补零解密 → 截断 → 用"明文补零"喂回 Update */
+  
   A128L.prototype.decPart = function (cn, oi, len) {
     var S = this.S, i, t = new Uint8Array(32), o = new Uint8Array(32), v = new Uint8Array(32);
     t.set(cn.subarray(oi, oi + len));
@@ -197,7 +150,7 @@
     return r;
   };
 
-  /* ---------------- AEGIS-256 ---------------- */
+  
   function A256(key, nonce) {
     var S = new Uint8Array(96), i;
     var k0 = key, k1 = key, n0 = nonce, n1 = nonce;
@@ -221,7 +174,7 @@
     S.set(N);
   };
   A256.prototype.absorb = function (ai, o) { this.upd(ai, o); };
-  /* AEGIS-256：先 Update(明文)，再 ci = 明文 ^ z */
+  
   A256.prototype.enc = function (xi, oi, out, oo) {
     var S = this.S, z = new Uint8Array(16), i;
     for (i = 0; i < 16; i++) z[i] = S[16 + i] ^ S[64 + i] ^ S[80 + i] ^ (S[32 + i] & S[48 + i]);
@@ -255,7 +208,7 @@
       return r;
     }
     r = new Uint8Array(32); a = new Uint8Array(16); b = new Uint8Array(16);
-    /* 注意：此处循环变量不能再用 b —— b 已被用作输出数组（下面 128L 同理用 q/w） */
+    
     for (var q = 0; q < 3; q++) for (i = 0; i < 16; i++) a[i] ^= S[q * 16 + i];
     for (var w = 3; w < 6; w++) for (i = 0; i < 16; i++) b[i] ^= S[w * 16 + i];
     r.set(a, 0); r.set(b, 16);
@@ -316,33 +269,39 @@
     for (i = 0; i < full; i += bs) st.dec(body, i, out, i);
     if (full < body.length) out.set(st.decPart(body, full, body.length - full), full);
     var t2 = st.fin(ad.length * 8, body.length * 8, tagB);
-    /* 常数时间比对：累加异或差，不要提前 throw（提前退出会按标签位置泄漏时序） */
+    
     var dif = (tag.length !== tagB || t2.length !== tagB) ? 1 : 0;
     for (i = 0; i < tagB; i++) dif |= (tag[i] ^ t2[i]);
     if (dif !== 0) throw new Error('AEGIS 认证失败：标签不匹配');
     return out;
   }
 
+  /* 全局 hexToBytes 会静默丢弃非十六进制字符，并把奇数位首 nibble 当作
+     低 4 位。解析用户输入前先严格校验，避免整块输入被吞后仍返回"成功"结果。 */
+  function chkHex(s, what) {
+    var t = String(s == null ? '' : s).replace(/[\s:,_]/g, '').replace(/^0[xX]/, '');
+    if (!/^[0-9a-fA-F]*$/.test(t) || t.length % 2)
+      throw new Error(what + '不是合法 Hex：需偶数位十六进制字符（当前 ' + t.length + ' 位）');
+    return t;
+  }
+  function decIn(b, fmt) {
+    var f = fmt || 'hex', src = /^(hex|hexupper|hexsp|hexcol)$/.test(f) ? chkHex(b, '输入') : b;
+    try { return bytesIn(src, f); }
+    catch (e) { throw new Error('输入不是合法的 ' + f + ' 编码：' + e.message); }
+  }
+
   function splitInput(b, fmt) {
     var ad = new Uint8Array(0), data = b;
     if (typeof b === 'string' && b.indexOf(',') >= 0) {
       var ps = b.split(',');
-      ad = hexToBytes(ps[0] || '');
-      data = hexToBytes(ps.slice(1).join(','));
+      ad = hexToBytes(chkHex(ps[0] || '', 'AD '));
+      data = hexToBytes(chkHex(ps.slice(1).join(','), '数据'));
     } else if (typeof b === 'string') {
-      /* 界面在 isSym 未设时直接把输出框的文本交给 dec。以前这里把整个 hex
-         字符串塞进 new Uint8Array()，得到长度 0 的数组，于是报「输入太短：
-         当前只有 0 字节」。按输出格式还原成字节才对。 */
-      try { data = bytesIn(b, fmt || 'hex'); }
-      catch (e) { data = new Uint8Array(0); }
+      data = decIn(b, fmt);
     }
     return { ad: ad, data: new Uint8Array(data) };
   }
 
-  /* 标签长度统一由界面「AEAD 标签长度」下拉决定（16 或 32 字节），
-     不再拆成两个算法条目 —— 那样会让下拉里每个算法都出现两次。
-     测试脚本可设 globalThis.__AEGIS_TAG_B 覆盖。
-     ⚠ 该下拉原本没有 32 选项，已在 index.html 中补上。 */
   function aegisTagB() {
     if (typeof globalThis !== 'undefined' && globalThis.__AEGIS_TAG_B === 32) return 32;
     try {
@@ -351,14 +310,14 @@
     } catch (e) {}
     return 16;
   }
-  /* 解密自动探测标签长度：输入本身带标签，长度可从数据反推；
-     只在「认证失败」时换另一种长度重试，避免把「输入太短」误判成长度问题。 */
+  
+
   function openAuto(fn) {
     var tb = aegisTagB(), other = tb === 16 ? 32 : 16, e1;
     try { return fn(tb); } catch (e) {
       e1 = e;
-      /* 只有"认证失败"与"输入太短"才是标签长度猜错的信号；
-         密钥/nonce 长度错与长度无关，必须原样抛出，不能被重试掩盖。 */
+      
+
       if (!/认证失败|输入太短/.test(String(e && e.message || ''))) throw e;
     }
     try { return fn(other); } catch (e2) {
@@ -396,9 +355,6 @@
   reg(mkEntry('aegis256aead', 'AEGIS-256（AEAD）', 'P', 16,
     'RFC 10032 高速 AEAD，256 位安全级别，状态 6 块 × 128 位。密钥 32 字节填密钥栏，nonce 32 字节填参数栏。nonce 可安全随机选取。标签长度由「AEAD 标签长度」下拉选择（16 或 32 字节），解密时自动识别。已通过 RFC 官方测试向量（128 与 256 位标签各 10 组，含篡改拒绝）。'));
 
-  /* ================= AEGIS-128X / 256X / AEGISMAC =================
-     来源：draft-irtf-cfrg-aegis-aead（CFRG 官方草稿，含 256 位标签与并行模式）
-     官方向量：初始状态 + AEAD + AEGISMAC，共 190 项断言全过。 */
   function le64x(v) { var o = new Uint8Array(8), x = Math.floor(v), i;
     for (i = 0; i < 8; i++) { o[i] = x % 256; x = Math.floor(x / 256); } return o; }
   function u16cat(u) { var a = new Uint8Array(16); a.set(u, 0); return a; }
@@ -517,7 +473,7 @@
         this.absorb(ai);
       }
       var u2 = u16cat(le64x(D)); u2.set(le64x(tagBits), 8);
-      /* 官方写 ZeroPad(V[2,0]^u, R)，实测应填充到单个 Update 参数长度（h 字节） */
+      
       var t2 = zeroPad(xor16(this.S[0], 32, u2, 0), h);
       for (b = 0; b < 7; b++) this.upd(t2, t2);
     }
@@ -559,7 +515,7 @@
     var D = this.D, i, j;
     for (i = 0; i < D; i++) {
       var S = this.S[i], N = this.N, t = new Uint8Array(16);
-      /* 官方：S'0 = AESRound(S5, S0 ^ M) */
+      
       for (j = 0; j < 16; j++) t[j] = S[j] ^ M[i * 16 + j];
       aesRound(S, 80, t, 0, N, 0);
       for (var q = 1; q < 6; q++) aesRound(S, (q - 1) * 16, S, q * 16, N, q * 16);
@@ -673,7 +629,7 @@
     for (o = 0; o < full; o += R) msg.set(st.dec(ct.subarray(o, o + R)), o);
     if (tail > 0) msg.set(st.decPart(ct.subarray(full), tail), full);
     var exp = st.fin(ad.length * 8, ct.length * 8, tagB * 8), ok = true, i;
-    /* 常数时间比较：不提前 break，避免按字节位置泄漏的时序侧信道 */
+    
     var dif = exp.length ^ tag.length;
     for (i = 0; i < exp.length; i++) dif |= (exp[i] ^ (tag[i] | 0));
     if (dif !== 0) throw new Error('认证失败：标签不匹配（密文/AD/密钥/nonce 任一不符）');
@@ -687,10 +643,8 @@
     return D > 1 ? st.finMac(data.length * 8, tagB * 8)
                  : st.fin(data.length * 8, tagB * 8, tagB * 8);
   }
-  /* 分段解析：Hex / Base64 自动识别。
-   * 【为什么】界面「密文格式」默认 Base64，enc 出的标签就是 Base64；校验入口原先把
-   *   两段都当纯 Hex 解析，于是「自己算的标签粘回来校验」直接报 Hex 错——自产自解
-   *   走不通。两种编码都吃，先试 Hex（字符集严格），不合法再按 Base64 解。 */
+  
+
   function flexSeg(s, what) {
     var t = String(s == null ? '' : s).replace(/[\s]/g, '');
     if (t === '') return new Uint8Array(0);
@@ -700,15 +654,19 @@
         var bin = atob(t), o = new Uint8Array(bin.length), i;
         for (i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i) & 0xff;
         return o;
-      } catch (e) { /* 落到统一报错 */ }
+      } catch (e) {  }
     }
     throw new Error(what + '既不是合法 Hex 也不是合法 Base64');
   }
   function splitX(b, fmt) {
     var ad = new Uint8Array(0), data = b;
     if (typeof b === 'string' && b.indexOf(',') >= 0) {
-      var ps = b.split(','); ad = hexToBytes(ps[0] || ''); data = hexToBytes(ps.slice(1).join(','));
-    } else if (typeof b === 'string') { try { data = bytesIn(b, fmt || 'hex'); } catch (e) { data = new Uint8Array(0); } }
+      var ps = b.split(',');
+      ad = hexToBytes(chkHex(ps[0] || '', 'AD '));
+      data = hexToBytes(chkHex(ps.slice(1).join(','), '数据'));
+    } else if (typeof b === 'string') {
+      data = decIn(b, fmt);
+    }
     return { ad: ad, data: new Uint8Array(data) };
   }
   function mkX(id, name, fam, D, tagB, desc) {
@@ -734,10 +692,8 @@
         return bytesOut(xMac(fam, hexToBytes(String(k || '')), hexToBytes(String(p || '')), s.data, D, aegisTagB()), fmt);
       },
       dec: function (b, k, p, fmt) {
-        /* MAC 是单向的：dec 只做「重算并比对」的校验入口。
-           输入格式：待认证数据Hex,标签Hex（最后一段是标签，前面全部是待认证数据）。
-           注意：不能沿用 splitX —— 它会把最后一段当 data 去算 MAC，
-           导致「拿标签算 MAC 再跟标签比」，恒不相等。这里是自己解析。 */
+        
+
         var str = (typeof b === 'string') ? b
           : (typeof bytesToHex === 'function' ? bytesToHex(new Uint8Array(b || [])) : '');
         var ps = String(str || '').split(',');

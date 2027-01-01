@@ -1,7 +1,6 @@
 {
   "keepAlone": [
     "Encryption_and_decryption_logic.js",
-    "crypto_core.js",
     "CryptoJS/crypto_spake2p.js",
     "CryptoJS/crypto_bip39.js",
     "CryptoJS/crypto_blake2p.js"
@@ -159,7 +158,13 @@
         "CryptoJS/crypto_b207.js",
         "CryptoJS/crypto_b208.js",
         "CryptoJS/crypto_b209.js",
-        "CryptoJS/crypto_deobf.js"
+        "CryptoJS/crypto_deobf.js",
+        "CryptoJS/crypto_b226.js",
+        "CryptoJS/crypto_b227.js",
+        "CryptoJS/crypto_gg20_net.js",
+        "CryptoJS/crypto_blake2x.js",
+        "CryptoJS/crypto_paillier.js",
+        "CryptoJS/crypto_xts_multi.js"
       ]
     },
     {
@@ -217,7 +222,9 @@
         "Multilingual/i18n_algo_b207.js",
         "Multilingual/i18n_algo_b208.js",
         "Multilingual/i18n_algo_b209.js",
-        "Multilingual/i18n_algo_b211.js"
+        "Multilingual/i18n_algo_b211.js",
+        "Multilingual/i18n_algo_b226.js",
+        "Multilingual/i18n_algo_b227.js"
       ]
     },
     {

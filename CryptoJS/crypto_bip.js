@@ -23,24 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * BIP-32 HD 钱包 + BIP-340 Schnorr 签名
- * BIP-32：官方 Test vector 1 与 2 的 xprv/xpub 各 12 条全对（24/24）。
- * BIP-340 Schnorr：签名 8/8、验签 19/19，含官方 CSV 中「应当验签失败」的畸形用例。
- * ⚠ 主节点指纹必须是 0x00000000 —— 我曾用自身指纹，结果【只有 m 这一层错】，
- *   子层反而正确，这类边界错误最容易被误判成已通过。
- * ============================================================ */
-/* ========== BIP-32 HD 钱包 ==========
-   规范取自 bitcoin/bips 的 bip-0032.mediawiki（GitHub API 取得，非凭记忆）。
-   三处最易写错：
-   1) HMAC-SHA512 是本项目唯一用到 512 位 HMAC 的地方，之前只有 hmacSha256，
-      必须按 RFC 2104 自己搭：块长 128 字节（不是 64！），
-      o_pad/i_pad 各 128 字节。我之前若复用 256 的块长会全错。
-   2) 序列化 78 字节 = 版本号(4) + 深度(1) + 父指纹(4) + 子序号(4) + 链码(32) + 密钥(33)，
-      Base58Check 编码后正好 111 字符。
-   3) 硬化子密钥用 0x00 || ser256(k) || ser32(i)（33 字节），
-      普通子密钥用 serP(K) || ser32(i)（也是 33 字节，压缩公钥）。
-      两者长度相同但语义完全不同 —— 写错不会报错，只会得出错的密钥。 */
+
 function hmacSha512(keyBytes, msg) {
   var BLK = 128, i;
   if (keyBytes.length > BLK) keyBytes = sha512Digest(keyBytes);
@@ -109,7 +92,7 @@ function bip32Serialize(node) {
   for (i = 0; i < 33; i++) d[o++] = node.key[i];
   return bip32Base58Check(d);
 }
-/* node: {ver, depth, fpr(数字), childNum, cc(32B), key(33B), priv(BigInt|null), pub(点|null)} */
+
 function bip32PrivToPub(node) {
   var C = CURVES.k1;
   return C.mul(node.priv, { x: C.gx, y: C.gy });
@@ -131,10 +114,8 @@ function bip32Master(seedBytes) {
   node.key = new Uint8Array(33);
   node.key[0] = 0x00;
   node.key.set(bip32Ser256(k), 1);
-  /* 主节点的父指纹【必须】是 0x00000000，不是自己的指纹 ——
-     BIP-32 序列化格式明确写了 "(0x00000000 if master key)"。
-     我早先图省事也给它算了自身指纹，结果只有 m 这一层错，
-     子层（用父指纹）反而对 —— 这类「只有边界用例错」最容易被误判成已通过。 */
+  
+
   node.fpr = 0;
   return node;
 }
@@ -159,6 +140,7 @@ function bip32CKDpriv(node, i) {
   var child = { ver: BIP32_VER.prv, depth: node.depth + 1, fpr: bip32Fingerprint(node.pub), childNum: i >>> 0, cc: IR.slice(), priv: ki, pub: null };
   child.pub = bip32PrivToPub(child);
   child.key = new Uint8Array(33);
+  child.key[0] = 0x00;                 /* private-key payload prefix */
   child.key.set(bip32Ser256(ki), 1);
   return child;
 }
@@ -180,16 +162,6 @@ function bip32Derive(root, path) {
   return node;
 }
 
-/* ========== Schnorr 签名（BIP-340）—— 官方 16 组向量 ==========
-   规范与向量取自 bitcoin/bips 的 bip-0340（test-vectors.csv + reference.py）。
-   四处极易写错：
-   1) tagged_hash(tag,msg) = SHA256( SHA256(tag) || SHA256(tag) || msg )
-      —— tag 哈希要【重复两次】。只写一次全错。
-   2) 挑战 e = int(tagged_hash("BIP0340/challenge", R.x || P.x || msg)) mod n
-      —— 注意顺序是 R.x 在前、P.x 在后，且只用 x 坐标（各 32 字节）。
-   3) R = k'·G，若 k' 的雅可比 y 是奇数则 k' = n - k'（保证 R 的 y 为偶数）。
-   4) lift_x(x)：y = sqrt(x³+7)，取【偶数】的那个根。
-      我若取奇数根，验签会静默失败且不报错。 */
 var SCHNORR_TAG = { aux: 'BIP0340/aux', nonce: 'BIP0340/nonce', challenge: 'BIP0340/challenge' };
 function schnorrTaggedHash(tag, msg) {
   var th = sha256Bytes(new TextEncoder().encode(tag));
@@ -229,7 +201,7 @@ function schnorrSign(sk, msg, auxRand) {
   if (d0 === 0n || d0 >= C.n) throw new Error('BIP-340 私钥无效');
   var P = C.mul(d0, { x: C.gx, y: C.gy });
   var Px = schnorrBe32(P.x);
-  /* 若 P.y 是奇数，私钥取 n - d0（BIP-340 规定公钥只存 x，隐含 y 为偶数） */
+  
   var d = ((P.y & 1n) === 1n) ? (C.n - d0) : d0;
   var a = auxRand && auxRand.length === 32 ? auxRand : new Uint8Array(32);
   var t = schnorrBe32(d ^ schnorrInt(schnorrTaggedHash(SCHNORR_TAG.aux, a)));
@@ -257,8 +229,8 @@ function schnorrVerify(pk, msg, sig) {
   var s = schnorrInt(sig.subarray(32, 64));
   if (s >= C.n) return false;
   var e = schnorrInt(schnorrTaggedHash(SCHNORR_TAG.challenge, concatBytes(Rx, pk, msg))) % C.n;
-  /* 验签等式为 s·G == R + e·P。我第一版把 e·P 写成了 (n-e)·P（即 -e·P），
-     还拼了个无意义的布尔表达式 —— 结果多数用例返回 false。 */
+  
+
   var lhs = C.mul(s, { x: C.gx, y: C.gy });
   var rhs = C.add(R, C.mul(e, P));
   if (lhs.x === null || rhs.x === null) return false;
@@ -281,11 +253,17 @@ reg({ id: 'schnorr', name: 'Schnorr 签名 (BIP-340)', group: '椭圆曲线与�
     if (!schnorrVerify(pk, b, sig)) throw new Error('验签失败：签名无效或消息不匹配');
     return '验签通过 ✓';
   } });
-/* BIP-39 助记词 → BIP-32 根种子：PBKDF2-HMAC-SHA512(助记词, "mnemonic"+口令, 2048 轮, 64 字节)。
-   注意盐是 "mnemonic"+口令 的 UTF-8 字节（口令为空时盐就是 "mnemonic"）。 */
+
+/* BIP-39 NFKD helpers shared with crypto_bip39.js (kept local so the bundle
+   stays order-independent); the passphrase must never be trimmed. */
+function bip39Nfkd(s) {
+  var x = String(s == null ? '' : s);
+  try { return x.normalize('NFKD'); } catch (e) { return x; }
+}
+function bip39NormMnemonic(m) { return bip39Nfkd(bip39Nfkd(m).replace(/\s+/g, ' ').trim().toLowerCase()); }
 function bip39ToSeedSync(mnemonic, passphrase) {
-  var salt = strToBytes('mnemonic' + (passphrase || ''));
-  var pw = strToBytes(String(mnemonic).trim().replace(/\s+/g, ' '));
+  var salt = strToBytes('mnemonic' + bip39Nfkd(passphrase || ''));
+  var pw = strToBytes(bip39NormMnemonic(mnemonic));
   var U = hmacSha512(pw, concatBytes(salt, new Uint8Array([0, 0, 0, 1])));
   var T = U.slice();
   for (var i = 1; i < 2048; i++) {
@@ -294,7 +272,7 @@ function bip39ToSeedSync(mnemonic, passphrase) {
   }
   return T;
 }
-/* 判助记词还是种子 Hex：助记词含空格且不是合法 Hex */
+
 function bip32ParseSeed(k, passphrase) {
   var s = String(k || '').trim();
   if (!s) throw new Error('请填种子（Hex）或 BIP-39 助记词');
@@ -303,14 +281,14 @@ function bip32ParseSeed(k, passphrase) {
     if (b.length < 16 || b.length > 64) throw new Error('BIP-32 种子需 16~64 字节（当前 ' + b.length + '）');
     return b;
   }
-  /* 当作助记词处理 */
+  
   var words = s.split(/\s+/).filter(function (x) { return x.length; });
   var ok = [12, 15, 18, 21, 24];
   if (ok.indexOf(words.length) < 0) {
     throw new Error('助记词应为 12/15/18/21/24 个单词（当前 ' + words.length + ' 个）；' +
       '若想直接填种子，请填 16~64 字节的 Hex（32~128 个十六进制字符）');
   }
-  return bip39ToSeedSync(s, passphrase || '');
+  return bip39ToSeedSync(bip39NormMnemonic(s), passphrase || '');
 }
 reg({ id: 'bip32', name: 'BIP-32 HD 钱包派生', group: '椭圆曲线与高级代数', key: true, key2: true, param: true, rawKey: true,
   keyLabel: '种子（Hex，16~64 字节）或 BIP-39 助记词（12/15/18/21/24 词，自动转种子）',
@@ -319,8 +297,9 @@ reg({ id: 'bip32', name: 'BIP-32 HD 钱包派生', group: '椭圆曲线与高级
   paramLabel: '派生路径（如 m/0\'/1/2\'），留空=只出主密钥', paramOptional: true,
   info: 'BIP-32 分层确定性钱包：从种子派生 secp256k1 密钥树。支持硬化（\' 或 h）与普通派生。输出 xprv / xpub 及私钥、公钥、链码。第一栏可直接粘 BIP-39 助记词（自动走 PBKDF2-HMAC-SHA512 转 64 字节根种子），第二栏填助记词口令；也可直接填 Hex 种子（此时第二栏无效）。',
   enc: function (b, k, p, fmt, k2) {
-    var seed = bip32ParseSeed(k, String(k2 || '').trim());
-    var node = p && String(p).trim() ? bip32Derive(bip32Master(seed), String(p).trim()) : bip32Master(seed);
+    var seed = bip32ParseSeed(k, String(k2 || ''));
+    var root = bip32Master(seed);
+    var node = p && String(p).trim() ? bip32Derive(root, String(p).trim()) : root;
     var C = CURVES.k1;
     return 'xprv: ' + bip32Serialize(node) + '\nxpub: ' + bip32Serialize(bip32Neuter(node)) +
       '\n私钥: ' + bytesToHex(bip32Ser256(node.priv)) +

@@ -23,38 +23,18 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Ascon-128a / Ascon-128 AEAD（NIST SP 800-232 轻量级标准）
- * ------------------------------------------------------------
- * 常量与流程全部取自官方 C 参考实现 ascon-c/crypto_aead/asconaead128/ref：
- *   api.h        KEY=16 NONCE=16 TAG=16 RATE=16（128a）
- *   constants.h  IV = variant|pa<<16|pb<<20|tagbits<<24|rate<<40
- *   round.h      加轮常量 → S-box → 线性扩散
- *   aead.c       初始化 / 吸收 AD / 域分离 / 加密 / 终结
- *
- * 状态 5 个 64 位字，拆成 lo/hi 两个 32 位字；字节序【小端】
- * （官方 LOADBYTES: x |= bytes[i] << 8*i）。
- *
- * ⚠ 三个"不报错、只静默全错"的点：
- *   1. 128a 的 pb=8、rate=16；128 的 pb=6、rate=8 —— IV 与分块都不同
- *   2. 域分离是 x[4] ^= 0x80<<56，加在【最高字节】
- *   3. monkey-duplex：完整块时状态被"明文异或后的值"覆盖（加密）
- *      或被密文覆盖（解密），不是简单累加
- * ============================================================ */
+
 (function () {
   if (typeof ALGOS === 'undefined') return;
 
   var RC = [0xf0, 0xe1, 0xd2, 0xc3, 0xb4, 0xa5, 0x96, 0x87, 0x78, 0x69, 0x5a, 0x4b];
-  /* IV = 1 | 12<<16 | pb<<20 | 128<<24 | rate<<40 */
-  /* NIST SP 800-232 Ascon-AEAD128：小端、rate=16、pb=8、新 IV */
-  var IV_A_LO = 0x808C0001, IV_A_HI = 0x00001000;   /* 0x00001000808C0001 */
-  /* Ascon-128 v1.2（LWC 提交变体）：大端、rate=8、pb=6。
-   * 官方 ascon-c v1.2 constants.h:
-   *   IV = (KEYBITS<<56)|(RATEBITS<<48)|(PA<<40)|(PB<<32)
-   *      = (128<<56)|(64<<48)|(12<<40)|(6<<32) = 0x80400C0600000000 */
+  
+  
+  var IV_A_LO = 0x808C0001, IV_A_HI = 0x00001000;   
+  
+
   var IV_V12_LO = 0x00000000, IV_V12_HI = 0x80400C06;
-  /* 旧的 IV_1_* (0x00000800806C0001) 是「v1.2 的 rate/pb + SP800-232 的
-   * 字节序/IV 结构」缝出来的变体，任何官方 KAT 都对不上，b199 已删除。 */
+  
 
   var _rl = 0, _rh = 0;
   function ror(lo, hi, n) {
@@ -67,7 +47,7 @@
       _rh = ((lo >>> m) | (hi << (32 - m))) >>> 0;
     }
   }
-  /* P_n：从 RC 的第 (12-n) 项开始执行 n 轮 */
+  
   function asconP(sl, sh, n) {
     var start = 12 - n, i;
     for (i = start; i < 12; i++) {
@@ -100,15 +80,9 @@
     }
   }
 
-  /* 字节序：be=false 为 NIST SP 800-232 的小端（Ascon-AEAD128）；
-   *         be=true  为 Ascon v1.2 的大端（LWC 提交版 Ascon-128）。
-   * 官方 v1.2 word.h: SETBYTE(b,i) = b << (56-8*i)，即 byte0 落在最高字节；
-   * SP 800-232 改为 LOADBYTES: x |= bytes[i] << 8*i，即小端。
-   * 二者 PAD / DSEP / 密钥异或位置都不同，混用会产出"看似能跑、与任何
-   * 官方向量都对不上"的缝合变体 —— b199 修的就是这个。 */
   function ld64(b, off, be) {
-    /* 大端：byte0 落在 64 位整数的最高字节（hi 的 bits31..24），
-     * 位权是 b[j] << (24-8*j) / (56-8*j)，不能套小端的 <<8*j。 */
+    
+
     if (be) return [
       (b[off+4] << 24 | (b[off+5] << 16) | (b[off+6] << 8) | b[off+7]) >>> 0,
       (b[off] << 24 | (b[off+1] << 16) | (b[off+2] << 8) | b[off+3]) >>> 0];
@@ -128,7 +102,7 @@
     b[off+4] = hi & 0xff; b[off+5] = (hi >>> 8) & 0xff;
     b[off+6] = (hi >>> 16) & 0xff; b[off+7] = (hi >>> 24) & 0xff;
   }
-  /* 部分加载 n 字节（LOADBYTES）：大端时字节 j 的位权是 1<<(56-8*j) */
+  
   function ld64n(b, off, n, be) {
     var lo = 0, hi = 0, j;
     if (be) {
@@ -140,7 +114,7 @@
     for (; j < n; j++) hi = (hi | (b[off+j] << (8*(j-4)))) >>> 0;
     return [lo, hi];
   }
-  /* 部分存储 n 字节（STOREBYTES） */
+  
   function st64n(b, off, lo, hi, n, be) {
     var j;
     if (be) {
@@ -151,13 +125,13 @@
     for (j = 0; j < n && j < 4; j++) b[off+j] = (lo >>> (8*j)) & 0xff;
     for (; j < n; j++) b[off+j] = (hi >>> (8*(j-4))) & 0xff;
   }
-  /* PAD(i)：v1.2 大端 = 0x80 << (56-8*i)；SP800-232 小端 = 0x01 << (8*i) */
+  
   function pad64(i, be) {
     if (be) return i < 4 ? [0, (0x80 << (24 - 8*i)) >>> 0]
                          : [(0x80 << (56 - 8*i)) >>> 0, 0];
     return i < 4 ? [(1 << (8*i)) >>> 0, 0] : [0, (1 << (8*(i-4))) >>> 0];
   }
-  /* CLEARBYTES(x, n)：大端清"高 n 字节"，小端清"低 n 字节" */
+  
   function clear64(lo, hi, n, be) {
     if (n <= 0) return [lo, hi];
     if (be) {
@@ -170,7 +144,7 @@
     return [0, (hi & ~((1 << (8*(n-4))) - 1)) >>> 0];
   }
 
-  /* rate=16 为 128a（pb=8），rate=8 为 128（pb=6） */
+  
   function asconAEAD(key, nonce, ad, msg, rate, pb, ivLo, ivHi, encrypt, be) {
     be = !!be;
     var k0 = ld64(key, 0, be), k1 = ld64(key, 8, be);
@@ -181,7 +155,7 @@
     sl[3] = (sl[3] ^ k0[0]) >>> 0; sh[3] = (sh[3] ^ k0[1]) >>> 0;
     sl[4] = (sl[4] ^ k1[0]) >>> 0; sh[4] = (sh[4] ^ k1[1]) >>> 0;
 
-    /* ---- 吸收关联数据 AD ---- */
+    
     var w = rate / 8, i = 0, alen = ad.length, j, t;
     if (alen) {
       while (alen >= rate) {
@@ -199,11 +173,11 @@
       }
       asconP(sl, sh, pb);
     }
-    /* DSEP：v1.2 大端 = SETBYTE(0x01,7) → 最低位；SP800-232 小端 = bit63 */
+    
     if (be) sl[4] = (sl[4] ^ 0x01) >>> 0;
     else sh[4] = (sh[4] ^ 0x80000000) >>> 0;
 
-    /* ---- 主体 ---- */
+    
     var bodyLen = encrypt ? msg.length : msg.length - 16;
     if (bodyLen < 0) throw new Error('密文至少需要 16 字节标签');
     var out = new Uint8Array(bodyLen);
@@ -213,7 +187,7 @@
       while (mlen >= rate) {
         for (j = 0; j < w; j++) {
           t = ld64(msg, ci + 8 * j, be);
-          sl[j] = (sl[j] ^ t[0]) >>> 0; sh[j] = (sh[j] ^ t[1]) >>> 0;   /* 异或后即密文 */
+          sl[j] = (sl[j] ^ t[0]) >>> 0; sh[j] = (sh[j] ^ t[1]) >>> 0;   
           st64(out, o + 8 * j, sl[j], sh[j], be);
         }
         asconP(sl, sh, pb);
@@ -235,7 +209,7 @@
         for (j = 0; j < w; j++) {
           c = ld64(msg, ci + 8 * j, be);
           st64(out, o + 8 * j, (sl[j] ^ c[0]) >>> 0, (sh[j] ^ c[1]) >>> 0, be);
-          sl[j] = c[0]; sh[j] = c[1];       /* 状态被密文覆盖 */
+          sl[j] = c[0]; sh[j] = c[1];       
         }
         asconP(sl, sh, pb);
         ci += rate; o += rate; mlen -= rate;
@@ -258,9 +232,6 @@
       }
     }
 
-    /* ---- 终结 ---- */
-    /* finalize 的密钥异或位置是 x[rate/8] / x[rate/8+1]：
-     * v1.2 rate=8 → x1,x2；SP800-232 rate=16 → x2,x3（官方 aead.c） */
     sl[w] = (sl[w] ^ k0[0]) >>> 0; sh[w] = (sh[w] ^ k0[1]) >>> 0;
     sl[w+1] = (sl[w+1] ^ k1[0]) >>> 0; sh[w+1] = (sh[w+1] ^ k1[1]) >>> 0;
     asconP(sl, sh, 12);
@@ -277,11 +248,6 @@
     return out;
   }
 
-  /* ---- Ascon-Hash256（NIST SP 800-232）----
-   * 初始化 [IV,0,0,0,0] → P12；吸收 rate=8，每块 x[0]^=块 后 P12；
-   * 末块再 ^= PAD(len)；挤出 32 字节，每 8 字节后 P12。
-   * IV = variant(2)|pa(12)<<16|pb(12)<<20|256<<24|rate(8)<<40 = 0x0000080100CC0002
-   */
   var IV_H_LO = 0x00CC0002, IV_H_HI = 0x00000801;
   function asconHash(msg) {
     var sl = [IV_H_LO, 0, 0, 0, 0], sh = [IV_H_HI, 0, 0, 0, 0];
@@ -321,8 +287,8 @@
           ad = hexToBytes(ps[0] || '');
           data = hexToBytes(ps.slice(1).join(','));
         } else if (typeof b === 'string') {
-          /* 界面把输出框的文本直接交给 dec 时，要按输出格式还原成字节；
-             否则 new Uint8Array(hex串) 会得到 0 长度数组。 */
+          
+
           try { data = bytesIn(b, fmt || 'hex'); } catch (e) { data = new Uint8Array(0); }
         }
         return bytesOut(asconAEAD(key, nonce, ad, new Uint8Array(data), rate, pb, ivLo, ivHi, true, be), fmt);
@@ -336,8 +302,8 @@
           ad = hexToBytes(ps[0] || '');
           data = hexToBytes(ps.slice(1).join(','));
         } else if (typeof b === 'string') {
-          /* 界面把输出框的文本直接交给 dec 时，要按输出格式还原成字节；
-             否则 new Uint8Array(hex串) 会得到 0 长度数组。 */
+          
+
           try { data = bytesIn(b, fmt || 'hex'); } catch (e) { data = new Uint8Array(0); }
         }
         return bytesOut(asconAEAD(key, nonce, ad, new Uint8Array(data), rate, pb, ivLo, ivHi, false, be), fmt);
@@ -348,23 +314,9 @@
   ALGOS.push(mkEntry('ascon128a', 'Ascon-AEAD128（NIST SP 800-232）', 16, 8, IV_A_LO, IV_A_HI,
     'NIST SP 800-232 标准化的 Ascon-AEAD128：小端字节序、16 字节分块、块间 8 轮置换、新初始向量 0x00001000808C0001。密钥 16 字节填密钥栏、nonce 16 字节填参数栏；输入栏可用「AD的Hex,明文」带附加数据。已通过 SP 800-232 官方 LWC KAT 全部 1089 组（空明文到 32 字节 AD/明文）。**注意**：它不是 LWC 提交期的 Ascon-128a v1.2，两者 IV/字节序不同、密文不互通。', false));
 
-  /* Ascon-128 v1.2（LWC 提交变体，不是 SP 800-232）：
-   * 大端字节序、8 字节分块、块间 6 轮置换、IV=0x80400C0600000000、
-   * PAD=0x80<<(56-8i)、DSEP=0x01、finalize 密钥异或在 x1/x2。
-   * 常数字节序全部取自官方 ascon-c v1.2 的 word.h / aead.c。 */
   ALGOS.push(mkEntry('ascon128', 'Ascon-128 v1.2（LWC 提交变体）', 8, 6, IV_V12_LO, IV_V12_HI,
     'Ascon-128 v1.2（NIST LWC 竞赛提交版，非 SP 800-232 标准）：大端字节序、8 字节分块、块间 6 轮置换、IV=0x80400C0600000000。密钥 16 字节填密钥栏、nonce 16 字节填参数栏；输入栏可用「AD的Hex,明文」带附加数据。已通过 ascon-c v1.2 官方 LWC KAT 全部 1089 组。与 SP 800-232 的 Ascon-AEAD128 不互通，勿混用。', true));
 
-  /* ---- Ascon-XOF128 / CXOF128（NIST SP 800-232）----
-   * 与 Hash256 同结构（rate=8、每块后 P12），差别只在 IV 与「输出长度可变」：
-   *   XOF  IV = variant(3)|12<<16|12<<20|8<<40            = 0x0000080000CC0003
-   *   CXOF IV = variant(4)|12<<16|12<<20|8<<40            = 0x0000080000CC0004
-   *   （Hash256 多一项 256<<24，正是它把高字的 bit0 置成 1）
-   * CXOF 在吸收消息之前，先吸收定制串：x[0] ^= len(z)*8 → P12 → 吸收 z 的块
-   * → 末块 ^= PAD(len(z)) → P12。官方 ascon-c 的 cxof/ref/hash.c 就是这三步。
-   * ⚠ 定制串长度是「先异或进状态、再做置换」独立一步，漏掉它不会报错，
-   *   只会静默全错 —— 与本项目反复出现的那类病同源。
-   */
   var IV_XOF_LO = 0x00CC0003, IV_XOF_HI = 0x00000800;
   var IV_CXOF_LO = 0x00CC0004, IV_CXOF_HI = 0x00000800;
 
@@ -390,12 +342,12 @@
   function asconCxof(msg, z, outLen) {
     var sl = [IV_CXOF_LO, 0, 0, 0, 0], sh = [IV_CXOF_HI, 0, 0, 0, 0];
     asconP(sl, sh, 12);
-    /* ① 定制串长度（单位是 bit）先单独异或进状态并置换一次 */
+    
     var bits = z.length * 8;
     sl[0] = (sl[0] ^ (bits >>> 0)) >>> 0;
     sh[0] = (sh[0] ^ (Math.floor(bits / 4294967296) >>> 0)) >>> 0;
     asconP(sl, sh, 12);
-    /* ② 吸收定制串本体 */
+    
     var absorb = function (src) {
       var i = 0, len = src.length, t;
       while (len >= 8) {
@@ -409,7 +361,7 @@
       asconP(sl, sh, 12);
     };
     absorb(z);
-    /* ③ 吸收消息 */
+    
     absorb(msg);
     var out = new Uint8Array(outLen), o = 0, rem = outLen;
     while (rem > 8) { st64(out, o, sl[0], sh[0]); asconP(sl, sh, 12); o += 8; rem -= 8; }
@@ -442,7 +394,13 @@
     enc: function (b, k, p, fmt) {
       var ps = String(p == null ? '' : p), z = new Uint8Array(0), n = 32, comma = ps.indexOf(',');
       if (comma >= 0) {
-        try { z = hexToBytes(ps.slice(0, comma)); } catch (e) { z = new Uint8Array(0); }
+        /* A malformed customization string must fail loudly: silently falling
+           back to empty would remove the domain separation the caller asked for. */
+        var zh = ps.slice(0, comma).trim().replace(/^0x/i, '');
+        if (zh && (!/^[0-9a-fA-F]+$/.test(zh) || zh.length % 2)) {
+          throw new Error('Ascon-CXOF128 定制串须为偶数位 Hex（如 0a1b2c,64）');
+        }
+        z = zh ? hexToBytes(zh) : new Uint8Array(0);
         n = xofOutLen(ps.slice(comma + 1), 32);
       } else {
         n = xofOutLen(ps, 32);

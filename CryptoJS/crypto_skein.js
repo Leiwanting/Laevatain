@@ -23,31 +23,13 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Threefish-512 + Skein-512
- *
- * 常量与流程全部取自 Botan 2.19.5 官方源码（不是凭记忆写的）：
- *   src/lib/block/threefish_512/threefish_512.cpp   轮常量 / 置换 / 密钥注入
- *   src/lib/hash/skein/skein_512.cpp + .h           UBI 流程 / 类型码 / 配置串
- * 测试向量：
- *   src/tests/data/block/threefish.vec    （Threefish-512）
- *   src/tests/data/hash/skein.vec         （Skein-512(224/256/384/512/512,Test)）
- *
- * 64 位运算用 hi/lo 两个 32 位字表示（BLAKE2b 同款做法），避免 BigInt 的
- * 分配开销——Skein 每块 72 轮，用 BigInt 跑 3000 组向量会慢到不可用。
- *
- * 四个必须照抄、不能凭直觉推的点：
- *   1. 轮密钥注入是「4 轮 → 注入 → 4 轮 → 注入」，不是 8 轮后连注两次
- *   2. 注入里 X7 加的是「轮号 r」本身（不是 T 的某个分量）
- *   3. 置换是靠宏参数顺序体现的，A 组与 B 组下标集合不相交
- *   4. 奇偶字常量 C240 = 0x1BD11BDAA9FC1A22，K[8] = K0^..^K7^C240
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
   var C240H = 0x1BD11BDA, C240L = 0xA9FC1A22;
 
-  /* ---------- 64 位基本运算（hi/lo 双 32 位字，数组 vh[] / vl[]） ---------- */
+  
   function tfAdd(vh, vl, i, j) {
     var lo = (vl[i] + vl[j]) | 0;
     var c = (((vl[i] >>> 0) + (vl[j] >>> 0)) > 0xFFFFFFFF) ? 1 : 0;
@@ -90,11 +72,6 @@
     vl[i] = lo;
   }
 
-  /* ---------- 轮结构（严格照抄 Botan 宏展开的参数顺序） ----------
-   * 宏的 8 个参数是「变量名被重新排列」的写法：
-   *   前 4 个是 A 组（做加法的一侧），后 4 个是 B 组（做旋转+异或的一侧）
-   *   A[j] += B[j]；B[j] = rotl(B[j], R[j]) ^ A[j]
-   */
   var TF_A = [
     [0, 2, 4, 6], [2, 4, 6, 0], [4, 6, 0, 2], [6, 0, 2, 4],
     [0, 2, 4, 6], [2, 4, 6, 0], [4, 6, 0, 2], [6, 0, 2, 4]
@@ -120,7 +97,7 @@
     for (j = 0; j < 4; j++) tfSub(vh, vl, A[j], B[j]);
   }
 
-  /* 密钥注入：X7 额外加的是轮号 r 本身 */
+  
   function tfInject(vh, vl, r, Kh, Kl, Th, Tl, dec) {
     var i, k;
     for (i = 0; i < 8; i++) {
@@ -162,12 +139,6 @@
     Kh[8] = h | 0; Kl[8] = l | 0;
   }
 
-  /* ---------- Threefish-512 核心（72 轮） ----------
-   * 结构（照抄 Botan，注入是穿插的，不是 8 轮后连注两次）：
-   *   inject(0)
-   *   for r=0..8:  4 轮(d=0..3) → inject(2r+1) → 4 轮(d=4..7) → inject(2r+2)
-   * feedfwd=True 时（Skein 用）结束后把 K 更新为 M ^ X 并重算奇偶字
-   */
   function tfCore(vh, vl, Kh, Kl, Th, Tl, feedfwd) {
     var Mh = null, Ml = null, i, r, d;
     if (feedfwd) {
@@ -205,8 +176,8 @@
     parity(Kh, Kl);
     return { Kh: Kh, Kl: Kl, Th: new Int32Array(3), Tl: new Int32Array(3) };
   }
-  /* 分组密码形态：密钥 64 字节，tweak 全 0（Botan key_schedule 把 tweak 清零） */
-  /* 预计算版：st 复用。tfCore 在 feedfwd=false 时不修改 Kh/Kl，故可安全复用 */
+  
+  
   function tf512EncKS(pt, st) {
     var t = loadWords(pt, 8);
     tfCore(t[0], t[1], st.Kh, st.Kl, st.Th, st.Tl, false);
@@ -222,12 +193,9 @@
     return out;
   }
 
-  /* ============================================================
-   * Skein-512（UBI 模式）
-   * ============================================================ */
   var SKEIN_CONFIG = 4, SKEIN_PERSONAL = 8, SKEIN_MSG = 48, SKEIN_OUTPUT = 63;
-  var FIRST_FLAG_H = 1 << 30;   /* 1<<62 落在 hi 的 bit30 */
-  var FINAL_FLAG_H = 1 << 31;   /* 1<<63 落在 hi 的 bit31 */
+  var FIRST_FLAG_H = 1 << 30;   
+  var FINAL_FLAG_H = 1 << 31;   
 
   function setTweak(Th, Tl, type, isFinal) {
     Th[0] = 0; Tl[0] = 0;
@@ -254,7 +222,7 @@
       lo = (Tl[0] + toProc) | 0;
       c = (((Tl[0] >>> 0) + toProc) > 0xFFFFFFFF) ? 1 : 0;
       Th[0] = (Th[0] + c) | 0; Tl[0] = lo;
-      /* 不足 64 字节的部分补零（Botan 里 M 初值为 0） */
+      
       for (i = 0; i < 64; i++) UBI_BLK[i] = 0;
       for (i = 0; i < toProc; i++) UBI_BLK[i] = block[done + i];
       for (i = 0; i < 8; i++) {
@@ -271,13 +239,11 @@
   function skeinHash(msg, outBits, pers) {
     var st = skeinInit();
     var i;
-    /* 配置块：ASCII "SHA3" + 版本 01 00 00 00 + 输出位数(8 字节 LE) + 树参数(24 字节 0) */
+    
     var cfg = new Uint8Array(32);
     cfg[0] = 0x53; cfg[1] = 0x48; cfg[2] = 0x41; cfg[3] = 0x33; cfg[4] = 0x01;
-    /* Botan 是 store_le(uint32_t(output_bits), config_str+8)，只写 4 字节。
-       这里绝不能写成 8 字节循环：JS 的 >>> 位移量取模 32，
-       写 i=4..7 时 (x >>> 32) 等于 (x >>> 0)，会把低字节复制到偏移 12，
-       结果长度完全正确、只有内容错——正是最难查的那类 bug。 */
+    
+
     for (i = 0; i < 4; i++) cfg[8 + i] = (outBits >>> (8 * i)) & 0xff;
     setTweak(st.Th, st.Tl, SKEIN_CONFIG, true);
     ubi(st, cfg, 32);
@@ -292,7 +258,7 @@
     setTweak(st.Th, st.Tl, SKEIN_MSG, false);
 
     var n = msg.length;
-    /* 与 Botan 一致：完整块数取 (n-1)/64，最后一块留到 final 里处理 */
+    
     var full = (n === 0) ? 0 : Math.floor((n - 1) / 64);
     if (full > 0) ubi(st, msg, full * 64);
     var rem = n - full * 64;
@@ -319,8 +285,8 @@
 
   global.THREEFISH = { tf512Enc: tf512Enc, tf512Dec: tf512Dec,
                        tfSetKey: tfSetKey, tf512EncKS: tf512EncKS, tf512DecKS: tf512DecKS };
-  /* _test 只给回归测试用：threefish.vec 里有一条带 tweak 的向量，
-   普通分组密码入口固定 tweak=0，无法覆盖，只能从内部函数验证。 */
+  
+
   global.SKEIN = { skeinHash: skeinHash, _test: { skeinInit: skeinInit, ubi: ubi, setTweak: setTweak, parity: parity, tfCore: tfCore } };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { tf512Enc: tf512Enc, tf512Dec: tf512Dec, skeinHash: skeinHash,
@@ -328,13 +294,12 @@
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* ---------- 界面注册 ---------- */
 (function () {
   var g = (typeof window !== 'undefined') ? window : globalThis;
   var tf = g.THREEFISH, sk = g.SKEIN;
   if (!tf || !sk) return;
 
-  /* Threefish-512 作为分组密码（块 64 字节、密钥 64 字节、tweak 置 0） */
+  
   if (typeof regSym === 'function' || typeof reg === 'function') {
     var item = {
       id: 'threefish512', name: 'Threefish-512（Skein 核心可调分组密码）', group: '对称加密',

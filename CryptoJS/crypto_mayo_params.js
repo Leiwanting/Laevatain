@@ -23,28 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* MAYO 四参数集派生版 —— 由 crypto_mayo.js 精确替换生成，勿手改
- * 生成器：testscript/_build_mayo_params.py
- * 新增：unpack/pack_m_vecs 布局转换（m%16!=0 时必需）
- *
- * 原 MAYO（Multivariate Quadratic / Oil-Vinegar 变体）—— 后量子签名
- * 参数集：MAYO-1（NIST PQC 附加轮，cat1，GF(16)，n=88 / m=80 / o=8 / v=80 / k=10）
- *   csk 24 字节 · cpk 1456 字节 · sig 464 字节
- *
- * 全部对照数据由官方参考实现（MAYO-C，generic 后端）实跑产出：
- *   Json/mayo_kat.json（四参数集中间值）、testscript/refs.txt（签名侧逐步值）、
- *   KAT/PQCsignKAT_24_MAYO_1.rsp（100 组 NIST KAT）。
- *
- * 四个「写错了不报错、只算错」的点，均已写进 testscript/t_mayo_full.js 的断言：
- *   1. compute_rhs 乘 X 时 top 取 nibble (m-1)，不是 padding 后的 NB-1；
- *      m 为 16 倍数时两者重合，故只有 MAYO-3/5 会暴露。
- *   2. 签名侧 L 已展开（use_l=1）时必须走 M = V*L，再补两项 lambda 修正
- *      （O^t·lambda_vin 与 lambda_oil 到 block 0）；混用隐式路线会重复加 (P1+P1^t)*O。
- *   3. compute_A 输出重排的字节偏移是 (base+c)*8，c 是 uint64 列索引；
- *      写成 base*8+c 会让第 2 个 16 列块起整体错位。
- *   4. 常数时间 EF 的 pivot_row 在找到主元时应 +1；写成 -1 会把整张矩阵
- *      消成全零，sampleSolution 恒判「不满秩」，签名从第 1 字节就错。
- */
+
 (function (root) {
   'use strict';
 
@@ -61,14 +40,13 @@
 
 __def('_core', function (module, exports, __r) {
 'use strict';
-// MAYO 核心原语：U64(BigInt) / AES-128 / Keccak-SHAKE256
+
 const M64 = 0xFFFFFFFFFFFFFFFFn;
 const u64 = (x) => BigInt.asUintN(64, x);
 const shl = (x, n) => BigInt.asUintN(64, x << BigInt(n));
 const rotl = (x, n) => { n = BigInt(n) & 63n; return BigInt.asUintN(64, (x << n) | (x >> (64n - n))); };
 const shr = (x, n) => BigInt.asUintN(64, x >> BigInt(n));
 
-/* ---------------- AES-128 ---------------- */
 const SBOX = new Uint8Array([
   0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
   0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
@@ -111,7 +89,7 @@ function aes128EncryptBlock(w, inb) {
   for (let i = 0; i < 16; i++) s[i] = inb[i] ^ w[i];
   for (let r = 1; r <= Nr; r++) {
     for (let i = 0; i < 16; i++) s[i] = SBOX[s[i]];
-    // ShiftRows：全程 column-major（idx = 4*col + row），行 r 左移 r
+    
     const t = new Uint8Array(16);
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 4; c++) t[4 * c + r] = s[4 * ((c + r) % 4) + r];
@@ -138,7 +116,7 @@ function aes128Ecb(key, blocks) {
   }
   return out;
 }
-// OQS 风格 CTR：iv 作为 128 位计数器（大端递增）
+
 function aes128CtrKeystream(key, iv, len) {
   const w = aes128KeyExp(key);
   const out = new Uint8Array(len);
@@ -147,13 +125,12 @@ function aes128CtrKeystream(key, iv, len) {
     const blk = aes128EncryptBlock(w, ctr);
     const take = Math.min(16, len - off);
     out.set(blk.subarray(0, take), off);
-    // 注意：++ 对 TypedArray 返回未截断的值（255 -> 256），不能用来判断进位
+    
     for (let i = 15; i >= 0; i--) { const v = (ctr[i] + 1) & 0xff; ctr[i] = v; if (v !== 0) break; }
   }
   return out;
 }
 
-/* ---------------- Keccak / SHAKE256 ---------------- */
 const RC = [
   0x0000000000000001n, 0x0000000000008082n, 0x800000000000808An, 0x8000000080008000n,
   0x000000000000808Bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
@@ -219,7 +196,6 @@ __def('_mayo', function (module, exports, __r) {
 const { u64, shl, shr, aes128Ecb, aes128CtrKeystream, shake256 } = __r('_core');
 const M64 = 0xFFFFFFFFFFFFFFFFn;
 
-// GF(16) 乘法 mod x^4+x+1
 function mulF(a, b) {
   let p = (a & 1) * b; p ^= (a & 2) * b; p ^= (a & 4) * b; p ^= (a & 8) * b;
   const topP = p & 0xf0;
@@ -231,10 +207,8 @@ function mulTable(b) {
   return (x ^ (h >>> 4) ^ (h >>> 3)) >>> 0;
 }
 
-// ---------- 四参数集（官方 include/mayo_constants.h） ----------
 const PARAMS = {"MAYO-1":{"n":88,"m":80,"o":8,"v":80,"k":10,"q":16,"m_vec_limbs":5,"m_bytes":40,"P1_bytes":129600,"P2_bytes":25600,"P3_bytes":1440,"sig_bytes":464,"salt_bytes":24,"digest_bytes":32,"pk_seed_bytes":16,"sk_seed_bytes":24,"cpk_bytes":1456,"O_bytes":320,"v_bytes":40,"r_bytes":40,"f_tail":[2,0,4,2],"whip_pos":[5,1,6,4,8,5,8,8,9,2,8,0,1,1,2,0,7,2,9,7,0,0,6,1,6,0,5,5,7,1,3,3,3,2,7,5,9,4,4,1,7,6,8,2,4,4,8,3,5,0,1,0,5,3,9,0,9,9,8,7,5,2,9,8,7,0,5,4,9,3,7,4,6,6,8,1,7,7,4,3,4,0,8,4,4,2,9,6,3,0,2,1,6,5,9,5,6,3,8,6,3,1,2,2,9,1,6,2,7,3]},"MAYO-2":{"n":86,"m":64,"o":13,"v":73,"k":5,"q":16,"m_vec_limbs":4,"m_bytes":32,"P1_bytes":86432,"P2_bytes":30368,"P3_bytes":2912,"sig_bytes":239,"salt_bytes":24,"digest_bytes":32,"pk_seed_bytes":16,"sk_seed_bytes":24,"cpk_bytes":2928,"O_bytes":475,"v_bytes":37,"r_bytes":33,"f_tail":[8,0,2,8],"whip_pos":[1,1,3,2,4,1,2,0,3,0,4,2,4,0,4,4,2,2,4,3,3,1,0,0,3,3,1,0,2,1]},"MAYO-3":{"n":118,"m":108,"o":10,"v":108,"k":11,"q":16,"m_vec_limbs":7,"m_bytes":54,"P1_bytes":317844,"P2_bytes":58320,"P3_bytes":2970,"sig_bytes":681,"salt_bytes":32,"digest_bytes":48,"pk_seed_bytes":16,"sk_seed_bytes":32,"cpk_bytes":2986,"O_bytes":540,"v_bytes":54,"r_bytes":55,"f_tail":[8,0,1,7],"whip_pos":[5,4,9,6,10,8,8,5,4,0,4,3,2,2,5,0,10,5,9,8,7,3,3,1,9,1,1,0,7,0,3,2,6,2,10,6,3,3,5,1,10,1,5,3,5,5,10,4,9,3,8,8,7,7,6,5,6,3,7,4,8,6,10,3,3,0,10,10,7,2,0,0,8,1,6,6,4,4,2,0,6,0,10,7,2,1,8,0,8,2,7,6,9,2,5,2,9,5,7,1,10,2,8,3,8,7,9,9,8,4,1,1,6,4,4,2,6,1,9,7,9,4,7,5,9,0,4,1,10,0,10,9]},"MAYO-5":{"n":154,"m":142,"o":12,"v":142,"k":12,"q":16,"m_vec_limbs":9,"m_bytes":71,"P1_bytes":720863,"P2_bytes":120984,"P3_bytes":5538,"sig_bytes":964,"salt_bytes":40,"digest_bytes":64,"pk_seed_bytes":16,"sk_seed_bytes":40,"cpk_bytes":5554,"O_bytes":852,"v_bytes":71,"r_bytes":72,"f_tail":[4,0,8,1],"whip_pos":[5,0,9,5,7,4,11,9,8,4,6,3,6,4,1,1,10,3,9,1,7,2,10,2,7,0,11,10,6,6,11,1,4,3,9,3,7,3,11,2,9,0,10,5,6,5,8,5,4,0,6,0,3,2,5,4,9,9,7,6,1,0,6,1,11,0,8,8,9,2,8,1,10,8,2,1,11,4,10,7,8,2,4,4,8,3,4,1,8,6,5,2,10,9,7,1,11,5,7,5,10,10,9,4,2,0,3,0,6,2,3,1,11,7,10,0,7,7,9,7,5,3,3,3,0,0,5,5,2,2,9,6,11,11,8,7,10,4,10,1,5,1,8,0,11,6,9,8,11,8,11,3,4,2,10,6]}};
-// P 是同一个可变对象：module.exports 持的是引用，setParams 原地改写，
-// 不替换对象，否则加载期导出的 P 会永远停在 MAYO-1。
+
 let P = Object.assign({}, PARAMS['MAYO-1']);
 function setParams(name) {
   if (!PARAMS[name]) throw new Error('MAYO 未知参数集: ' + name);
@@ -242,9 +216,7 @@ function setParams(name) {
   MVL = P.m_vec_limbs;
   return P;
 }
-// 官方 mayo.c:236 / :302。m%16==0 时 packed stride 恰等于 padded stride，
-// 转换退化为恒等；m=108/142 时每个 m-vec 尾部补 1~2 字节 slack。
-// 官方倒序遍历是为了原地 memcpy，这里目标是新 buffer，顺序不影响结果。
+
 function unpackMVecs(inp, vecs, m, mvl) {
   const packed = m >> 1, padded = mvl * 8;
   if (inp.length < vecs * packed) throw new Error('unpack_m_vecs: 输入过短');
@@ -262,7 +234,6 @@ function packMVecs(inp, vecs, m, mvl) {
   return out;
 }
 
-// ---------- nibble 编解码 ----------
 function decode(m, mdeclen) {
   const out = new Uint8Array(mdeclen);
   let o = 0, i = 0;
@@ -276,7 +247,7 @@ function encode(m) {
   if (m.length % 2 === 1) out[m.length >> 1] = m[m.length - 1];
   return out;
 }
-// 小端字节 <-> BigInt limb
+
 function bytesToLimbs(b) {
   const n = b.length / 8, out = new Array(n);
   for (let i = 0; i < n; i++) {
@@ -295,7 +266,6 @@ function limbsToBytes(L) {
   return out;
 }
 
-// ---------- m-vec 运算（M_VEC_LIMBS_MAX，随参数集变化） ----------
 let MVL = 5;
 function mVecAdd(inp, iOff, acc, aOff) {
   for (let i = 0; i < MVL; i++) acc[aOff + i] ^= inp[iOff + i];
@@ -323,7 +293,7 @@ function mVecMulAddXInv(inp, iOff, acc, aOff) {
     acc[aOff + i] ^= ((v ^ t) >> 1n) ^ (t * 9n);
   }
 }
-// bins: 16 个 m-vec；按官方顺序折叠，最后取 bins[1]
+
 function mVecMultiplyBins(bins, base, out, oOff) {
   const B = (i) => base + i * MVL;
   mVecMulAddXInv(bins, B(5), bins, B(10));
@@ -343,7 +313,6 @@ function mVecMultiplyBins(bins, base, out, oOff) {
   for (let i = 0; i < MVL; i++) out[oOff + i] = bins[B(1) + i];
 }
 
-// ---------- PS / SPS ----------
 function calculatePS_SPS(P1, P2, P3, S, lambda) {
   const { n, v, o, k } = P;
   const mvl = MVL;
@@ -385,7 +354,6 @@ function calculatePS_SPS(P1, P2, P3, S, lambda) {
   return SPS;
 }
 
-// ---------- compute_rhs ----------
 function computeRhs(vPv, t) {
   const { m, k, m_vec_limbs: mvl, f_tail: ft, whip_pos: wp } = P;
   const topPos = ((m - 1) % 16) * 4;
@@ -393,14 +361,14 @@ function computeRhs(vPv, t) {
   const nLabels = k * (k + 1) / 2;
   for (let l = nLabels - 1; l >= 0; l--) {
     const row = wp[2 * l], col = wp[2 * l + 1];
-    // 乘以 X：整体左移 4 位，取出的 top 用于模 f(X) 约简
+    
     const top = Number((temp[mvl - 1] >> BigInt(topPos)) & 0xfn) % 16;
     temp[mvl - 1] = shl(temp[mvl - 1], 4);
     for (let kk = mvl - 2; kk >= 0; kk--) {
       temp[kk + 1] ^= temp[kk] >> 60n;
       temp[kk] = shl(temp[kk], 4);
     }
-    // 小端：字节 0/1 即 limb0 的最低两个字节，每个字节两个 nibble
+    
     let low = 0n;
     for (let jj = 0; jj < 4; jj++) {
       low |= BigInt(mulF(top, ft[jj]) & 0xf) << BigInt(4 * jj);
@@ -419,7 +387,6 @@ function computeRhs(vPv, t) {
   return y;
 }
 
-// ---------- lambda ----------
 function deriveLambda(seed) {
   const { n, m } = P;
   const nbytes = n * m / 2;
@@ -446,7 +413,6 @@ function deriveLambda(seed) {
   return bytesToLimbs(unpackMVecs(ks, n, m, MVL));
 }
 
-// ---------- verify ----------
 function mayoVerify(cpk, msg, sig) {
   const { n, m, k, m_bytes, P1_bytes, P2_bytes, P3_bytes, sig_bytes, salt_bytes, digest_bytes, pk_seed_bytes } = P;
   const mvl = MVL;
@@ -472,7 +438,6 @@ function mayoVerify(cpk, msg, sig) {
 }
 module.exports = { P, PARAMS, setParams, unpackMVecs, packMVecs, mayoVerify, decode, encode, bytesToLimbs, limbsToBytes, deriveLambda, mulF, calculatePS_SPS, computeRhs };
 
-// ---------- keygen 需要的矩阵运算 ----------
 function mulAddMUpperTriangularMatXMat(bs, mat, acc, rows, cols, matCols, triangular) {
   let used = 0;
   for (let r = 0; r < rows; r++) {
@@ -501,7 +466,7 @@ function mUpper(size, inA, out) {
     }
   }
 }
-// sk(24B) -> cpk
+
 function mayoKeypairCompact(csk) {
   const { v, o, k, m, m_bytes, m_vec_limbs: mvl, P1_bytes, P2_bytes, P3_bytes, pk_seed_bytes, sk_seed_bytes, O_bytes } = P;
   const S = shake256(csk, pk_seed_bytes + O_bytes);
@@ -512,9 +477,9 @@ function mayoKeypairCompact(csk) {
   const P1 = bytesToLimbs(ksP.subarray(0, (P1_bytes / m_bytes) * mvl * 8));
   const P2 = bytesToLimbs(ksP.subarray((P1_bytes / m_bytes) * mvl * 8));
   const P3 = new BigUint64Array(o * o * mvl);
-  // P2 <- P1*O + P2
+  
   mulAddMUpperTriangularMatXMat(P1, O, P2, v, v, o, 1);
-  // P3 = O^t * P2
+  
   mulAddMatTransXMMat(O, P2, P3, v, o, o);
   const P3u = new BigUint64Array(o * (o + 1) / 2 * mvl);
   mUpper(o, P3, P3u);
@@ -537,7 +502,6 @@ const M64 = 0xFFFFFFFFFFFFFFFFn;
 let MVL = 5;
 function setMVL(v) { MVL = v; }
 
-// ---- GF(16) 打包运算 ----
 function mulFx8(a, b) {
   const A = BigInt(a);
   let p = ((A & 1n) * b) ^ ((A & 2n) * b) ^ ((A & 4n) * b) ^ ((A & 8n) * b);
@@ -549,7 +513,7 @@ function inverseF(a) { // a^(14)
   const a2 = mulF(a, a), a4 = mulF(a2, a2), a8 = mulF(a4, a4);
   return mulF(a8, mulF(a2, a4));
 }
-// ---- 常数时间比较（返回值语义照抄官方） ----
+
 function ctCompare64(a, b) {
   const d = -(BigInt(a ^ b));
   return BigInt.asUintN(64, BigInt.asIntN(64, d) >> 63n);
@@ -562,7 +526,7 @@ function ctCompare8(a, b) {
   const d = -((a ^ b) | 0);
   return ((d >> 31) & 1) ? 0xFF : 0x00;
 }
-// ---- 矩阵（nibble 数组） ----
+
 function lincomb(a, aOff, b, bOff, n, m) {
   let ret = 0;
   for (let i = 0; i < n; i++) ret ^= mulF(a[aOff + i], b[bOff + i * m]);
@@ -577,7 +541,7 @@ function matMul(a, b, c, colrow, rowA, colB) {
 function matAdd(a, aOff, b, bOff, m, n) {
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) a[aOff + i * n + j] ^= b[bOff + i * n + j];
 }
-// ---- m-vec ----
+
 function mVecMulAddU64(inp, iOff, a, acc, aOff, legs) {
   const tab = M.mulTable ? M.mulTable(a) : null;
   const t = mulTableLocal(a);
@@ -593,7 +557,7 @@ function mulTableLocal(b) {
   const tab = (x ^ (h >>> 4) ^ (h >>> 3)) >>> 0;
   return [BigInt(tab & 0xff), BigInt((tab >> 8) & 0xf), BigInt((tab >> 16) & 0xf), BigInt((tab >> 24) & 0xf)];
 }
-// ---- echelon form ----
+
 function mExtractElement(inp, index) {
   return Number((inp[Math.floor(index / 16)] >> BigInt((index % 16) * 4)) & 0xFn);
 }
@@ -650,11 +614,7 @@ function EF(A, nrows, ncols) {
       const elt = mExtractElement(packed.slice(row * rowLen), pivot_col);
       mVecMulAddU64(_pivot_row2, 0, (below_pivot * elt) & 0xff, packed, row * rowLen, rowLen);
     }
-    // 官方 pivot_row += (-(int64_t)(~pivot_is_zero))：
-    //   pivot 非零 -> pivot_is_zero=0 -> ~0 = -1 -> -(-1) = +1
-    //   pivot 为零 -> pivot_is_zero=M64 -> ~M64 = 0 -> 0
-    // 旧版写成 -(...) 即 -1，主元行号一路变负，整张矩阵被消成全零 ->
-    // sampleSolution 恒判 "不满秩"，256 次尝试全失败且签名从第 1 字节就错。
+
     pivot_row += Number((~pivot_is_zero & M64) === M64);
   }
   for (let i = 0; i < nrows; i++) {
@@ -705,7 +665,6 @@ const M64 = 0xFFFFFFFFFFFFFFFFn;
 let MVL = 5;
 function setMVL(v) { MVL = v; }
 
-// ---- compute_A ----
 function transpose16x16Nibbles(A, base) {
   const even_nibbles = 0x0f0f0f0f0f0f0f0fn, even_bytes = 0x00ff00ff00ff00ffn;
   const even_2bytes = 0x0000ffff0000ffffn, even_half = 0x00000000ffffffffn;
@@ -780,7 +739,7 @@ function computeA(VtL) {
       A[Math.floor(i / 16) * A_width + c + (i % 16)] ^= ft_dst[i];
     }
   }
-  // 输出：row-major nibble 矩阵 m × A_cols
+  
   const A_cols = k * o + 1;
   const Aout = new Uint8Array(((Math.ceil(m / 8) * 8)) * A_cols + 32);
   const Ab = limbsToBytes(A);
@@ -788,9 +747,7 @@ function computeA(VtL) {
     const base = (row & ~15) * A_width / 16 + (row & 15);
     for (let c = 0; c < A_cols - 1; c += 16) {
       const len = Math.min(16, A_cols - 1 - c);
-      // 官方 decode((unsigned char *)&A[base + c], ...)：c 是 uint64 列索引，
-      // 每个 limb 占 8 字节，故字节偏移为 (base+c)*8。旧写法 base*8+c 会让
-      // 第 2 个 16 列块起整体错位（c=0 时恰好相同，只测 Arow0 前 16 位抓不到）。
+
       const dec = decode(Ab.subarray((base + c) * 8), len);
       for (let j = 0; j < len; j++) Aout[A_cols * row + c + j] = dec[j];
     }
@@ -863,12 +820,7 @@ function computeMandVPVImplicit(Vdec, P2, P1, O, lambda) {
   mulAddMatXMMat(Vdec, P2, Mm, k, v, o);
   return { M: Mm, VP1V };
 }
-// ---- use_l=1 路线（官方 arithmetic.h 342-366）：L 已在 expandSK 中展开 ----
-//   Mtmp = V * L，再往 block 0 补两项：
-//     m_lambda_o_correction: block0[c] += sum_r O[r][c] * lambda[r]
-//     m_lambda_oil:          block0[c] ^= lambda[v+c]
-// 旧 computeMandVPVImplicit 走的是 use_l=0（隐式 L）路线，却又喂进已展开的 L，
-// 等于把 (P1+P1^t)*O 重复加了一次，且两项 lambda 修正全漏 —— Mtmp 从头错到尾。
+
 function computeMandVPV(Vdec, L, P1, O, lambda) {
   const { k, v, o } = P;
   const Pv = new BigUint64Array(v * k * MVL), Pt = new BigUint64Array(v * k * MVL);
@@ -959,7 +911,6 @@ function mayoSign(csk, msg, randSalt) {
 module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, mComputeS, P1P1tTimesO, setMVL };
 
 });
-
 
   var M = __r('_mayo'), S1 = __r('_sign'), S2 = __r('_sign2'), S3 = __r('_sign3'), C = __r('_core');
   var API = {

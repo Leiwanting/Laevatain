@@ -7,14 +7,14 @@
 
 | 项 | 值 |
 |---|---|
-| **当前版本** | **v4.2.5**（b218） |
+| **当前版本** | **v4.8.12**（b258） |
 | 版本规则 | `版本规则.md`（SemVer，无代号） |
 | 正式名称 | `Laevatain_sky's Cryptography Toolbox` |
-| 生成时间 | 2026-12-07 04:52:16 CST |
-| 算法条目总数 | **623** |
+| 生成时间 | 2027-01-01 19:34:17 CST |
+| 算法条目总数 | **635** |
 | index.html 引用脚本数 | 12 |
 | 交付包 md5 | 见交付卡片（写进文件后重新打包会让该值自相矛盾） |
-| 当前批次 | b218 |
+| 当前批次 | b258 |
 
 校验方式：解压后在 `index.html` 同级执行 `node testscript/t_ivbox.js` 等任一脚本，
 条目总数应与上表一致。
@@ -36,10 +36,10 @@
 
 | 分组 | 条目数 |
 |---|---:|
-| 编码 | 31 |
-| 单向哈希 | 106 |
-| 对称加密 | 148 |
-| 非对称加密 | 40 |
+| 编码 | 33 |
+| 单向哈希 | 108 |
+| 对称加密 | 151 |
+| 非对称加密 | 43 |
 | 数字签名 | 9 |
 | 密钥工具 | 8 |
 | 古典密码 | 6 |
@@ -47,7 +47,7 @@
 | 后量子密码 | 71 |
 | 椭圆曲线与高级代数 | 29 |
 | 分布式与门限密码 | 13 |
-| 认证加密 | 26 |
+| 认证加密 | 29 |
 | 密钥派生 | 3 |
 | 后量子 | 30 |
 | C++ 混淆 | 5 |
@@ -68,15 +68,14 @@
 | Makefile 混淆 | 3 |
 | jq 混淆 | 3 |
 | sed 混淆 | 3 |
-| 反混淆 | 1 |
-| **合计** | **623** |
+| **合计** | **635** |
 
 ## 三、各算法使用的参数
 
 > `块` = 分组长度；`密钥` = 密钥长度（字节）；`IV/nonce` 与 `标签` 取自条目说明。
 > 分组密码（**对称加密**组）的 IV 由模式层自动生成并前置，条目本身不单独声明。
 
-### 编码（31）
+### 编码（33）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -110,9 +109,11 @@
 | `slip10` | SLIP-0010（ed25519 派生） | — | — | — | SLIP-0010：ed25519 的确定性私钥派生。主密钥 = HMAC-SHA512(key="ed25519 seed", msg=种子)，子密钥 = HMAC-SHA512(key=链码, msg=0x00… |
 | `strkey` | StrKey（Stellar / XRP） | — | — | — | Stellar / XRP StrKey：version(1) ‖ payload(32) ‖ CRC16-XModem(2, LE) 再做 Base58。编码/解码双向，CRC 不符明确报错。独立 Python … |
 | `ss58` | SS58（Polkadot 地址） | — | — | — | Polkadot SS58：prefix(1) ‖ pubkey(32) ‖ blake2b-512("SS58PRE"‖body) 前 2 字节校验和，再做 Base58。校验和不符明确报错。独立 Python … |
+| `jcs` | JCS（RFC 8785 JSON 规范化） | — | — | — | RFC 8785 JSON Canonicalization Scheme：属性名按 UTF-16 码元排序，字符串用 ECMAScript JSON.stringify 最小转义，数字用 ES6 Number::… |
+| `asn1-der` | ASN.1 DER 结构解析（只读） | — | — | — | ASN.1 DER 只读结构解析：TLV 长度（短/长形式）、BOOLEAN/INTEGER/BIT STRING/OCTET STRING/NULL/OID/UTF8String/PrintableString/… |
 | `bip39-mnemonic` | BIP-39 助记词 | — | — | — | BIP-39 助记词（比特币/以太坊钱包标准）。加密：输入熵 Hex（16/20/24/28/32 字节）→ 12~24 个助记词；解密：输入助记词 → 还原熵并校验校验和，篡改会报错。词表为 bitcoin/bi… |
 
-### 单向哈希（106）
+### 单向哈希（108）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -176,7 +177,7 @@
 | `bcrypt` | bcrypt 口令哈希 | — | — | — | bcrypt 口令哈希（EksBlowfish）。加密：口令 + 参数栏「cost,salt22」生成散列；解密：把待验散列贴进输入、密钥栏填口令，输出 ✓/✗。cost 每 +1 耗时翻倍，建议 10~12（默认… |
 | `merkle-root` | Merkle 树根（RFC 6962） | — | — | — | Merkle 树根（RFC 6962 结构，Certificate Transparency 所用）。输入区每行一个叶子（全为偶数位 Hex 时按字节解析，否则按文本）。叶子哈希 = SHA-256(0x00‖数据… |
 | `merkle-proof` | Merkle 包含证明（RFC 6962） | — | — | — | Merkle 包含证明（RFC 6962）。输入区每行一个叶子；参数栏填「叶子序号,声称的树根Hex」（序号从 0 起）。输出该叶子的证明路径、重算树根，以及是否与声称值一致。 |
-| `nhpoly1305` | NHPoly1305 泛哈希 | — | 1088B | — | NHPoly1305：Adiantum 使用的快速泛哈希（NH + 双 Poly1305），非抗碰撞哈希，仅用于加密构造内部。输出 16 字节（模 2^128 截断）。 |
+| `nhpoly1305` | NHPoly1305 泛哈希 | — | 1088B | — | NHPoly1305：Adiantum 使用的快速泛哈希（NH + 双 Poly1305），非抗碰撞哈希，仅用于加密构造内部。输出 16 字节（模 2^128 截断）。NHPoly1305 本身不含 tweak（t… |
 | `ascon-xof128` | Ascon-XOF128（可扩展输出） | — | — | — | NIST SP 800-232 的可扩展输出函数，与 Ascon-Hash256 同结构（分块 8 字节、每块后 12 轮置换），但输出长度可任意指定。**参数栏填输出字节数**（十进制，1~4096，不填默认 3… |
 | `ascon-cxof128` | Ascon-CXOF128（可定制 XOF） | — | — | — | 带定制串（customization string）的 Ascon-XOF128，同一消息配不同定制串可得到互不相关的输出流。**参数栏填「定制串Hex,输出字节数」**，例如 0a1b2c,64；只填数字则定制串… |
 | `ascon-hash256` | Ascon-Hash256 | — | — | — | NIST SP 800-232 轻量级哈希标准，32 字节摘要。与 Ascon-128a 同源自 320 位置换。已通过官方 LWC KAT 1025 组。 |
@@ -219,11 +220,13 @@
 | `ctr-drbg` | CTR-DRBG（NIST SP 800-90A） | — | — | — | NIST SP 800-90A 的 CTR-DRBG：以 AES-CTR 为内核的确定性随机数发生器。给定同样的熵/nonce/附加输入即得到同样的输出，因此只用于复现官方向量与教学。 【验证·实测】OpenSSL… |
 | `hash-drbg` | Hash-DRBG（NIST SP 800-90A） | — | — | — | NIST SP 800-90A 的 Hash-DRBG：V/C 各 55 字节（440 bit，与摘要长度无关），生成时 V += H(0x03‖V) + C + 计数。给定同样的熵/nonce/附加输入即得到同样… |
 | `eip712` | EIP-712（结构化数据哈希） | — | — | — | EIP-712 typed structured data：encodeType → typeHash = keccak256(encodeType)，hashStruct = keccak256(typeHash… |
-| `bip39-seed` | BIP-39 种子派生 | — | — | — | BIP-39 助记词 → BIP-32 根种子：PBKDF2-HMAC-SHA512(助记词, "mnemonic"+口令, 2048 轮, 64 字节)。输入助记词，参数栏填口令（官方向量用 "TREZOR"），… |
+| `blake2xs` | BLAKE2xs（可变长度 XOF） | — | — | — | BLAKE2Xs（BLAKE2 官方 BLAKE2X 变体）：以 BLAKE2s 为根节点压缩输入，再以 root 摘要为唯一消息、按 node_offset 逐块派生任意 1..65535 字节输出；根节点参数块… |
+| `blake2xb` | BLAKE2xb（可变长度 XOF） | — | — | — | BLAKE2Xb（BLAKE2 官方 BLAKE2X 变体）：以 BLAKE2b 为根节点压缩输入，再以 root 摘要为唯一消息、按 node_offset 逐块派生任意长度输出；根节点参数块 fanout=1 … |
+| `bip39-seed` | BIP-39 种子派生 | — | — | — | BIP-39 助记词 → BIP-32 根种子：PBKDF2-HMAC-SHA512(NFKD 助记词, "mnemonic"+NFKD 口令, 2048 轮, 64 字节)。输入助记词（大小写/多空格自动归一），… |
 | `blake2bp` | BLAKE2bp-512（并行） | — | — | — | BLAKE2 的 4 路并行变体，512 位摘要。消息按 128 字节块轮转分给 4 个叶子，各出 64 字节后由根节点汇总。官方 KAT 256 组（密钥 00..3f）全部通过。 |
 | `blake2sp` | BLAKE2sp-256（并行） | — | — | — | BLAKE2 的 8 路并行变体，256 位摘要。消息按 64 字节块轮转分给 8 个叶子，各出 32 字节后由根节点汇总。官方 KAT 256 组全部通过。 |
 
-### 对称加密（148）
+### 对称加密（151）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -375,8 +378,11 @@
 | `eme` | EME（EME-32 原版） | — | — | — | EME（ECB-Mask-ECB，Halevi–Rogaway 2003 / ePrint 2003/147）：可并行的宽块可调整加密，明文需 1..128 个 16 字节整块，长度保持。与已上线 eme2（IEE… |
 | `xcb-v1` | XCB v1（2004/278） | — | — | — | XCB v1（IEEE P1619 提案 / ePrint 2004/278）：带关联数据的长度保持宽块加密。轮密钥为链式派生（K_i=AES_K(0^96‖K_{i-1} 低 32 位)），GHASH 长度块为 … |
 | `fnr` | FNR（小域保形加密） | — | — | — | FNR（Dara–Fluhrer，ePrint 2014/421）：小域（8..32 bit）保形加密，PwIP_{A,B}(X)=X·A⊕B → 7 轮 Feistel → PwIP^{-1}，轮常数 00/03… |
+| `trivium` | Trivium（eSTREAM / ISO 29192-3） | — | — | — | Trivium（De Cannière–Preneel，eSTREAM Profile 2 / ISO/IEC 29192-3）：288 位三寄存器 NLFSR 流密码，80 位密钥 + 80 位 IV，1152 … |
+| `hc128` | HC-128（eSTREAM） | — | — | — | HC-128（Hongjun Wu，eSTREAM Profile 1）：512 项 P/Q 双表、f1/f2（SHA-256 σ 函数）、g1/g2 与 h1/h2 的 32 位字流密码，1024 步初始化。字按… |
+| `aes-xts-multi` | AES-XTS 完整多扇区（IEEE 1619） | — | — | — | IEEE 1619 完整多扇区规则：数据按 512 字节（可配）切成单元，第 s 个单元的 tweak 由「起始扇区号 + s」的小端 16 字节经 K2 加密得到；单元内按 GF(2^128) 乘 x 递进，不足… |
 
-### 非对称加密（40）
+### 非对称加密（43）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -392,7 +398,7 @@
 | `elgamal` | ElGamal 加密 | — | — | — | 经典 ElGamal 公钥加密：1024 位 MODP Group 2 参数，明文按 64 字节分块，每块使用独立随机数（密文约为明文的 4 倍长）。加密用对方公钥，解密用自己的私钥。 |
 | `sm2-enc` | SM2 加密（国密） | — | — | — | 国密 SM2 公钥加密（GM/T 0003-2012），sm2p256v1 曲线 + SM3 杂凑，密文格式为 C1／／C3／／C2（C1 为未压缩点，兼容旧版 C1／／C2／／C3）。加密用对方公钥，解密用自己的私钥。 |
 | `frost` | FROST 阈值签名 (Ed25519) | — | — | — | FROST（RFC 9591）两轮阈值签名：n 个参与者中任意 t 个合作才能签名，少于 t 个无法签名，全程不重建完整私钥，最终输出标准 Ed25519 签名。默认 t=2、n=3。份额用 nonce_gener… |
-| `gg20` | GG20 阈值 ECDSA (secp256k1) | — | — | — | GG20（Gennaro & Goldfeder, ACM CCS 2020）阈值 ECDSA：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥。核心为 Paillier 同态加密 + MtA 乘法转加法… |
+| `gg20` | GG20 阈值 ECDSA (secp256k1) | — | — | — | GG20 按 CGGMP21（ePrint 2021/060）完整协议实现：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥，默认 t=2、n=3。b231 已完成五阶段（setup / keygen /… |
 | `hpke` | ECDH+HKDF+AEAD 混合加密 | — | — | — | HPKE 风格：X25519 ECDH → HKDF-SHA256 → AES-256-GCM。加密需填对方公钥，输出「临时公钥‖nonce‖密文+tag」；解密填自己的私钥，密文里自带临时公钥，无需额外参数。 |
 | `ed25519-ctx` | Ed25519ctx（带上下文） | — | — | — | RFC 8032 的 Ed25519 变体。ctx = 带应用上下文字符串，防止跨场景签名重用。与纯 Ed25519 的区别只在 dom2 前缀与 PH(M)。签名 64 字节。 |
 | `ed25519-ph` | Ed25519ph（预哈希） | — | — | — | RFC 8032 的 Ed25519 变体。ph = 先对消息做 SHA-512 再签名，适合超大消息或流式签名（libsodium 官方实现交叉验证 24/24）。与纯 Ed25519 的区别只在 dom2 前缀… |
@@ -417,6 +423,9 @@
 | `nacl-sealedbox-dec` | NaCl sealed box 解封（匿名接收） | — | — | — | 输入 = 临时公钥(32)‖tag(16)‖密文。用接收方私钥与密文里的临时公钥重建共享密钥，nonce 同样由 BLAKE2b 派生。第二栏一般不用填；若密文不含临时公钥（已被剥离），才在此填入对方公钥。参照 P… |
 | `age-enc` | age 加密（v1 / X25519 收件人） | — | — | — | age v1 文件加密（X25519 收件人）：临时 X25519 → HKDF-SHA256 得 wrap key → ChaCha20-Poly1305 封装 16 字节 file key → header M… |
 | `age-dec` | age 解密（v1 / X25519 身份） | — | — | — | age v1 文件解密。先校验 header MAC（不匹配直接报错，不会返回错误明文），再按 64KiB 分块解 STREAM。输入框填 .age 文件内容：可以是原始文本、base64，或 -----BEGIN… |
+| `paillier-keygen` | Paillier 密钥生成 | — | — | — | Paillier（1999）加法同态公钥密码的密钥生成：N=pq，λ=lcm(p−1,q−1)，μ=λ⁻¹ mod N，公钥 (N, g=N+1)，私钥 (λ, μ)。输出 N／λ／μ 三个十进制整数。本条目接受自… |
+| `paillier-enc` | Paillier 加密（加法同态） | — | — | — | Paillier 概率公钥加密：Enc(m,r) = (1+N)^m · r^N mod N²，明文按 Hex 字节串大端解析为整数且须 < N。输出密文十进制串。⚠ r 由参数指定以保证确定性验收，实际应用必须用… |
+| `paillier-hom` | Paillier 同态加/标量乘 | — | — | — | Paillier 加法同态演示：以输入为 m1（Hex 字节串），确定性生成 c1=Enc(m1,3)、c2=Enc(m2,5)，计算 cAdd=c1·c2 mod N² 与 cMul=c1^k mod N²，并用… |
 | `spake2p-register` | SPAKE2+ 注册（口令 → w0/w1/L） | — | — | — | 把口令转为 SPAKE2+ 注册记录：输出 w0/L（给服务器）与 w1（给客户端）。服务器不存明文口令。 |
 | `spake2p-prover` | SPAKE2+ Prover（客户端） | — | — | — | SPAKE2+ 客户端。填 w0/w1/x 与对方 share，得到 K_shared。⚠ RFC 9383 未规定 PBKDF 选择，注册条目的 PBKDF2 仅供演示。 |
 | `spake2p-verifier` | SPAKE2+ Verifier（服务器） | — | — | — | SPAKE2+ 服务端。填 w0/L/y 与对方 share，得到 K_shared。需与客户端结果一致才算协商成功。 |
@@ -492,15 +501,15 @@
 | `bike3` | BIKE-L3（后量子 KEM · 码基） | — | — | — | BIKE-L3：NIST Round 4 附加候选，基于 QC-MDPC 准循环中密度校验码，格路线之外的备份。R=24659，D=103，T=199。公钥 3083 B、私钥 10105 B、密文 3115 B、… |
 | `bike5` | BIKE-L5（后量子 KEM · 码基） | — | — | — | BIKE-L5：NIST Round 4 附加候选，基于 QC-MDPC 准循环中密度校验码，格路线之外的备份。R=40973，D=137，T=264。公钥 5122 B、私钥 16494 B、密文 5154 B、… |
 | `mceliece348864` | Classic McEliece 348864（码基 KEM） | — | — | — | Classic McEliece 348864：码基后量子 KEM（二元 Goppa 码），抗量子攻击。公钥 261120 字节（约 255KB，建议【载入文件】导入）、私钥 6492 字节、密文 96 字节、密钥… |
-| `mceliece348864-keygen` | Classic McEliece 348864 密钥生成（官方 KAT 验证） | — | — | — | 生成 Classic McEliece 348864 密钥对：公钥 261120 字节（约 255KB）、私钥 6492 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位… |
+| `mceliece348864-keygen` | Classic McEliece 348864 密钥生成（官方 KAT 验证） | — | — | — | Classic McEliece 348864 密钥生成：默认只产私钥（6492 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展… |
 | `mceliece460896` | Classic McEliece 460896（码基 KEM） | — | — | — | Classic McEliece 460896：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 524160 字节（约 512KB，建议【载入文件】导入）、私钥 13608 字节、密文 156… |
-| `mceliece460896-keygen` | Classic McEliece 460896 密钥生成（官方 KAT 验证） | — | — | — | 生成 Classic McEliece 460896 密钥对：公钥 524160 字节、私钥 13608 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 … |
+| `mceliece460896-keygen` | Classic McEliece 460896 密钥生成（官方 KAT 验证） | — | — | — | Classic McEliece 460896 密钥生成：默认只产私钥（13608 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放… |
 | `mceliece6688128` | Classic McEliece 6688128（码基 KEM） | — | — | — | Classic McEliece 6688128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1044992 字节（约 1021KB，建议【载入文件】导入）、私钥 13932 字节、密文 … |
-| `mceliece6688128-keygen` | Classic McEliece 6688128 密钥生成（官方 KAT 验证） | — | — | — | 生成 Classic McEliece 6688128 密钥对：公钥 1044992 字节、私钥 13932 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官… |
+| `mceliece6688128-keygen` | Classic McEliece 6688128 密钥生成（官方 KAT 验证） | — | — | — | Classic McEliece 6688128 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重… |
 | `mceliece6960119` | Classic McEliece 6960119（码基 KEM） | — | — | — | Classic McEliece 6960119：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1047319 字节（约 1023KB，建议【载入文件】导入）、私钥 13948 字节、密文 … |
-| `mceliece6960119-keygen` | Classic McEliece 6960119 密钥生成（官方 KAT 验证） | — | — | — | 生成 Classic McEliece 6960119 密钥对：公钥 1047319 字节、私钥 13948 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官… |
+| `mceliece6960119-keygen` | Classic McEliece 6960119 密钥生成（官方 KAT 验证） | — | — | — | Classic McEliece 6960119 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重… |
 | `mceliece8192128` | Classic McEliece 8192128（码基 KEM） | — | — | — | Classic McEliece 8192128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1357824 字节（约 1326KB，建议【载入文件】导入）、私钥 14120 字节、密文 … |
-| `mceliece8192128-keygen` | Classic McEliece 8192128 密钥生成（官方 KAT 验证） | — | — | — | 生成 Classic McEliece 8192128 密钥对：公钥 1357824 字节、私钥 14120 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官… |
+| `mceliece8192128-keygen` | Classic McEliece 8192128 密钥生成（官方 KAT 验证） | — | — | — | Classic McEliece 8192128 密钥生成：默认只产私钥（14120 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重… |
 | `frodo976shake-keygen` | FrodoKEM-976-SHAKE 密钥生成 | — | — | — | 生成 FrodoKEM-976-SHAKE 密钥对，输出 pk（31264 字符）与 sk（62592 字符）。参数栏填 sk 则只输出私钥。 |
 | `frodo976shake-encaps` | FrodoKEM-976-SHAKE 封装（公钥加密） | — | — | — | 用公钥封装：输出密文 ct（31488 字符）与共享密钥 ss（48 字符）。密钥栏填公钥。 |
 | `frodo976shake-decaps` | FrodoKEM-976-SHAKE 解封装（私钥解密） | — | — | — | 用私钥解封装：密钥栏填私钥，输入填密文，输出 24 字节共享密钥。密文被篡改时会静默返回伪随机密钥（FO 变换的隐含拒绝），属正常行为。 |
@@ -602,7 +611,7 @@
 | `sss-split` | Shamir 门限拆分（SSS） | — | — | — | Shamir 秘密共享（GF(256)，AES 域多项式 0x11B）。加密：输入秘密，参数栏填「t,n」拆成 n 份（编号从 1 起，任意 t 份可还原）；解密：粘贴任意 t 份（每行「编号:Hex」），参数栏填… |
 | `sss-recover` | Shamir 门限还原（SSS） | — | — | — | Shamir 秘密共享还原（GF(256)）。输入区粘贴份额，每行一条「编号:Hex」，参数栏填门限 t。⚠ 份数不足时不会报错，只会给出错误结果。 |
 
-### 认证加密（26）
+### 认证加密（29）
 
 | id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
 |---|---|---:|---:|:--:|---|
@@ -632,6 +641,9 @@
 | `pmac` | PMAC（AES-128 并行 MAC） | — | — | — | Rogaway PMAC：L=E_K(0)，L_i=dbl(L_{i-1})，Σ=⊕E_K(m_i⊕L_i)，末块整块时 tag=E_K(m_n⊕L_n⊕Σ)。可并行认证。本条目仅接受 16 字节整块消息；非整块请… |
 | `xcbc` | XCBC-MAC（AES-128） | — | — | — | Black–Rogaway XCBC：K1/K2/K3 = E_K(0x01/0x02/0x03 ×16)，CBC-MAC(K1)，整块末块 XOR K2、非整块 10* 填充后 XOR K3。任意长度消息无需额外… |
 | `aez-v5` | AEZ v5（AEAD / 宽块） | — | — | — | AEZ v5（Hoang–Krovetz–Rogaway，规格 Figure 3/4 / ePrint 2014/793）：RAE 宽块认证加密，AES4/AES10 降轮 TBC + AEZ-hash + AEZ… |
+| `lightmac` | LightMAC（AES-128，LsCT 参数化） | — | — | — | LightMAC 结构（Luykx 等 / ISO/IEC 29192-6 系）的 LsCT 参数化实现：AES-128 后端，12 字节消息块 + 4 字节大端块索引，K2 = E_K1(0^128)，末块 10… |
+| `stream-chain` | STREAM/CHAIN 分块 AEAD（age v1 规则） | — | — | — | STREAM/CHAIN 分块认证加密，规则取自 age v1.2.1 官方 internal/stream/stream.go：每块 ChaCha20-Poly1305（12 字节 nonce = 88 位大端块… |
+| `gift-cofb` | GIFT-COFB（NIST LWC 决赛 AEAD） | — | — | — | GIFT-COFB（Banik 等，NIST LWC 决赛提交包 / v1.1 规格 §2.5）：COFB（COmbined FeedBack）模式 + GIFT-128，128 位密钥 / 128 位 nonce… |
 
 ### 密钥派生（3）
 
@@ -857,12 +869,6 @@
 | `sed-obf-cmt` | Cmt 行注释擦除 | — | — | — | sed 源码混淆（Cmt 行注释擦除）：删除行首整行注释（define 块、字符串、s# 分隔符内的同名符号一律跳过）。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输出文件首部… |
 | `sed-obf-cls` | Cls 单字符类改写 | — | — | — | sed 源码混淆（Cls 单字符类改写）：把 [X] 单字符类改写成等价的 X，仅放行字母数字（放行正则元字符会改变语义）。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输出文件… |
 | `sed-obf-del` | Del 替换分隔符改写 | — | — | — | sed 源码混淆（Del 替换分隔符改写）：把 s/a/b/ 的分隔符改写成等价的 s／a／b／；模式或替换里含 ／、\ 的跳过。 变换只做切片替换，不重建语法树、不使用代码生成器；未触及的缩进与换行逐字节保留。输… |
-
-### 反混淆（1）
-
-| id | 名称 | 块 | 密钥 | 填 IV | 说明要点 |
-|---|---|---:|---:|:--:|---|
-| `deobf` | 反混淆（LsCT 产物还原） | — | — | — | 把 LsCT 自家混淆产物还原成可读源码。不填参数自动识别档位；需手动指定参数见 README「反混淆参数」。运行期层只能还原成压缩/重命名后的等价源码，不是原始输入文件。 |
 
 ## 四、常见算法参数速查
 

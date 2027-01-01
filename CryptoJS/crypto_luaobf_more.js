@@ -23,28 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_luaobf_more.js —— Lua 源码混淆：再补五档（第 183 批）
- *
- * 接续 core 三档 / adv 七档 / ex 三档，再补五个此前没有的载荷编码方向，
- * 覆盖「常见 / 不常见 / 流行 / 不流行」里剩下的空位：
- *   onion   多层封装：整块代码连续包 3 层 \ddd，运行期逐层 load 剥开（常见）。
- *   chain   链式异或：每字节与【前一密文字节】异或（CBC 式），运行期逆链还原（流行）。
- *   nibble  半字节拆分：每字节拆高/低 4 位存进两条独立字符串，运行期重组（不常见）。
- *   affine  仿射置换：c = (37*p + 71 + i) mod 256，运行期用 37 的模逆 173 还原（不流行）。
- *   reader  流式装载：源码切片后由 load 的函数式 reader 逐块喂入编译（冷门）。
- *
- * 硬约束（沿用 adv / ex 的教训）：
- *   1. 不重建表达式、不重组控制流、不用 printer。code 只经 lex/emit 做词法压缩 +
- *      保守局部重命名，再按字节编码，运行期解码后交给 load —— 作用域 / vararg /
- *      goto / 顶层 return 全部原样。
- *   2. 解码器只用 Lua 5.1+ 都有的算术、string.byte/char、table.concat、load；
- *      异或用纯算术逐位实现，不用 ~ / & 等位运算符（5.3 才有）。
- *   3. 全部确定性（固定常量与位置依赖，无 Math.random），验收可逐字节复现。
- *
- * 输出文件最前面固定两行 LsCT 署名，BOM / #! shebang 保留在署名之前。
- * 定位写清楚：这些是抗静态阅读的载荷编码，不是加密学机密性 —— 解码器与密文
- * 都在同一个文件里，任何人都能还原源码。
- */
+
 (function (root) {
   'use strict';
 
@@ -61,7 +40,7 @@
     affine: '仿射置换', reader: '流式装载'
   };
 
-  /* 模逆用扩展欧几里得实算，不凭记忆写常量：37 在 mod 256 下的逆必须是 173 */
+  
   function modInv(a, m) {
     var t = 0, nt = 1, r = m, nr = a % m, q, tmp;
     while (nr !== 0) {
@@ -79,9 +58,6 @@
   var LAYERS = 3;
   var CHUNK = 37;
 
-  /* 纯算术 8 位异或：不用 ~ / & / //，Lua 5.1~5.4 通用。
-   * ⚠ 不用 `local a=1,b=2` 的逗号多赋值：随包固化的 fengari 构建不接受这种写法
-   *   （报 unexpected symbol near '='），拆成单赋值语句后 5.1~5.4 全部通用。 */
   var LUA_BXOR =
     'local function _LsX(a,b) local r=0 local p=1 local i=0 ' +
     'while i<8 do local x=a%2 local y=b%2 if x~=y then r=r+p end ' +
@@ -91,7 +67,7 @@
     'local _LsF=(loadstring or load)(table.concat(_LsO))\n' +
     'return _LsF(...)\n';
 
-  /* ---------- 五档载荷 ---------- */
+  
   function wrapOnion(raw) {
     var inner = 'local _LsF=(loadstring or load)(' + O.encStr(raw) + ');return _LsF(...)';
     for (var i = 1; i < LAYERS; i++) {
@@ -171,7 +147,7 @@
     return O.concat(sp.pre, O.headerBytes(label || LABELS[variant]), O.l2b(body));
   }
 
-  /* 链式覆盖：core → adv → ex → more，不认识的档位交回上一层（seed 必须透传） */
+  
   var orig = O.obfuscate;
   O.obfuscate = function (bytes, variant, label, seed) {
     if (MORE.indexOf(variant) >= 0) return moreObfuscate(bytes, variant, label);

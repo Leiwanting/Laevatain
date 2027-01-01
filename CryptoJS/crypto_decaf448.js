@@ -23,27 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Decaf448（RFC 9496 §5）—— Ed448-Goldilocks 的素数阶商群
- * ------------------------------------------------------------
- * 与 ristretto255 同源：点还是 edwards448 上的点，只是改用 Decaf 编码
- * 规则把 4 阶余因子商掉，得到素数阶群、编码唯一。
- * 群运算直接复用 crypto_curve448.js 里【已由 RFC 8032 官方向量与
- * cryptography 交叉验证过】的 ed448Add / ed448Mul。
- *
- * ⚠ 常量自证（不凭记忆，用关系式校验）：
- *     ONE_MINUS_D   = 39082  == 1 - d          （d = -39081）
- *     ONE_MINUS_TWO_D = 78163 == 1 - 2d
- *     SQRT_MINUS_D^2  == -d
- *     INVSQRT_MINUS_D^2 * (-d) == 1
- *   四项全部通过。
- *
- * ⚠ 与 ristretto255 的三处结构性差异（照抄 ristretto 会全错）：
- *   1) 编码长度 56 字节（ristretto 是 32）；
- *   2) SQRT_RATIO_M1 用指数 (p-3)/4 而非 (p-5)/8；
- *   3) ENCODE 用的是 (x0+t0)(x0-t0) 与 ONE_MINUS_D，
- *      而 ristretto 用的是 (z0+y0)(z0-y0) 与 INVSQRT_A_MINUS_D。
- * ============================================================ */
+
 var DC_D = (ED448_P - 39081n) % ED448_P;
 var DC_ONE_MINUS_D = 39082n;
 var DC_ONE_MINUS_TWO_D = 78163n;
@@ -53,7 +33,7 @@ var DC_INVSQRT_MINUS_D = 3150199139313896073371770383309510435224560728972669285
 function dcMod(a) { var v = a % ED448_P; return v < 0n ? v + ED448_P : v; }
 function dcIsNeg(x) { return (x & 1n) === 1n; }
 function dcAbs(x) { return dcIsNeg(x) ? dcMod(-x) : x; }
-/* decaf448 的 SQRT_RATIO_M1：r = u*(u*v)^((p-3)/4)；check = v*r^2 == u ? */
+
 function dcSqrtRatioM1(u, v) {
   var e = (ED448_P - 3n) / 4n;
   var r = dcMod(u * ed448PowMod(dcMod(u * v), e));
@@ -62,7 +42,7 @@ function dcSqrtRatioM1(u, v) {
 }
 function dcFromAffine(P) { return [P[0], P[1], 1n, dcMod(P[0] * P[1])]; }
 function dcToAffine(rep) { var zi = ed448Inv(rep[2]); return [dcMod(rep[0] * zi), dcMod(rep[1] * zi)]; }
-/* ENCODE：内部表示 -> 56 字节 */
+
 function dcEncode(rep) {
   var x0 = rep[0], y0 = rep[1], z0 = rep[2], t0 = rep[3];
   var u1 = dcMod(dcMod(x0 + t0) * dcMod(x0 - t0));
@@ -74,7 +54,7 @@ function dcEncode(rep) {
   for (var i = 0; i < 56; i++) { out[i] = Number(v & 0xffn); v >>= 8n; }
   return out;
 }
-/* DECODE：56 字节 -> 内部表示 */
+
 function dcDecode(b) {
   if (b.length !== 56) throw new Error('Decaf448 点需 56 字节，当前 ' + b.length + ' 字节');
   var s = 0n;
@@ -92,7 +72,7 @@ function dcDecode(b) {
   return [x, y, 1n, dcMod(x * y)];
 }
 function dcEncodeAffine(P) { return dcEncode(dcFromAffine(P)); }
-/* one-way map：56 字节 -> 内部表示 */
+
 function dcMap(inBytes) {
   var t = 0n;
   for (var i = 55; i >= 0; i--) t = (t << 8n) | BigInt(inBytes[i]);
@@ -111,15 +91,6 @@ function dcMap(inBytes) {
   return [dcMod(w0 * w3), dcMod(w2 * w1), dcMod(w1 * w3), dcMod(w0 * w2)];
 }
 
-/* ============================================================
- * 界面注册
- * ------------------------------------------------------------
- * ⚠ 基点：Decaf448 的规范生成元 = [2]·(Ed448 的基点)。
- *   实测确认：用 Ed448 基点直接算 k=1 得到 9022bbe9…，而 RFC 9496
- *   附录 B.1 的 B[1] 是 6666…66 3333…33 —— 恰好等于 [2k] 中的 k=1。
- *   即 Decaf448 生成元是 Ed448 基点的【两倍点】。若照抄 Ed448 基点，
- *   B[1..15] 会整体错位一格，且【不报错】，只有对表才发现。
- * ============================================================ */
 var DC_G = ed448Mul(2n, [ED448_BX, ED448_BY, 1n, dcMod(ED448_BX * ED448_BY)]);
 function dcScalar(k) {
   var t = String(k || '').trim().replace(/^0x/i, '');
@@ -147,7 +118,7 @@ reg({ id: 'decaf448', name: 'Decaf448 群运算', group: '椭圆曲线与高级�
     var rep = dcDecode(raw);
     if (bytesToHex(dcEncode(rep)) !== bytesToHex(raw)) throw new Error('该编码不是规范的 Decaf448 表示');
     var A = dcToAffine(rep);
-    return '合法且规范的 Decaf448 点\\n  x = 0x' + A[0].toString(16) + '\\n  y = 0x' + A[1].toString(16);
+    return '合法且规范的 Decaf448 点\n  x = 0x' + A[0].toString(16) + '\n  y = 0x' + A[1].toString(16);
   } });
 
 reg({ id: 'decaf448-dh', name: 'Decaf448 密钥协商', group: '非对称加密', key: true, param: true,

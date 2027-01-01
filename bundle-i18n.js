@@ -1,5 +1,6 @@
 /* bundle-i18n.js —— 自动生成，请勿手工编辑
- * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 53 个源文件：
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 55 个源文件：
  *   Multilingual/i18n.js
  *   Multilingual/i18n_algo.js
  *   Multilingual/i18n_algo_hash.js
@@ -53,27 +54,38 @@
  *   Multilingual/i18n_algo_b208.js
  *   Multilingual/i18n_algo_b209.js
  *   Multilingual/i18n_algo_b211.js
+ *   Multilingual/i18n_algo_b226.js
+ *   Multilingual/i18n_algo_b227.js
  * 改了其中任一源文件后必须重新运行：node _build_bundle.js && node _sync_html_bundle.js
  */
 
 /* ===== 源文件：Multilingual/i18n.js ===== */
-/* i18n.js —— 界面多语言（十二门语言）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计原则（改动前请先读）：
- * 1. 只翻译「界面外壳」——标签、按钮、提示、侧边栏。
- *    算法名、模式缩写（GCM/CBC/PKCS7…）、版本号一律不翻译：它们是专有名词，
- *    翻译会让用户无法与官方文档和别的工具对上号。
- * 2. 缺译回退链：当前语言 → 英文(en) → 中文(zh-CN)，绝不渲染 undefined 或空串。
- *    es / pt-BR / it / id 为后加语言，算法说明的增量表仍是 8 列，越界时由
- *    I18N.algoInfo 回退英文，不机翻、不塞半通不通的译文。
- * 3. 语言选择存 localStorage（键名 CRYPTO_TOOLBOX_LANG）；读取失败时按 zh-CN 处理。
- *    只存语言代码，不存任何密钥、明文或运算结果。
- * 4. 三段 <details> 长说明与法律声明已收进 doc.* 键，提供
- *    zh / en / es / pt-BR / it / id 六语；其余语言缺译时回退英文，
- *    而不是退回中文墙。算法说明同理：后加语言一律回退英文。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 用法：I18N.t('btn.enc') / I18N.set('en') / I18N.apply()
- */
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -92,7 +104,7 @@
     { code: 'id',    native: 'Bahasa Indonesia', short: 'ID' }
   ];
 
-  /* 每个键 12 种语言，顺序与 LANGS 一致。缺语言就补在这里，别在别处打补丁。 */
+  
   var T = {
     'app.name': ['加密工具箱', '加密工具箱', 'Crypto Toolbox', '暗号ツールボックス', '암호 도구상자', 'Boîte à outils crypto', 'Krypto-Werkzeugkasten', 'Крипто-инструменты', 'Caja de herramientas criptográficas', 'Caixa de ferramentas criptográficas', 'Scatola degli strumenti crittografici', 'Kotak Alat Kriptografi'],
     'app.title': ['加密 / 解密工具', '加密 / 解密工具', 'Encrypt / Decrypt', '暗号化 / 復号ツール', '암호화 / 복호화', 'Chiffrer / Déchiffrer', 'Ver-/Entschlüsseln', 'Шифрование / Дешифрование', 'Cifrar / Descifrar', 'Criptografar / Descriptografar', 'Cifra / Decifra', 'Enkripsi / Dekripsi'],
@@ -102,6 +114,7 @@
     'splash.skip': ['点击跳过', '點擊跳過', 'Tap to skip', 'タップでスキップ', '탭하여 건너뛰기', 'Appuyez pour passer', 'Tippen zum Überspringen', 'Нажмите, чтобы пропустить', 'Toca para omitir', 'Toque para pular', 'Tocca per saltare', 'Ketuk untuk melewati'],
     'label.algo': ['算法', '演算法', 'Algorithm', 'アルゴリズム', '알고리즘', 'Algorithme', 'Algorithmus', 'Алгоритм', 'Algoritmo', 'Algoritmo', 'Algoritmo', 'Algoritma'],
     'label.key': ['密钥', '金鑰', 'Key', '鍵', '키', 'Clé', 'Schlüssel', 'Ключ', 'Clave', 'Chave', 'Chiave', 'Kunci'],
+    'label.promode': ['专业模式：显示全部参数框', '專業模式：顯示全部參數框', 'Pro mode: show all parameter fields', 'プロモード：全パラメータ欄を表示', '프로 모드: 모든 매개변수 필드 표시', 'Mode pro : afficher tous les champs', 'Profi-Modus: alle Parameterfelder anzeigen', 'Профи-режим: показать все поля параметров', 'Modo pro: mostrar todos los campos', 'Modo pro: mostrar todos os campos', 'Modalità pro: mostra tutti i campi', 'Mode pro: tampilkan semua kolom'],
     'label.key2': ['第二密钥', '第二金鑰', 'Second key', '第二鍵', '두 번째 키', 'Seconde clé', 'Zweiter Schlüssel', 'Второй ключ', 'Segunda clave', 'Segunda chave', 'Seconda chiave', 'Kunci kedua'],
     'label.param': ['参数', '參數', 'Parameters', 'パラメータ', '매개변수', 'Paramètres', 'Parameter', 'Параметры', 'Parámetros', 'Parâmetros', 'Parametri', 'Parameter'],
     'label.mode': ['加密模式', '加密模式', 'Cipher mode', '暗号モード', '암호 모드', 'Mode de chiffrement', 'Verschlüsselungsmodus', 'Режим шифрования', 'Modo de cifrado', 'Modo de cifra', 'Modalità di cifratura', 'Mode cipher'],
@@ -158,6 +171,9 @@
     'btn.clear': ['清空', '清空', 'Clear', 'クリア', '지우기', 'Effacer', 'Leeren', 'Очистить', 'Limpiar', 'Limpar', 'Pulisci', 'Bersihkan'],
     'btn.clearnonce': ['清空 nonce 记录', '清空 nonce 記錄', 'Clear nonce log', 'nonce 記録を消去', 'nonce 기록 삭제', 'Effacer nonce', 'Nonce-Log leeren', 'Очистить журнал nonce', 'Limpiar registro de nonce', 'Limpar registro de nonce', 'Pulisci registro nonce', 'Bersihkan catatan nonce'],
     'btn.selftest': ['内置自检', '內建自檢', 'Self-test', '自己診断', '자체 점검', 'Auto-test', 'Selbsttest', 'Самопроверка', 'Autoprueba', 'Autoteste', 'Autotest', 'Uji mandiri'],
+    'lbl.timing': ['生成耗时', '生成耗時', 'Elapsed', '処理時間', '소요 시간', 'Temps écoulé', 'Laufzeit', 'Затраченное время', 'Tiempo empleado', 'Tempo decorrido', 'Tempo impiegato', 'Waktu proses'],
+    'tip.timing': ['切换显示单位 ms / s', '切換顯示單位 ms / s', 'Toggle unit ms / s', '単位 ms / s を切替', '단위 ms / s 전환', 'Basculer unité ms / s', 'Einheit ms / s umschalten', 'Переключить единицы мс / с', 'Cambiar unidad ms / s', 'Alternar unidade ms / s', 'Cambia unità ms / s', 'Ganti satuan ms / s'],
+    'timing.fail': ['失败', '失敗', 'failed', '失敗', '실패', 'échec', 'fehlgeschlagen', 'ошибка', 'fallo', 'falha', 'fallito', 'gagal'],
     'btn.cancel': ['取消', '取消', 'Cancel', 'キャンセル', '취소', 'Annuler', 'Abbrechen', 'Отмена', 'Cancelar', 'Cancelar', 'Annulla', 'Batal'],
     'btn.copy': ['复制结果', '複製結果', 'Copy result', '結果をコピー', '결과 복사', 'Copier', 'Ergebnis kopieren', 'Копировать', 'Copiar resultado', 'Copiar resultado', 'Copia risultato', 'Salin hasil'],
     'btn.download': ['下载结果', '下載結果', 'Download', 'ダウンロード', '다운로드', 'Télécharger', 'Herunterladen', 'Скачать', 'Descargar', 'Baixar', 'Scarica', 'Unduh'],
@@ -378,15 +394,16 @@
   }
 
   function persist(c) {
-    try { localStorage.setItem(STORE_KEY, c); } catch (e) { /* 隐私模式下忽略 */ }
+    try { localStorage.setItem(STORE_KEY, c); } catch (e) {  }
   }
 
   function t(key) {
     var row = T[key];
-    if (!row) return key;                       /* 未收录的键：原样返回，不渲染 undefined */
+    if (!row) return key;                       
     var idx = indexOf(cur);
     if (idx < 0) idx = 0;
     var v = row[idx];
+    
     /* 缺译优先回退英文；英文也缺才回退中文（doc.* 的长文靠这条避免中文墙） */
     if (v === undefined || v === null || v === '') v = row[2];
     if (v === undefined || v === null || v === '') v = row[0];
@@ -398,12 +415,12 @@
     return -1;
   }
 
-  /* 应用到 DOM：只处理标了 data-i18n / data-i18n-ph / data-i18n-title 的元素 */
+  
   function apply(root) {
     var scope = root || document;
     each(scope, '[data-i18n]', function (el) {
       var v = t(el.getAttribute('data-i18n'));
-      if (el.tagName === 'OPTION' || el.tagName === 'INPUT') { /* value 不动 */ }
+      if (el.tagName === 'OPTION' || el.tagName === 'INPUT') {  }
       el.textContent = v;
     });
     each(scope, '[data-i18n-ph]', function (el) {
@@ -412,16 +429,15 @@
     each(scope, '[data-i18n-title]', function (el) {
       el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
     });
-    /* data-i18n-html：整段含内联标签（<b>/<code>）的静态文案。
-       值全部来自本文件内置常量，不含任何用户输入，故可安全写入 innerHTML。
-       注意：它替换后，段内带 id 的动态元素会被重建——页面须在 onChange 里重新填充。 */
+    
+
     each(scope, '[data-i18n-html]', function (el) {
       el.innerHTML = t(el.getAttribute('data-i18n-html'));
     });
     each(scope, '[data-i18n-aria]', function (el) {
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
     });
-    /* 侧边栏里的 tip 文本也要跟着换 */
+    
     each(scope, '[data-i18n-tip]', function (el) {
       el.setAttribute('data-tip', t(el.getAttribute('data-i18n-tip')));
     });
@@ -436,9 +452,8 @@
   function each(scope, sel, fn) {
     var list = scope.querySelectorAll ? scope.querySelectorAll(sel) : [];
     for (var i = 0; i < list.length; i++) {
-      /* data-i18n-off="1"：该元素已被「算法专属文案」接管（如 AES-256 的
-         「密钥（任意字符串，SHA-256 派生 32 字节）」），通用翻译不得覆盖它，
-         否则会把算法专属提示冲成泛泛的「密钥」（第 125 批踩过）。 */
+      
+
       var el = list[i];
       if (el && el.getAttribute && el.getAttribute('data-i18n-off') === '1') continue;
       fn(el);
@@ -452,7 +467,7 @@
     persist(code);
     apply(document);
     for (var i = 0; i < listeners.length; i++) {
-      try { listeners[i](code, changed); } catch (e) { /* 单个监听失败不影响其余 */ }
+      try { listeners[i](code, changed); } catch (e) {  }
     }
     return true;
   }
@@ -469,9 +484,8 @@
     get: function () { return cur; },
     apply: apply,
     init: init,
-    /* 【第 154 批】安全提示（securityAudit）的多语言查询。
-     * 增量表：查不到就返回中文原文 fallback，绝不渲染成 undefined。
-     * 表在 Multilingual/i18n_sec.js（window.__I18N_SEC），未加载时静默回退。 */
+    
+
     sec: function (key, field, fallback) {
       try {
         var T2 = (typeof window !== 'undefined') ? window.__I18N_SEC : null;
@@ -481,7 +495,7 @@
         var idx = indexOf(cur);
         if (idx < 0) idx = 0;
         var v = row[idx];
-        if (v === undefined || v === null || v === '') v = row[2];   /* 越界回退英文 */
+        if (v === undefined || v === null || v === '') v = row[2];   
         if (v === undefined || v === null || v === '') v = row[0];
         if (v === undefined || v === null || v === '') return fallback;
         return v;
@@ -492,6 +506,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo.js —— 算法说明（ALGOS[i].info）的多语言翻译（第一片：编码 / 校验和）
  *
  * 为什么单独一个文件：
@@ -513,10 +553,10 @@
 (function () {
   'use strict';
 
-  /* 每条 8 种语言，顺序见上面第 3 条。 */
+  
   var INFO = {
 
-    /* ========== 编码 ========== */
+    
     'base64': ['标准 Base64 编码，输入文本按 UTF-8 处理。',
       '標準 Base64 編碼，輸入文字以 UTF-8 處理。',
       'Standard Base64 encoding; input text is treated as UTF-8.',
@@ -751,7 +791,7 @@
       'Base58 mit zusätzlicher 4-Byte-Prüfsumme (die ersten 4 Bytes von SHA-256d), verwendet für Bitcoin-Adressen und WIF-Private-Keys.\n[Verifiziert] Offizielle Botan-Vektoren base58c.vec 4/4 (einschließlich leerer Eingabe → 3QJmnh).\n[Hinweis] Text im Eingabefeld wird als UTF-8-Bytes behandelt; um rohe Bytes zu kodieren, die Hex-Eingabe aktivieren.',
       'Base58 с добавленной 4-байтовой контрольной суммой (первые 4 байта SHA-256d), используется для адресов Bitcoin и приватных ключей WIF.\n[Проверено] Официальные векторы Botan base58c.vec 4/4 (включая пустой ввод → 3QJmnh).\n[Примечание] Текст в поле ввода берётся как байты UTF-8; для кодирования исходных байтов отметьте ввод Hex.'],
 
-    /* ========== 校验和 ========== */
+    
     'crc32': ['CRC32（IEEE 802.3）：循环冗余校验，用于检测传输/存储中的意外改动。不是密码学算法，不能防篡改——需要防篡改请改用 HMAC 或 AEAD。',
       'CRC32（IEEE 802.3）：循環冗餘檢查，用於偵測傳輸/儲存中的意外變更。不是密碼學演算法，不能防竄改——需要防竄改請改用 HMAC 或 AEAD。',
       'CRC32 (IEEE 802.3): a cyclic redundancy check for detecting accidental changes during transmission or storage. It is not a cryptographic algorithm and cannot prevent tampering — use HMAC or an AEAD if you need that.',
@@ -843,11 +883,11 @@
       '24-битовый CRC. OpenPGP (RFC 4880 §6.1) использует его для проверки данных Radix-64 в ASCII Armor; 3 байта затем кодируются в 4 символа Base64 (префикс "="). Полином 0x1864CFB, начальное значение 0xB704CE, без отражения и без финального XOR, поэтому пустой ввод даёт 0xB704CE. Все векторы Botan проходят. CRC лишь обнаруживает ошибки; он не является MAC.']
   };
 
-  /* ---- 挂载到 I18N（惰性：i18n.js 可能在本文件之后才定义） ---- */
+  
   var I18N = window.I18N || (window.I18N = {});
   var TABLES = I18N.__ALGO_TABLES || (I18N.__ALGO_TABLES = []);
   TABLES.push(INFO);
-  I18N.__ALGO_INFO_SELF = INFO;   /* 供测试逐片校验「译文原文 vs 运行期 info」是否漂移 */
+  I18N.__ALGO_INFO_SELF = INFO;   
 
   function langIndex() {
     if (!I18N.LANGS || typeof I18N.get !== 'function') return -1;
@@ -874,7 +914,7 @@
     return fallback;
   };
 
-  /* 已收录条目数（供覆盖率测试统计，不含测试里的重复计数） */
+  
   I18N.algoInfoCount = function () {
     var n = 0, seen = {};
     for (var t = 0; t < TABLES.length; t++) {
@@ -885,6 +925,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_hash.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_hash.js —— 算法说明多语言（第二片：单向哈希）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1228,6 +1294,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_misc.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_misc.js —— 算法说明多语言（第三片：签名 / 密钥工具 / 古典密码 / 秘密共享 / PASETO / KDF）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1281,6 +1373,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_sym.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_sym.js —— 算法说明多语言（第四片：对称加密）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1365,6 +1483,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_ecc.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第七片：椭圆曲线与高级代数
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1412,6 +1556,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_vrf.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第八片：ECVRF（RFC 9381）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1444,6 +1614,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_aead.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第八片：认证加密
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1488,6 +1684,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_asym.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第九片：非对称加密
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1520,7 +1742,16 @@
     "sm9-kem": ["SM9 标识加密的密钥封装：只需对方标识即可封装出一个共享密钥，无需证书。C = [r]Q（Q = [H1(ID‖3)]P1 + mpk_e），K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID)。已与 gmalg 官方库交叉验证封装与解封装逐字节一致。","SM9 標識加密的金鑰封裝：只需對方標識即可封裝出一個共享金鑰，無需憑證。C = [r]Q（Q = [H1(ID‖3)]P1 + mpk_e），K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID)。已與 gmalg 官方函式庫交叉驗證封裝與解封裝逐位元組一致。","Key encapsulation for SM9 identity-based encryption: a shared key can be encapsulated from the recipient's identifier alone — no certificate needed. C = [r]Q (Q = [H1(ID‖3)]P1 + mpk_e), K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID). Encapsulation and decapsulation cross-verified byte for byte against the official gmalg library.","SM9 ID ベース暗号の鍵カプセル化：相手の識別子だけで共有鍵をカプセル化でき、証明書は不要です。C = [r]Q（Q = [H1(ID‖3)]P1 + mpk_e）、K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID)。カプセル化と開封は公式 gmalg ライブラリとバイト単位で相互検証済み。","SM9 식별자 기반 암호화의 키 캡슐화: 상대 식별자만으로 공유키를 캡슐화할 수 있으며 인증서가 필요 없습니다. C = [r]Q(Q = [H1(ID‖3)]P1 + mpk_e), K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID). 캡슐화와 역캡슐화는 공식 gmalg 라이브러리와 바이트 단위로 교차 검증.","Encapsulation de clé pour le chiffrement basé sur l'identité SM9 : une clé partagée peut être encapsulée à partir du seul identifiant du destinataire — aucun certificat nécessaire. C = [r]Q (Q = [H1(ID‖3)]P1 + mpk_e), K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID). Encapsulation et décapsulation vérifiées octet par octet avec la bibliothèque officielle gmalg.","Schlüsselkapselung für identitätsbasierte Verschlüsselung SM9: ein gemeinsamer Schlüssel lässt sich allein aus der Kennung des Empfängers kapseln — kein Zertifikat nötig. C = [r]Q (Q = [H1(ID‖3)]P1 + mpk_e), K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID). Kapselung und Entkapselung byteweise gegenreferenziert mit der offiziellen Bibliothek gmalg.","Инкапсуляция ключа для шифрования на основе идентификатора SM9: общий ключ封装ляется только из идентификатора получателя, сертификат не нужен. C = [r]Q (Q = [H1(ID‖3)]P1 + mpk_e), K = SM3KDF(C.x‖C.y‖e(mpk_e,P2)^r‖ID). Инкапсуляция и раскапсуляция побайтово перекрёстно проверены с официальной библиотекой gmalg."],
     "sm9-enc": ["SM9 标识加密（GM/T 0004-2016）：公钥就是对方标识，无需证书。密文 = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(与明文等长)。加密方只需主公钥，解密方持 KGC 签发的私钥。已与 gmalg 官方库交叉验证加解密逐字节一致；篡改密文必触发 MAC 校验失败。","SM9 標識加密（GM/T 0004-2016）：公鑰就是對方標識，無需憑證。密文 = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(與明文等長)。加密方只需主公鑰，解密方持 KGC 簽發的私鑰。已與 gmalg 官方函式庫交叉驗證加解密逐位元組一致；篡改密文必觸發 MAC 校驗失敗。","SM9 identity-based encryption (GM/T 0004-2016): the public key is simply the recipient's identifier — no certificate needed. Ciphertext = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(same length as plaintext). The sender needs only the master public key; the recipient holds a private key issued by the KGC. Cross-verified byte for byte against the official gmalg library; any tampering with the ciphertext always triggers MAC verification failure.","SM9 ID ベース暗号（GM/T 0004-2016）：公開鍵は相手の識別子そのもので、証明書は不要です。暗号文 = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(平文と同じ長さ)。暗号化側はマスター公開鍵だけでよく、復号側は KGC が発行した秘密鍵を保持します。公式 gmalg ライブラリとバイト単位で相互検証済み。暗号文の改ざんは必ず MAC 検証失敗を引き起こします。","SM9 식별자 기반 암호화(GM/T 0004-2016): 공개키가 곧 상대 식별자이며 인증서가 필요 없습니다. 암호문 = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(평문과 같은 길이). 암호화 측은 마스터 공개키만 필요하고, 복호화 측은 KGC가 발급한 개인키를 가집니다. 공식 gmalg 라이브러리와 바이트 단위로 교차 검증. 암호문 변조는 반드시 MAC 검증 실패를 유발합니다.","Chiffrement basé sur l'identité SM9 (GM/T 0004-2016) : la clé publique est simplement l'identifiant du destinataire — aucun certificat nécessaire. Chiffré = C1(65) ‖ C3(32, MAC SM3) ‖ C2(même longueur que le clair). L'expéditeur n'a besoin que de la clé publique maîtresse ; le destinataire détient une clé privée émise par le KGC. Vérifié octet par octet avec la bibliothèque officielle gmalg ; toute altération du chiffré provoque toujours l'échec de la vérification MAC.","Identitätsbasierte Verschlüsselung SM9 (GM/T 0004-2016): der öffentliche Schlüssel ist einfach die Kennung des Empfängers — kein Zertifikat nötig. Chiffrat = C1(65) ‖ C3(32, SM3-MAC) ‖ C2(gleich lang wie der Klartext). Der Sender braucht nur den Hauptschlüssel, der Empfänger hält einen vom KGC ausgestellten privaten Schlüssel. Byteweise gegenreferenziert mit der offiziellen Bibliothek gmalg; jede Manipulation des Chiffrats führt immer zum MAC-Fehler.","Шифрование на основе идентификатора SM9 (GM/T 0004-2016): открытый ключ — это идентификатор получателя, сертификат не нужен. Шифротекст = C1(65) ‖ C3(32, SM3 MAC) ‖ C2(той же длины, что открытый текст). Отправителю нужен только главный открытый ключ, получатель держит ключ, выданный KGC. Побайтово перекрёстно проверено с официальной библиотекой gmalg; любая подмена шифротекста всегда вызывает ошибку проверки MAC."],
     "frost": ["FROST（RFC 9591）两轮阈值签名：n 个参与者中任意 t 个合作才能签名，少于 t 个无法签名，全程不重建完整私钥，最终输出标准 Ed25519 签名。默认 t=2、n=3。份额用 nonce_generate 确定性派生（H3(随机数‖份额)），天然不存在随机数复用导致私钥泄露的风险。","FROST（RFC 9591）兩輪門檻簽章：n 個參與者中任意 t 個合作才能簽章，少於 t 個無法簽章，全程不重建完整私鑰，最終輸出標準 Ed25519 簽章。預設 t=2、n=3。份額用 nonce_generate 確定性派生（H3(隨機數‖份額)），天然不存在隨機數複用導致私鑰洩漏的風險。","FROST (RFC 9591) two-round threshold signature: any t of n participants can cooperate to sign, fewer than t cannot, the full private key is never reconstructed, and the output is a standard Ed25519 signature. Defaults t=2, n=3. Shares are derived deterministically via nonce_generate (H3(random‖share)), so there is inherently no risk of private key leakage from nonce reuse.","FROST（RFC 9591）2 ラウンド閾値署名：n 人の参加者のうち任意の t 人が協力すれば署名でき、t 人未満では不可能です。完全な秘密鍵を再構成することはなく、最終出力は標準の Ed25519 署名です。既定値は t=2、n=3。シェアは nonce_generate（H3(乱数‖シェア)）で決定的に導出されるため、nonce 再利用による秘密鍵漏洩のリスクは本質的にありません。","FROST(RFC 9591) 2라운드 임계값 서명: n명 중 임의의 t명이 협력하면 서명할 수 있고 t명 미만은 불가능하며, 전체 개인키를 재구성하지 않고 표준 Ed25519 서명을 출력합니다. 기본값 t=2, n=3. 셰어는 nonce_generate(H3(난수‖셰어))로 결정적으로 유도되어 nonce 재사용으로 인한 개인키 유출 위험이 본질적으로 없습니다.","FROST (RFC 9591), signature à seuil en deux tours : t participants quelconques parmi n peuvent coopérer pour signer, moins de t ne le peuvent pas, la clé privée complète n'est jamais reconstruite, et la sortie est une signature Ed25519 standard. Par défaut t=2, n=3. Les parts sont dérivées de façon déterministe via nonce_generate (H3(aléa‖part)), écartant par nature tout risque de fuite de clé par réutilisation de nonce.","FROST (RFC 9591), Schwellensignatur in zwei Runden: beliebige t von n Teilnehmern können gemeinsam signieren, weniger als t nicht, der vollständige private Schlüssel wird nie rekonstruiert, Ausgabe ist eine Standard-Ed25519-Signatur. Standard t=2, n=3. Anteile werden deterministisch über nonce_generate (H3(Zufall‖Anteil)) abgeleitet, daher besteht von Natur aus kein Risiko einer Schlüsselkompromittierung durch Nonce-Wiederverwendung.","FROST (RFC 9591) — пороговая подпись за два раунда: любые t из n участников могут подписать, менее t — нет, полный закрытый ключ никогда не восстанавливается, на выходе стандартная подпись Ed25519. По умолчанию t=2, n=3. Доли выводятся детерминированно через nonce_generate (H3(случайное‖доля)), поэтому риск утечки ключа из-за повторного использования nonce отсутствует по своей природе."],
-    "gg20": ["GG20（Gennaro & Goldfeder, ACM CCS 2020）阈值 ECDSA：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥。核心为 Paillier 同态加密 + MtA 乘法转加法。默认 t=2、n=3。⚠️ 本实现只含协议算术核心，未实现论文中的零知识证明，存在 Alpha-Rays（2023）类攻击面，仅用于学习与协议演示。","GG20（Gennaro & Goldfeder, ACM CCS 2020）門檻 ECDSA：t 個參與者合作產生標準 ECDSA 簽章，全程不重建私鑰。核心為 Paillier 同態加密 + MtA 乘法轉加法。預設 t=2、n=3。⚠️ 本實作只含協議算術核心，未實作論文中的零知識證明，存在 Alpha-Rays（2023）類攻擊面，僅用於學習與協議演示。","GG20 (Gennaro & Goldfeder, ACM CCS 2020) threshold ECDSA: t participants cooperate to produce a standard ECDSA signature without ever reconstructing the private key. Core is Paillier homomorphic encryption + MtA (multiplication-to-addition). Defaults t=2, n=3. ⚠️ This implementation contains only the protocol arithmetic core and not the zero-knowledge proofs from the paper, so it is exposed to Alpha-Rays (2023)-class attacks — for study and protocol demonstration only.","GG20（Gennaro & Goldfeder, ACM CCS 2020）閾値 ECDSA：t 人の参加者が協力して標準 ECDSA 署名を生成し、秘密鍵を再構成しません。中核は Paillier 準同型暗号 + MtA（乗算から加算への変換）です。既定値は t=2、n=3。⚠️ 本実装はプロトコルの算術中核のみで、論文のゼロ知識証明は未実装のため Alpha-Rays（2023）系の攻撃面が残ります。学習・デモ専用です。","GG20(Gennaro & Goldfeder, ACM CCS 2020) 임계값 ECDSA: t명이 협력해 표준 ECDSA 서명을 만들며 개인키를 재구성하지 않습니다. 핵심은 Paillier 동형암호 + MtA(곱셈→덧셈 변환). 기본값 t=2, n=3. ⚠️ 이 구현은 프로토콜 산술 핵심만 포함하며 논문의 영지식 증명은 미구현이므로 Alpha-Rays(2023) 계열 공격면이 남습니다. 학습·데모 전용.","GG20 (Gennaro & Goldfeder, ACM CCS 2020), ECDSA à seuil : t participants coopèrent pour produire une signature ECDSA standard sans jamais reconstruire la clé privée. Le cœur est le chiffrement homomorphe de Paillier + MtA (multiplication vers addition). Par défaut t=2, n=3. ⚠️ Cette implémentation ne contient que le cœur arithmétique du protocole, sans les preuves à divulgation nulle de connaissance de l'article ; elle reste exposée aux attaques de type Alpha-Rays (2023) — pour l'étude et la démonstration uniquement.","GG20 (Gennaro & Goldfeder, ACM CCS 2020), Schwellen-ECDSA: t Teilnehmer erzeugen gemeinsam eine Standard-ECDSA-Signatur, ohne den privaten Schlüssel zu rekonstruieren. Kern sind die homomorphe Paillier-Verschlüsselung + MtA (Multiplikation zu Addition). Standard t=2, n=3. ⚠️ Diese Implementierung enthält nur den arithmetischen Kern des Protokolls, nicht die Zero-Knowledge-Beweise aus dem Paper, und bleibt damit für Alpha-Rays (2023)-artige Angriffe offen — nur zum Lernen und zur Demonstration.","GG20 (Gennaro & Goldfeder, ACM CCS 2020) — пороговый ECDSA: t участников совместно создают стандартную подпись ECDSA, не восстанавливая закрытый ключ. В основе — гомоморфное шифрование Paillier + MtA (преобразование умножения в сложение). По умолчанию t=2, n=3. ⚠️ Реализация содержит только арифметическое ядро протокола без доказательств с нулевым разглашением из статьи, поэтому остаётся уязвимой для атак класса Alpha-Rays (2023) — только для обучения и демонстрации."],
+    "gg20": [
+      "GG20 按 CGGMP21（ePrint 2021/060）完整协议实现：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥，默认 t=2、n=3。b231 已完成五阶段（setup / keygen / refresh / presign / sign）、六类零知识证明（Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec，全部强制验证）、Feldman VSS 份额校验、proactive 密钥刷新、带 phase+party 定位的 identifiable abort。b231 再接可插拔多方传输层（loopback 同页验收 / BroadcastChannel 同源多标签 / WebRTC 跨设备数据通道 + WebSocket 信令），每方独立持有 aux_i、rp_i、Paillier 密钥与份额，消息经序列化信道传递、接收方独立验证；sid 已透传进六类证明的 Fiat–Shamir 挑战串，形成会话绑定的非交互转录。项目托管在 GitHub Pages（https 在线静态站），无 CDN 与后端计算。⚠ 如实边界：默认 loopback 为同页验收，真·跨设备运行需配置信令服务器；UC 形式化安全证明属论文层面结论，本项目未做形式化验证与专业审计，也不与其他 CGGMP21 实现互操作。真实资产仍优先 FROST（RFC 9591）。",
+      "GG20 依 CGGMP21（ePrint 2021/060）完整協定實作：t 個參與者合作產生標準 ECDSA 簽章，全程不重建私鑰，預設 t=2、n=3。b231 已完成五階段（setup / keygen / refresh / presign / sign）、六類零知識證明（Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec，全部強制驗證）、Feldman VSS 份額校驗、proactive 金鑰刷新、帶 phase+party 定位的 identifiable abort。b231 再接可插拔多方傳輸層（loopback 同頁驗收 / BroadcastChannel 同源多標籤 / WebRTC 跨裝置資料通道 + WebSocket 信令），每方獨立持有 aux_i、rp_i、Paillier 金鑰與份額，訊息經序列化通道傳遞、接收方獨立驗證；sid 已透傳進六類證明的 Fiat–Shamir 挑戰串，形成會話綁定的非互動轉錄。專案託管於 GitHub Pages（https 線上靜態站），無 CDN 與後端運算。⚠ 如實邊界：預設 loopback 為同頁驗收，真·跨裝置執行需設定信令伺服器；UC 形式化安全證明屬論文層面結論，本專案未做形式化驗證與專業審計，也不與其他 CGGMP21 實作互通。真實資產仍優先 FROST（RFC 9591）。",
+      "GG20 implements the full CGGMP21 (ePrint 2021/060) protocol: t participants jointly produce a standard ECDSA signature without ever reconstructing the private key; defaults t=2, n=3. b231 completes all five phases (setup / keygen / refresh / presign / sign), six ZK proof families (Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec, all enforced), Feldman VSS share verification, proactive key refresh, and identifiable abort locating phase and party. b231 also adds a pluggable multiparty transport layer (loopback same-page acceptance / BroadcastChannel same-origin tabs / WebRTC cross-device data channels + WebSocket signalling): each party holds its own aux_i, rp_i, Paillier key and share; messages cross a serialised channel and are independently verified by receivers; sid is fed into the Fiat–Shamir challenge strings of all six proofs, giving a session-bound non-interactive transcript. Hosted on GitHub Pages as an https static site, with no CDN or backend computation. ⚠ Honest boundary: the default loopback is same-page acceptance; real cross-device runs need a signalling server; the UC formal security proof is a paper-level result — this project has no formal verification or professional audit and does not interoperate with other CGGMP21 implementations. For real assets prefer FROST (RFC 9591).",
+      "GG20 は CGGMP21（ePrint 2021/060）プロトコルを完全実装：t 人の参加者が協力して標準 ECDSA 署名を生成し、秘密鍵を再構成しません。既定値は t=2、n=3。b231 で 5 段階（setup / keygen / refresh / presign / sign）、6 種のゼロ知識証明（Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec、すべて強制検証）、Feldman VSS シェア検証、proactive 鍵更新、phase+party を特定する identifiable abort を完成。さらに可挿抜のマルチパーティ転送層（loopback 同ページ検収 / BroadcastChannel 同一オリジン複数タブ / WebRTC 跨デバイスデータチャネル + WebSocket シグナリング）を接続し、各参加者が独自の aux_i、rp_i、Paillier 鍵とシェアを保持、メッセージはシリアライズされたチャネルを通り受信側が独立検証します。sid は 6 種証明の Fiat–Shamir 挑戦文字列に透伝され、セッション束縛の非対話転記を形成。GitHub Pages（https 静的サイト）でホストされ、CDN とバックエンド計算はありません。⚠ 正直な境界：既定 loopback は同ページ検収であり、真の跨デバイス実行にはシグナリングサーバが必要。UC 形式的安全性証明は論文レベルの結論で、本プロジェクトは形式検証・専門監査を受けておらず、他 CGGMP21 実装と相互運用しません。実資産には FROST（RFC 9591）を優先してください。",
+      "GG20은 CGGMP21(ePrint 2021/060) 프로토콜을 완전 구현: t명이 협력해 표준 ECDSA 서명을 만들며 개인키를 재구성하지 않습니다. 기본값 t=2, n=3. b231에서 5단계(setup / keygen / refresh / presign / sign), 6종 영지식 증명(Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec, 모두 강제 검증), Feldman VSS 몫 검증, proactive 키 갱신, phase+party 특정 identifiable abort를 완성했습니다. 또한 플러그형 다자 전송 계층(loopback 동일 페이지 검수 / BroadcastChannel 동일 출처 다중 탭 / WebRTC 기기 간 데이터 채널 + WebSocket 시그널링)을 연결해 각 참여자가 독립적인 aux_i, rp_i, Paillier 키와 몫을 보유하고, 메시지는 직렬화 채널을 거쳐 수신측이 독립 검증합니다. sid는 6종 증명의 Fiat–Shamir 도전 문자열에 주입되어 세션 결합 비대화형 전사를 형성합니다. GitHub Pages(https 정적 사이트)에 호스팅되며 CDN과 백엔드 연산이 없습니다. ⚠ 정직한 경계: 기본 loopback은 동일 페이지 검수이며 실제 기기 간 실행에는 시그널링 서버가 필요합니다. UC 형식 안전성 증명은 논문 수준의 결론으로, 본 프로젝트는 형식 검증·전문 감사를 받지 않았고 다른 CGGMP21 구현과 상호운용하지 않습니다. 실자산에는 FROST(RFC 9591)를 우선하세요.",
+      "GG20 implémente le protocole CGGMP21 (ePrint 2021/060) complet : t participants produisent ensemble une signature ECDSA standard sans jamais reconstruire la clé privée ; par défaut t=2, n=3. b231 achève les cinq phases (setup / keygen / refresh / presign / sign), six familles de preuves ZK (Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec, toutes vérifiées), la vérification VSS de Feldman, le rafraîchissement proactif et l'abort identifiable par phase et partie. b231 ajoute aussi une couche de transport multiparti enfichable (loopback même page / BroadcastChannel onglets de même origine / canaux WebRTC inter-appareils + signalisation WebSocket) : chaque partie détient ses propres aux_i, rp_i, clé Paillier et part ; les messages passent par un canal sérialisé et sont vérifiés indépendamment à la réception ; le sid est injecté dans les chaînes de défi Fiat–Shamir des six preuves, formant une transcription non interactive liée à la session. Hébergé sur GitHub Pages (site statique https), sans CDN ni calcul backend. ⚠ Limite honnête : le loopback par défaut valide sur une seule page ; une exécution inter-appareils réelle demande un serveur de signalisation ; la preuve UC formelle est un résultat au niveau article — pas de vérification formelle ni d'audit professionnel ici, ni d'interopérabilité avec d'autres implémentations. Pour les actifs réels, préférez FROST (RFC 9591).",
+      "GG20 implementiert das vollständige CGGMP21-Protokoll (ePrint 2021/060): t Teilnehmer erzeugen gemeinsam eine Standard-ECDSA-Signatur, ohne den privaten Schlüssel zu rekonstruieren; Standard t=2, n=3. b231 vervollständigt fünf Phasen (setup / keygen / refresh / presign / sign), sechs ZK-Beweisfamilien (Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec, alle zwingend geprüft), Feldman-VSS-Anteilsprüfung, proaktive Schlüsselauffrischung und identifiable abort mit Phase+Partei. b231 ergänzt eine steckbare Mehrparteien-Transportschicht (loopback gleiche Seite / BroadcastChannel Tabs gleichen Ursprungs / WebRTC-Datenkanäle über Geräte + WebSocket-Signalisierung): jede Partei hält eigene aux_i, rp_i, Paillier-Schlüssel und Anteile; Nachrichten laufen über einen serialisierten Kanal und werden empfängerseitig unabhängig geprüft; sid geht in die Fiat–Shamir-Challenge-Strings aller sechs Beweise ein und bildet ein sitzungsgebundenes nicht-interaktives Transkript. Gehostet auf GitHub Pages (statische https-Seite), ohne CDN und Backend-Berechnung. ⚠ Ehrliche Grenze: Standard-loopback ist gleichseitige Abnahme; echte geräteübergreifende Läufe brauchen einen Signalisierungsserver; der UC-Sicherheitsbeweis ist ein Ergebnis auf Papierebene — keine formale Verifikation oder professionelles Audit, keine Interoperabilität mit anderen CGGMP21-Implementierungen. Für reale Werte FROST (RFC 9591) bevorzugen.",
+      "GG20 реализует полный протокол CGGMP21 (ePrint 2021/060): t участников совместно создают стандартную подпись ECDSA, не восстанавливая закрытый ключ; по умолчанию t=2, n=3. b231 завершает пять фаз (setup / keygen / refresh / presign / sign),шесть семейств ZK-доказательств (Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec, все проверяются принудительно), проверку долей Фельдмана VSS, упреждающее обновление ключей и identifiable abort с указанием фазы и стороны. b231 добавляет подключаемый уровень многосторонней передачи (loopback на одной странице / BroadcastChannel вкладки одного источника / каналы WebRTC между устройствами + сигнализация WebSocket): каждая сторона хранит собственные aux_i, rp_i, ключ Paillier и долю; сообщения проходят через сериализованный канал и независимо проверяются получателем; sid передаётся в строки вызова Фиата–Шамира всех шести доказательств, образуя привязанную к сеансу неинтерактивную запись. Размещено на GitHub Pages (статический https-сайт), без CDN и серверных вычислений. ⚠ Честная граница: loopback по умолчанию — одностраничная приёмка; для реальной межустройственной работы нужен сервер сигнализации; формальное UC-доказательство безопасности — результат уровня статьи, здесь нет формальной верификации и профессионального аудита, нет совместимости с другими реализациями CGGMP21. Для реальных активов предпочтите FROST (RFC 9591)."
+    ],
     "hpke": ["HPKE 风格：X25519 ECDH → HKDF-SHA256 → AES-256-GCM。加密需填对方公钥，输出「临时公钥‖nonce‖密文+tag」；解密填自己的私钥，密文里自带临时公钥，无需额外参数。","HPKE 風格：X25519 ECDH → HKDF-SHA256 → AES-256-GCM。加密需填對方公鑰，輸出「臨時公鑰‖nonce‖密文+tag」；解密填自己的私鑰，密文裡自帶臨時公鑰，無需額外參數。","HPKE-style: X25519 ECDH → HKDF-SHA256 → AES-256-GCM. For encryption enter the recipient's public key; output is \"ephemeral public key‖nonce‖ciphertext+tag\". For decryption enter your own private key — the ephemeral public key is carried in the ciphertext, so no extra parameters are needed.","HPKE 方式：X25519 ECDH → HKDF-SHA256 → AES-256-GCM。暗号化には相手の公開鍵を入力し、「一時公開鍵‖nonce‖暗号文+tag」を出力します。復号には自分の秘密鍵を入力します。一時公開鍵は暗号文に含まれるため追加パラメータは不要です。","HPKE 방식: X25519 ECDH → HKDF-SHA256 → AES-256-GCM. 암호화에는 상대 공개키를 입력하고 \"임시 공개키‖nonce‖암호문+tag\"를 출력합니다. 복호화에는 내 개인키를 입력합니다. 임시 공개키가 암호문에 포함되므로 추가 파라미터가 필요 없습니다.","Style HPKE : X25519 ECDH → HKDF-SHA256 → AES-256-GCM. Pour chiffrer, saisissez la clé publique du destinataire ; la sortie est « clé publique éphémère‖nonce‖chiffré+tag ». Pour déchiffrer, saisissez votre clé privée — la clé publique éphémère est incluse dans le chiffré, aucun paramètre supplémentaire n'est nécessaire.","HPKE-artig: X25519 ECDH → HKDF-SHA256 → AES-256-GCM. Zum Verschlüsseln den öffentlichen Schlüssel des Empfängers eingeben; Ausgabe ist „ephemerer öffentlicher Schlüssel‖nonce‖Chiffrat+tag\". Zum Entschlüsseln den eigenen privaten Schlüssel eingeben — der ephemeren öffentliche Schlüssel steckt im Chiffrat, weitere Parameter sind nicht nötig.","В стиле HPKE: X25519 ECDH → HKDF-SHA256 → AES-256-GCM. Для шифрования укажите открытый ключ получателя, вывод: «эфемерный открытый ключ‖nonce‖шифротекст+tag». Для расшифрования — свой закрытый ключ; эфемерный открытый ключ содержится в шифротексте, дополнительные параметры не нужны."],
     "spake2p-register": ["把口令转为 SPAKE2+ 注册记录：输出 w0/L（给服务器）与 w1（给客户端）。服务器不存明文口令。","把口令轉為 SPAKE2+ 註冊記錄：輸出 w0/L（給伺服器）與 w1（給客戶端）。伺服器不存明文口令。","Turn a password into a SPAKE2+ registration record: outputs w0/L (for the server) and w1 (for the client). The server never stores the plaintext password.","パスワードを SPAKE2+ の登録レコードに変換します：w0/L（サーバー向け）と w1（クライアント向け）を出力します。サーバーは平文パスワードを保存しません。","비밀번호를 SPAKE2+ 등록 레코드로 변환: w0/L(서버용)과 w1(클라이언트용)을 출력합니다. 서버는 평문 비밀번호를 저장하지 않습니다.","Convertit un mot de passe en enregistrement SPAKE2+ : sortie w0/L (pour le serveur) et w1 (pour le client). Le serveur ne stocke jamais le mot de passe en clair.","Wandelt ein Passwort in einen SPAKE2+-Registrierungsdatensatz um: Ausgabe w0/L (für den Server) und w1 (für den Client). Der Server speichert das Passwort nie im Klartext.","Преобразует пароль в регистрационную запись SPAKE2+: вывод w0/L (для сервера) и w1 (для клиента). Сервер не хранит пароль в открытом виде."],
     "spake2p-prover": ["SPAKE2+ 客户端。填 w0/w1/x 与对方 share，得到 K_shared。⚠ RFC 9383 未规定 PBKDF 选择，注册条目的 PBKDF2 仅供演示。","SPAKE2+ 客戶端。填 w0/w1/x 與對方 share，得到 K_shared。⚠ RFC 9383 未規定 PBKDF 選擇，註冊條目的 PBKDF2 僅供演示。","SPAKE2+ client. Fill in w0/w1/x and the peer's share to obtain K_shared. ⚠ RFC 9383 does not specify the PBKDF choice; the PBKDF2 used by the registration entry is for demonstration only.","SPAKE2+ クライアント。w0/w1/x と相手の share を入力すると K_shared が得られます。⚠ RFC 9383 は PBKDF の選択を規定していないため、登録エントリの PBKDF2 はデモ用です。","SPAKE2+ 클라이언트. w0/w1/x와 상대 share를 입력하면 K_shared를 얻습니다. ⚠ RFC 9383은 PBKDF 선택을 규정하지 않으므로 등록 항목의 PBKDF2는 데모용입니다.","Client SPAKE2+. Renseignez w0/w1/x et la part de l'homologue pour obtenir K_shared. ⚠ La RFC 9383 ne spécifie pas le choix de PBKDF ; le PBKDF2 de l'entrée d'enregistrement n'est qu'une démonstration.","SPAKE2+-Client. w0/w1/x und den Anteil der Gegenseite eingeben, um K_shared zu erhalten. ⚠ RFC 9383 legt die PBKDF-Wahl nicht fest; das PBKDF2 des Registrierungseintrags dient nur der Demonstration.","Клиент SPAKE2+. Укажите w0/w1/x и долю другой стороны, чтобы получить K_shared. ⚠ RFC 9383 не определяет выбор PBKDF; PBKDF2 в записи регистрации приведён только для демонстрации."],
@@ -1551,6 +1782,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_pq.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十片：后量子密码
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1580,15 +1837,15 @@
     "bike3": ["BIKE-L3：NIST Round 4 附加候选，基于 QC-MDPC 准循环中密度校验码，格路线之外的备份。R=24659，D=103，T=199。公钥 3083 B、私钥 10105 B、密文 3115 B、共享密钥 32 B。已用编译官方源码产出的确定性 KAT 逐字节验证（含 BGF 译码 5 轮迭代）。","BIKE-L3：NIST Round 4 附加候選，基於 QC-MDPC 準循环中密度校驗碼，格路線之外的備份。R=24659，D=103，T=199。公鑰 3083 B、私鑰 10105 B、密文 3115 B、共享金鑰 32 B。已用編譯官方源碼產出的確定性 KAT 逐位元組驗證（含 BGF 解碼 5 輪迭代）。","BIKE-L3: NIST Round 4 additional candidate, based on QC-MDPC quasi-cyclic moderate-density parity-check codes, a backup outside the lattice family. R=24659, D=103, T=199. Public key 3083 B, secret key 10105 B, ciphertext 3115 B, shared secret 32 B. Verified byte for byte against a deterministic KAT produced by compiling the official source (including 5 iterations of BGF decoding).","BIKE-L3：NIST Round 4 追加候補。QC-MDPC 準巡回中密度パリティ検査符号に基づき、格子系統の外側のバックアップ。R=24659、D=103、T=199。公開鍵 3083 B、秘密鍵 10105 B、暗号文 3115 B、共有鍵 32 B。公式ソースをコンパイルして生成した決定的 KAT でバイト単位に検証済み（BGF 復号の 5 回イテレーションを含む）。","BIKE-L3: NIST Round 4 추가 후보. QC-MDPC 준순환 중밀도 패리티 검사 부호 기반, 격자 계열 외부의 백업. R=24659, D=103, T=199. 공개키 3083 B, 개인키 10105 B, 암호문 3115 B, 공유 비밀키 32 B. 공식 소스를 컴파일해 생성한 결정적 KAT로 바이트 단위 검증 완료(BGF 복호 5회 반복 포함).","BIKE-L3 : candidat additionnel du NIST Round 4, fondé sur les codes QC-MDPC quasi-cycliques à densité modérée, une sauvegarde hors de la famille des réseaux. R=24659, D=103, T=199. Clé publique 3083 B, clé secrète 10105 B, chiffré 3115 B, secret partagé 32 B. Vérifié à l'octet près avec un KAT déterministe obtenu en compilant la source officielle (y compris 5 itérations du décodage BGF).","BIKE-L3: zusätzlicher NIST-Round-4-Kandidat, basierend auf QC-MDPC-Codes (quasizyklische Codes moderater Dichte), ein Ersatz außerhalb der Gitterfamilie. R=24659, D=103, T=199. Öffentlicher Schlüssel 3083 B, geheimer Schlüssel 10105 B, Chiffrat 3115 B, gemeinsames Geheimnis 32 B. Byte für Byte gegen einen deterministischen KAT geprüft, der durch Kompilieren des offiziellen Quellcodes erzeugt wurde (einschließlich 5 Iterationen der BGF-Decodierung).","BIKE-L3: дополнительный кандидат NIST Round 4, основан на QC-MDPC — квазициклических кодам умеренной плотности, резерв вне решётчатого семейства. R=24659, D=103, T=199. Открытый ключ 3083 B, секретный ключ 10105 B, шифротекст 3115 B, общий секрет 32 B. Проверен побайтово по детерминированному KAT, полученному компиляцией официальных исходников (включая 5 итераций BGF-декодирования)."],
     "bike5": ["BIKE-L5：NIST Round 4 附加候选，基于 QC-MDPC 准循环中密度校验码，格路线之外的备份。R=40973，D=137，T=264。公钥 5122 B、私钥 16494 B、密文 5154 B、共享密钥 32 B。已用编译官方源码产出的确定性 KAT 逐字节验证（含 BGF 译码 5 轮迭代）。","BIKE-L3：NIST Round 4 附加候選，基於 QC-MDPC 準循环中密度校驗碼，格路線之外的備份。R=40973，D=137，T=264。公鑰 5122 B、私鑰 16494 B、密文 5154 B、共享金鑰 32 B。已用編譯官方源碼產出的確定性 KAT 逐位元組驗證（含 BGF 解碼 5 輪迭代）。","BIKE-L3: NIST Round 4 additional candidate, based on QC-MDPC quasi-cyclic moderate-density parity-check codes, a backup outside the lattice family. R=40973, D=137, T=264. Public key 5122 B, secret key 16494 B, ciphertext 5154 B, shared secret 32 B. Verified byte for byte against a deterministic KAT produced by compiling the official source (including 5 iterations of BGF decoding).","BIKE-L3：NIST Round 4 追加候補。QC-MDPC 準巡回中密度パリティ検査符号に基づき、格子系統の外側のバックアップ。R=40973、D=137、T=264。公開鍵 5122 B、秘密鍵 16494 B、暗号文 5154 B、共有鍵 32 B。公式ソースをコンパイルして生成した決定的 KAT でバイト単位に検証済み（BGF 復号の 5 回イテレーションを含む）。","BIKE-L3: NIST Round 4 추가 후보. QC-MDPC 준순환 중밀도 패리티 검사 부호 기반, 격자 계열 외부의 백업. R=40973, D=137, T=264. 공개키 5122 B, 개인키 16494 B, 암호문 5154 B, 공유 비밀키 32 B. 공식 소스를 컴파일해 생성한 결정적 KAT로 바이트 단위 검증 완료(BGF 복호 5회 반복 포함).","BIKE-L3 : candidat additionnel du NIST Round 4, fondé sur les codes QC-MDPC quasi-cycliques à densité modérée, une sauvegarde hors de la famille des réseaux. R=40973, D=137, T=264. Clé publique 5122 B, clé secrète 16494 B, chiffré 5154 B, secret partagé 32 B. Vérifié à l'octet près avec un KAT déterministe obtenu en compilant la source officielle (y compris 5 itérations du décodage BGF).","BIKE-L3: zusätzlicher NIST-Round-4-Kandidat, basierend auf QC-MDPC-Codes (quasizyklische Codes moderater Dichte), ein Ersatz außerhalb der Gitterfamilie. R=40973, D=137, T=264. Öffentlicher Schlüssel 5122 B, geheimer Schlüssel 16494 B, Chiffrat 5154 B, gemeinsames Geheimnis 32 B. Byte für Byte gegen einen deterministischen KAT geprüft, der durch Kompilieren des offiziellen Quellcodes erzeugt wurde (einschließlich 5 Iterationen der BGF-Decodierung).","BIKE-L3: дополнительный кандидат NIST Round 4, основан на QC-MDPC — квазициклических кодам умеренной плотности, резерв вне решётчатого семейства. R=40973, D=137, T=264. Открытый ключ 5122 B, секретный ключ 16494 B, шифротекст 5154 B, общий секрет 32 B. Проверен побайтово по детерминированному KAT, полученному компиляцией официальных исходников (включая 5 итераций BGF-декодирования)."],
     "mceliece348864": ["Classic McEliece 348864：码基后量子 KEM（二元 Goppa 码），抗量子攻击。公钥 261120 字节（约 255KB，建议【载入文件】导入）、私钥 6492 字节、密文 96 字节、密钥 32 字节。已过官方 NIST KAT：解封装与往返均逐字节一致。密钥生成见同组下一条。","Classic McEliece 348864：碼基後量子 KEM（二元 Goppa 碼），抗量子攻擊。公鑰 261120 位元組（約 255KB，建議【載入文件】導入）、私鑰 6492 位元組、密文 96 位元組、金鑰 32 位元組。已過官方 NIST KAT：解封裝與往返均逐位元組一致。金鑰生成見同組下一條。","Classic McEliece 348864: code-based post-quantum KEM (binary Goppa codes), resistant to quantum attacks. Public key 261120 bytes (about 255 KB, importing via [Load file] is recommended), secret key 6492 bytes, ciphertext 96 bytes, key 32 bytes. Passed the official NIST KAT: decapsulation and round-trip match byte for byte. See the next entry in this group for key generation.","Classic McEliece 348864：符号ベースの耐量子 KEM（二元 Goppa 符号）、量子攻撃に耐性。公開鍵 261120 バイト（約 255 KB、【ファイル読込】での取り込みを推奨）、秘密鍵 6492 バイト、暗号文 96 バイト、鍵 32 バイト。公式 NIST KAT を通過：復号と往復がバイト単位で一致。鍵生成は同グループの次の項目を参照。","Classic McEliece 348864: 부호 기반 양자 내성 KEM(이진 Goppa 부호), 양자 공격에 저항. 공개키 261120바이트(약 255 KB, [파일 불러오기]로 가져오기 권장), 개인키 6492바이트, 암호문 96바이트, 키 32바이트. 공식 NIST KAT 통과: 역캡슐화와 왕복이 바이트 단위로 일치. 키 생성은 같은 그룹의 다음 항목 참조.","Classic McEliece 348864 : KEM post-quantum basé sur les codes (codes de Goppa binaires), résistant aux attaques quantiques. Clé publique 261120 octets (environ 255 Ko, l'import via [Charger un fichier] est recommandé), clé secrète 6492 octets, chiffré 96 octets, clé 32 octets. A passé le KAT officiel du NIST : décapsulation et aller-retour conformes à l'octet près. Voir l'entrée suivante du même groupe pour la génération de clés.","Classic McEliece 348864: codebasierter Post-Quantum-KEM (binäre Goppa-Codes), widerstandsfähig gegen Quantenangriffe. Öffentlicher Schlüssel 261120 Byte (etwa 255 KB, Import über [Datei laden] empfohlen), geheimer Schlüssel 6492 Byte, Chiffrat 96 Byte, Schlüssel 32 Byte. Offizieller NIST-KAT bestanden: Entkapselung und Hin- und Rückweg stimmen Byte für Byte überein. Die Schlüsselerzeugung siehe nächster Eintrag in dieser Gruppe.","Classic McEliece 348864: постквантовый KEM на основе кодов (двоичные коды Гоппы), устойчив к квантовым атакам. Открытый ключ 261120 байт (около 255 КБ, рекомендуется импорт через [Загрузить файл]), секретный ключ 6492 байт, шифротекст 96 байт, ключ 32 байта. Пройден официальный KAT NIST: инкапсуляция и полный цикл совпадают побайтово. Генерацию ключей см. в следующей записи этой группы."],
-    "mceliece348864-keygen": ["生成 Classic McEliece 348864 密钥对：公钥 261120 字节（约 255KB）、私钥 6492 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 NIST KAT（3 组种子，pk/sk 逐字节一致）。输出约 53 万字符；参数栏填 sk 只输出私钥（12984 字符）。约 0.2 秒。","生成 Classic McEliece 348864 金鑰對：公鑰 261120 位元組（約 255KB）、私鑰 6492 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（3 組種子，pk/sk 逐位元組一致）。輸出約 53 萬字元；參數欄填 sk 只輸出私鑰（12984 字元）。約 0.2 秒。","Generate a Classic McEliece 348864 key pair: public key 261120 bytes (about 255 KB), secret key 6492 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (3 seeds, pk/sk match byte for byte). Output is about 530 000 characters; entering sk in the parameter field outputs only the secret key (12984 characters). Takes about 0.2 seconds.","Classic McEliece 348864 の鍵ペアを生成：公開鍵 261120 バイト（約 255 KB）、秘密鍵 6492 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（3 組のシード、pk/sk がバイト単位で一致）。出力は約 53 万文字。パラメータ欄に sk を入力すると秘密鍵のみを出力（12984 文字）。約 0.2 秒。","Classic McEliece 348864 키 쌍 생성: 공개키 261120바이트(약 255 KB), 개인키 6492바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(3개 시드, pk/sk 바이트 단위 일치). 출력은 약 53만 문자. 파라미터 칸에 sk를 넣으면 개인키만 출력(12984 문자). 약 0.2초.","Générer une paire de clés Classic McEliece 348864 : clé publique 261120 octets (environ 255 Ko), clé secrète 6492 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (3 graines, pk/sk conformes à l'octet près). La sortie fait environ 530 000 caractères ; saisir sk dans le champ de paramètres ne sort que la clé secrète (12984 caractères). Environ 0,2 seconde.","Erzeugung eines Classic-McEliece-348864-Schlüsselpaars: öffentlicher Schlüssel 261120 Byte (etwa 255 KB), geheimer Schlüssel 6492 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (3 Seeds, pk/sk stimmen Byte für Byte überein). Die Ausgabe umfasst etwa 530 000 Zeichen; wird im Parameterfeld sk eingetragen, wird nur der geheime Schlüssel ausgegeben (12984 Zeichen). Dauer etwa 0,2 Sekunden.","Генерация пары ключей Classic McEliece 348864: открытый ключ 261120 байт (около 255 КБ), секретный ключ 6492 байта. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (3 seed, pk/sk совпадают побайтово). Вывод — около 530 000 символов; если в поле параметров указать sk, выводится только секретный ключ (12984 символа). Занимает около 0,2 секунды."],
+    "mceliece348864-keygen": ["Classic McEliece 348864 密钥生成：默认只产私钥（6492 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。参数填 pk / full 或 64位Hex,pk 才展开公钥（261120 字节），并可看进度；点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。","生成 Classic McEliece 348864 金鑰對：公鑰 261120 位元組（約 255KB）、私鑰 6492 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（3 組種子，pk/sk 逐位元組一致）。輸出約 53 萬字元；參數欄填 sk 只輸出私鑰（12984 字元）。約 0.2 秒。","Generate a Classic McEliece 348864 key pair: public key 261120 bytes (about 255 KB), secret key 6492 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (3 seeds, pk/sk match byte for byte). Output is about 530 000 characters; entering sk in the parameter field outputs only the secret key (12984 characters). Takes about 0.2 seconds.","Classic McEliece 348864 の鍵ペアを生成：公開鍵 261120 バイト（約 255 KB）、秘密鍵 6492 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（3 組のシード、pk/sk がバイト単位で一致）。出力は約 53 万文字。パラメータ欄に sk を入力すると秘密鍵のみを出力（12984 文字）。約 0.2 秒。","Classic McEliece 348864 키 쌍 생성: 공개키 261120바이트(약 255 KB), 개인키 6492바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(3개 시드, pk/sk 바이트 단위 일치). 출력은 약 53만 문자. 파라미터 칸에 sk를 넣으면 개인키만 출력(12984 문자). 약 0.2초.","Générer une paire de clés Classic McEliece 348864 : clé publique 261120 octets (environ 255 Ko), clé secrète 6492 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (3 graines, pk/sk conformes à l'octet près). La sortie fait environ 530 000 caractères ; saisir sk dans le champ de paramètres ne sort que la clé secrète (12984 caractères). Environ 0,2 seconde.","Erzeugung eines Classic-McEliece-348864-Schlüsselpaars: öffentlicher Schlüssel 261120 Byte (etwa 255 KB), geheimer Schlüssel 6492 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (3 Seeds, pk/sk stimmen Byte für Byte überein). Die Ausgabe umfasst etwa 530 000 Zeichen; wird im Parameterfeld sk eingetragen, wird nur der geheime Schlüssel ausgegeben (12984 Zeichen). Dauer etwa 0,2 Sekunden.","Генерация пары ключей Classic McEliece 348864: открытый ключ 261120 байт (около 255 КБ), секретный ключ 6492 байта. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (3 seed, pk/sk совпадают побайтово). Вывод — около 530 000 символов; если в поле параметров указать sk, выводится только секретный ключ (12984 символа). Занимает около 0,2 секунды."],
     "mceliece460896": ["Classic McEliece 460896：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 524160 字节（约 512KB，建议【载入文件】导入）、私钥 13608 字节、密文 156 字节、密钥 32 字节。已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。","Classic McEliece 460896：碼基後量子 KEM（二元 Goppa 碼），抗量子攻擊。公鑰 524160 位元組（約 512KB，建議【載入文件】導入）、私鑰 13608 位元組、密文 156 位元組、金鑰 32 位元組。已過官方 NIST KAT：解封裝與往返均逐位元組一致。金鑰生成見同組下一條。","Classic McEliece 460896: code-based post-quantum KEM (binary Goppa codes), resistant to quantum attacks. Public key 524160 bytes (about 512 KB, importing via [Load file] is recommended), secret key 13608 bytes, ciphertext 156 bytes, key 32 bytes. Passed the official NIST KAT: decapsulation and round-trip match byte for byte. See the next entry in this group for key generation.","Classic McEliece 460896：符号ベースの耐量子 KEM（二元 Goppa 符号）、量子攻撃に耐性。公開鍵 524160 バイト（約 512 KB、【ファイル読込】での取り込みを推奨）、秘密鍵 13608 バイト、暗号文 156 バイト、鍵 32 バイト。公式 NIST KAT を通過：復号と往復がバイト単位で一致。鍵生成は同グループの次の項目を参照。","Classic McEliece 460896: 부호 기반 양자 내성 KEM(이진 Goppa 부호), 양자 공격에 저항. 공개키 524160바이트(약 512 KB, [파일 불러오기]로 가져오기 권장), 개인키 13608바이트, 암호문 156바이트, 키 32바이트. 공식 NIST KAT 통과: 역캡슐화와 왕복이 바이트 단위로 일치. 키 생성은 같은 그룹의 다음 항목 참조.","Classic McEliece 460896 : KEM post-quantum basé sur les codes (codes de Goppa binaires), résistant aux attaques quantiques. Clé publique 524160 octets (environ 512 Ko, l'import via [Charger un fichier] est recommandé), clé secrète 13608 octets, chiffré 156 octets, clé 32 octets. A passé le KAT officiel du NIST : décapsulation et aller-retour conformes à l'octet près. Voir l'entrée suivante du même groupe pour la génération de clés.","Classic McEliece 460896: codebasierter Post-Quantum-KEM (binäre Goppa-Codes), widerstandsfähig gegen Quantenangriffe. Öffentlicher Schlüssel 524160 Byte (etwa 512 KB, Import über [Datei laden] empfohlen), geheimer Schlüssel 13608 Byte, Chiffrat 156 Byte, Schlüssel 32 Byte. Offizieller NIST-KAT bestanden: Entkapselung und Hin- und Rückweg stimmen Byte für Byte überein. Die Schlüsselerzeugung siehe nächster Eintrag in dieser Gruppe.","Classic McEliece 460896: постквантовый KEM на основе кодов (двоичные коды Гоппы), устойчив к квантовым атакам. Открытый ключ 524160 байт (около 512 КБ, рекомендуется импорт через [Загрузить файл]), секретный ключ 13608 байт, шифротекст 156 байт, ключ 32 байта. Пройден официальный KAT NIST: инкапсуляция и полный цикл совпадают побайтово. Генерацию ключей см. в следующей записи этой группы."],
-    "mceliece460896-keygen": ["生成 Classic McEliece 460896 密钥对：公钥 524160 字节、私钥 13608 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。","生成 Classic McEliece 460896 金鑰對：公鑰 524160 位元組、私鑰 13608 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 460896 key pair: public key 524160 bytes, secret key 13608 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 460896 の鍵ペアを生成：公開鍵 524160 バイト、秘密鍵 13608 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 460896 키 쌍 생성: 공개키 524160바이트, 개인키 13608바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 460896 : clé publique 524160 octets, clé secrète 13608 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-460896-Schlüsselpaars: öffentlicher Schlüssel 524160 Byte, geheimer Schlüssel 13608 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 460896: открытый ключ 524160 байт, секретный ключ 13608 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
+    "mceliece460896-keygen": ["Classic McEliece 460896 密钥生成：默认只产私钥（13608 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。参数填 pk / full 或 64位Hex,pk 才展开公钥（524160 字节），可看进度；点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。","生成 Classic McEliece 460896 金鑰對：公鑰 524160 位元組、私鑰 13608 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 460896 key pair: public key 524160 bytes, secret key 13608 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 460896 の鍵ペアを生成：公開鍵 524160 バイト、秘密鍵 13608 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 460896 키 쌍 생성: 공개키 524160바이트, 개인키 13608바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 460896 : clé publique 524160 octets, clé secrète 13608 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-460896-Schlüsselpaars: öffentlicher Schlüssel 524160 Byte, geheimer Schlüssel 13608 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 460896: открытый ключ 524160 байт, секретный ключ 13608 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
     "mceliece6688128": ["Classic McEliece 6688128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1044992 字节（约 1021KB，建议【载入文件】导入）、私钥 13932 字节、密文 208 字节、密钥 32 字节。已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。","Classic McEliece 6688128：碼基後量子 KEM（二元 Goppa 碼），抗量子攻擊。公鑰 1044992 位元組（約 1021KB，建議【載入文件】導入）、私鑰 13932 位元組、密文 208 位元組、金鑰 32 位元組。已過官方 NIST KAT：解封裝與往返均逐位元組一致。金鑰生成見同組下一條。","Classic McEliece 6688128: code-based post-quantum KEM (binary Goppa codes), resistant to quantum attacks. Public key 1044992 bytes (about 1021 KB, importing via [Load file] is recommended), secret key 13932 bytes, ciphertext 208 bytes, key 32 bytes. Passed the official NIST KAT: decapsulation and round-trip match byte for byte. See the next entry in this group for key generation.","Classic McEliece 6688128：符号ベースの耐量子 KEM（二元 Goppa 符号）、量子攻撃に耐性。公開鍵 1044992 バイト（約 1021 KB、【ファイル読込】での取り込みを推奨）、秘密鍵 13932 バイト、暗号文 208 バイト、鍵 32 バイト。公式 NIST KAT を通過：復号と往復がバイト単位で一致。鍵生成は同グループの次の項目を参照。","Classic McEliece 6688128: 부호 기반 양자 내성 KEM(이진 Goppa 부호), 양자 공격에 저항. 공개키 1044992바이트(약 1021 KB, [파일 불러오기]로 가져오기 권장), 개인키 13932바이트, 암호문 208바이트, 키 32바이트. 공식 NIST KAT 통과: 역캡슐화와 왕복이 바이트 단위로 일치. 키 생성은 같은 그룹의 다음 항목 참조.","Classic McEliece 6688128 : KEM post-quantum basé sur les codes (codes de Goppa binaires), résistant aux attaques quantiques. Clé publique 1044992 octets (environ 1021 Ko, l'import via [Charger un fichier] est recommandé), clé secrète 13932 octets, chiffré 208 octets, clé 32 octets. A passé le KAT officiel du NIST : décapsulation et aller-retour conformes à l'octet près. Voir l'entrée suivante du même groupe pour la génération de clés.","Classic McEliece 6688128: codebasierter Post-Quantum-KEM (binäre Goppa-Codes), widerstandsfähig gegen Quantenangriffe. Öffentlicher Schlüssel 1044992 Byte (etwa 1021 KB, Import über [Datei laden] empfohlen), geheimer Schlüssel 13932 Byte, Chiffrat 208 Byte, Schlüssel 32 Byte. Offizieller NIST-KAT bestanden: Entkapselung und Hin- und Rückweg stimmen Byte für Byte überein. Die Schlüsselerzeugung siehe nächster Eintrag in dieser Gruppe.","Classic McEliece 6688128: постквантовый KEM на основе кодов (двоичные коды Гоппы), устойчив к квантовым атакам. Открытый ключ 1044992 байт (около 1021 КБ, рекомендуется импорт через [Загрузить файл]), секретный ключ 13932 байт, шифротекст 208 байт, ключ 32 байта. Пройден официальный KAT NIST: инкапсуляция и полный цикл совпадают побайтово. Генерацию ключей см. в следующей записи этой группы."],
-    "mceliece6688128-keygen": ["生成 Classic McEliece 6688128 密钥对：公钥 1044992 字节、私钥 13932 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。","生成 Classic McEliece 6688128 金鑰對：公鑰 1044992 位元組、私鑰 13932 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 6688128 key pair: public key 1044992 bytes, secret key 13932 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 6688128 の鍵ペアを生成：公開鍵 1044992 バイト、秘密鍵 13932 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 6688128 키 쌍 생성: 공개키 1044992바이트, 개인키 13932바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 6688128 : clé publique 1044992 octets, clé secrète 13932 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-6688128-Schlüsselpaars: öffentlicher Schlüssel 1044992 Byte, geheimer Schlüssel 13932 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 6688128: открытый ключ 1044992 байт, секретный ключ 13932 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
+    "mceliece6688128-keygen": ["Classic McEliece 6688128 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。参数填 pk / full 或 64位Hex,pk 才展开公钥（1044992 字节），可看进度；点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。","生成 Classic McEliece 6688128 金鑰對：公鑰 1044992 位元組、私鑰 13932 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 6688128 key pair: public key 1044992 bytes, secret key 13932 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 6688128 の鍵ペアを生成：公開鍵 1044992 バイト、秘密鍵 13932 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 6688128 키 쌍 생성: 공개키 1044992바이트, 개인키 13932바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 6688128 : clé publique 1044992 octets, clé secrète 13932 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-6688128-Schlüsselpaars: öffentlicher Schlüssel 1044992 Byte, geheimer Schlüssel 13932 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 6688128: открытый ключ 1044992 байт, секретный ключ 13932 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
     "mceliece6960119": ["Classic McEliece 6960119：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1047319 字节（约 1023KB，建议【载入文件】导入）、私钥 13948 字节、密文 194 字节、密钥 32 字节。已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。","Classic McEliece 6960119：碼基後量子 KEM（二元 Goppa 碼），抗量子攻擊。公鑰 1047319 位元組（約 1023KB，建議【載入文件】導入）、私鑰 13948 位元組、密文 194 位元組、金鑰 32 位元組。已過官方 NIST KAT：解封裝與往返均逐位元組一致。金鑰生成見同組下一條。","Classic McEliece 6960119: code-based post-quantum KEM (binary Goppa codes), resistant to quantum attacks. Public key 1047319 bytes (about 1023 KB, importing via [Load file] is recommended), secret key 13948 bytes, ciphertext 194 bytes, key 32 bytes. Passed the official NIST KAT: decapsulation and round-trip match byte for byte. See the next entry in this group for key generation.","Classic McEliece 6960119：符号ベースの耐量子 KEM（二元 Goppa 符号）、量子攻撃に耐性。公開鍵 1047319 バイト（約 1023 KB、【ファイル読込】での取り込みを推奨）、秘密鍵 13948 バイト、暗号文 194 バイト、鍵 32 バイト。公式 NIST KAT を通過：復号と往復がバイト単位で一致。鍵生成は同グループの次の項目を参照。","Classic McEliece 6960119: 부호 기반 양자 내성 KEM(이진 Goppa 부호), 양자 공격에 저항. 공개키 1047319바이트(약 1023 KB, [파일 불러오기]로 가져오기 권장), 개인키 13948바이트, 암호문 194바이트, 키 32바이트. 공식 NIST KAT 통과: 역캡슐화와 왕복이 바이트 단위로 일치. 키 생성은 같은 그룹의 다음 항목 참조.","Classic McEliece 6960119 : KEM post-quantum basé sur les codes (codes de Goppa binaires), résistant aux attaques quantiques. Clé publique 1047319 octets (environ 1023 Ko, l'import via [Charger un fichier] est recommandé), clé secrète 13948 octets, chiffré 194 octets, clé 32 octets. A passé le KAT officiel du NIST : décapsulation et aller-retour conformes à l'octet près. Voir l'entrée suivante du même groupe pour la génération de clés.","Classic McEliece 6960119: codebasierter Post-Quantum-KEM (binäre Goppa-Codes), widerstandsfähig gegen Quantenangriffe. Öffentlicher Schlüssel 1047319 Byte (etwa 1023 KB, Import über [Datei laden] empfohlen), geheimer Schlüssel 13948 Byte, Chiffrat 194 Byte, Schlüssel 32 Byte. Offizieller NIST-KAT bestanden: Entkapselung und Hin- und Rückweg stimmen Byte für Byte überein. Die Schlüsselerzeugung siehe nächster Eintrag in dieser Gruppe.","Classic McEliece 6960119: постквантовый KEM на основе кодов (двоичные коды Гоппы), устойчив к квантовым атакам. Открытый ключ 1047319 байт (около 1023 КБ, рекомендуется импорт через [Загрузить файл]), секретный ключ 13948 байт, шифротекст 194 байт, ключ 32 байта. Пройден официальный KAT NIST: инкапсуляция и полный цикл совпадают побайтово. Генерацию ключей см. в следующей записи этой группы."],
-    "mceliece6960119-keygen": ["生成 Classic McEliece 6960119 密钥对：公钥 1047319 字节、私钥 13948 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。","生成 Classic McEliece 6960119 金鑰對：公鑰 1047319 位元組、私鑰 13948 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 6960119 key pair: public key 1047319 bytes, secret key 13948 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 6960119 の鍵ペアを生成：公開鍵 1047319 バイト、秘密鍵 13948 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 6960119 키 쌍 생성: 공개키 1047319바이트, 개인키 13948바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 6960119 : clé publique 1047319 octets, clé secrète 13948 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-6960119-Schlüsselpaars: öffentlicher Schlüssel 1047319 Byte, geheimer Schlüssel 13948 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 6960119: открытый ключ 1047319 байт, секретный ключ 13948 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
+    "mceliece6960119-keygen": ["Classic McEliece 6960119 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。参数填 pk / full 或 64位Hex,pk 才展开公钥（1047319 字节），可看进度；点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。","生成 Classic McEliece 6960119 金鑰對：公鑰 1047319 位元組、私鑰 13948 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 6960119 key pair: public key 1047319 bytes, secret key 13948 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 6960119 の鍵ペアを生成：公開鍵 1047319 バイト、秘密鍵 13948 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 6960119 키 쌍 생성: 공개키 1047319바이트, 개인키 13948바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 6960119 : clé publique 1047319 octets, clé secrète 13948 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-6960119-Schlüsselpaars: öffentlicher Schlüssel 1047319 Byte, geheimer Schlüssel 13948 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 6960119: открытый ключ 1047319 байт, секретный ключ 13948 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
     "mceliece8192128": ["Classic McEliece 8192128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。公钥 1357824 字节（约 1326KB，建议【载入文件】导入）、私钥 14120 字节、密文 208 字节、密钥 32 字节。已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。","Classic McEliece 8192128：碼基後量子 KEM（二元 Goppa 碼），抗量子攻擊。公鑰 1357824 位元組（約 1326KB，建議【載入文件】導入）、私鑰 14120 位元組、密文 208 位元組、金鑰 32 位元組。已過官方 NIST KAT：解封裝與往返均逐位元組一致。金鑰生成見同組下一條。","Classic McEliece 8192128: code-based post-quantum KEM (binary Goppa codes), resistant to quantum attacks. Public key 1357824 bytes (about 1326 KB, importing via [Load file] is recommended), secret key 14120 bytes, ciphertext 208 bytes, key 32 bytes. Passed the official NIST KAT: decapsulation and round-trip match byte for byte. See the next entry in this group for key generation.","Classic McEliece 8192128：符号ベースの耐量子 KEM（二元 Goppa 符号）、量子攻撃に耐性。公開鍵 1357824 バイト（約 1326 KB、【ファイル読込】での取り込みを推奨）、秘密鍵 14120 バイト、暗号文 208 バイト、鍵 32 バイト。公式 NIST KAT を通過：復号と往復がバイト単位で一致。鍵生成は同グループの次の項目を参照。","Classic McEliece 8192128: 부호 기반 양자 내성 KEM(이진 Goppa 부호), 양자 공격에 저항. 공개키 1357824바이트(약 1326 KB, [파일 불러오기]로 가져오기 권장), 개인키 14120바이트, 암호문 208바이트, 키 32바이트. 공식 NIST KAT 통과: 역캡슐화와 왕복이 바이트 단위로 일치. 키 생성은 같은 그룹의 다음 항목 참조.","Classic McEliece 8192128 : KEM post-quantum basé sur les codes (codes de Goppa binaires), résistant aux attaques quantiques. Clé publique 1357824 octets (environ 1326 Ko, l'import via [Charger un fichier] est recommandé), clé secrète 14120 octets, chiffré 208 octets, clé 32 octets. A passé le KAT officiel du NIST : décapsulation et aller-retour conformes à l'octet près. Voir l'entrée suivante du même groupe pour la génération de clés.","Classic McEliece 8192128: codebasierter Post-Quantum-KEM (binäre Goppa-Codes), widerstandsfähig gegen Quantenangriffe. Öffentlicher Schlüssel 1357824 Byte (etwa 1326 KB, Import über [Datei laden] empfohlen), geheimer Schlüssel 14120 Byte, Chiffrat 208 Byte, Schlüssel 32 Byte. Offizieller NIST-KAT bestanden: Entkapselung und Hin- und Rückweg stimmen Byte für Byte überein. Die Schlüsselerzeugung siehe nächster Eintrag in dieser Gruppe.","Classic McEliece 8192128: постквантовый KEM на основе кодов (двоичные коды Гоппы), устойчив к квантовым атакам. Открытый ключ 1357824 байт (около 1326 КБ, рекомендуется импорт через [Загрузить файл]), секретный ключ 14120 байт, шифротекст 208 байт, ключ 32 байта. Пройден официальный KAT NIST: инкапсуляция и полный цикл совпадают побайтово. Генерацию ключей см. в следующей записи этой группы."],
-    "mceliece8192128-keygen": ["生成 Classic McEliece 8192128 密钥对：公钥 1357824 字节、私钥 14120 字节。流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。","生成 Classic McEliece 8192128 金鑰對：公鑰 1357824 位元組、私鑰 14120 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 8192128 key pair: public key 1357824 bytes, secret key 14120 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 8192128 の鍵ペアを生成：公開鍵 1357824 バイト、秘密鍵 14120 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 8192128 키 쌍 생성: 공개키 1357824바이트, 개인키 14120바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 8192128 : clé publique 1357824 octets, clé secrète 14120 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-8192128-Schlüsselpaars: öffentlicher Schlüssel 1357824 Byte, geheimer Schlüssel 14120 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 8192128: открытый ключ 1357824 байт, секретный ключ 14120 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
+    "mceliece8192128-keygen": ["Classic McEliece 8192128 密钥生成：默认只产私钥（14120 字节），约 0.1 秒。流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。参数填 pk / full 或 64位Hex,pk 才展开公钥（1357824 字节），可看进度；点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。","生成 Classic McEliece 8192128 金鑰對：公鑰 1357824 位元組、私鑰 14120 位元組。流程：隨機 Goppa 多項式 → 隨機排列 → 系統形式公鑰 → Benes 控制位元壓縮。已過官方 NIST KAT（pk/sk 逐位元組一致）。公鑰很大，建議參數欄填 sk 只輸出私鑰。注意：n=8192 參數集生成較慢（含 128 位元 Benes 與高斯消去），請耐心等待。","Generate a Classic McEliece 8192128 key pair: public key 1357824 bytes, secret key 14120 bytes. Pipeline: random Goppa polynomial → random permutation → systematic-form public key → Benes control-bit compression. Passed the official NIST KAT (pk/sk match byte for byte). The public key is very large, so entering sk in the parameter field to output only the secret key is recommended. Note: the n=8192 parameter sets are slow to generate (128-bit Benes plus Gaussian elimination), so please be patient.","Classic McEliece 8192128 の鍵ペアを生成：公開鍵 1357824 バイト、秘密鍵 14120 バイト。流れ：ランダムな Goppa 多項式 → ランダム置換 → 組織形公開鍵 → Benes 制御ビット圧縮。公式 NIST KAT を通過（pk/sk がバイト単位で一致）。公開鍵は非常に大きいため、パラメータ欄に sk を入力して秘密鍵のみを出力することを推奨。注意：n=8192 のパラメータセットは生成が遅い（128 ビット Benes とガウス消去を含む）。しばらくお待ちください。","Classic McEliece 8192128 키 쌍 생성: 공개키 1357824바이트, 개인키 14120바이트. 흐름: 무작위 Goppa 다항식 → 무작위 순열 → 체계적 형태 공개키 → Benes 제어 비트 압축. 공식 NIST KAT 통과(pk/sk 바이트 단위 일치). 공개키가 매우 크므로 파라미터 칸에 sk를 넣어 개인키만 출력하는 것을 권장. 주의: n=8192 파라미터 세트는 생성이 느리다(128비트 Benes 및 가우스 소거 포함). 기다려 주십시오.","Générer une paire de clés Classic McEliece 8192128 : clé publique 1357824 octets, clé secrète 14120 octets. Chaîne : polynôme de Goppa aléatoire → permutation aléatoire → clé publique sous forme systématique → compression des bits de contrôle de Benes. A passé le KAT officiel du NIST (pk/sk conformes à l'octet près). La clé publique étant très volumineuse, il est conseillé de saisir sk dans le champ de paramètres pour ne sortir que la clé secrète. Attention : les jeux de paramètres n=8192 sont lents à générer (Benes 128 bits plus élimination gaussienne) : merci de patienter.","Erzeugung eines Classic-McEliece-8192128-Schlüsselpaars: öffentlicher Schlüssel 1357824 Byte, geheimer Schlüssel 14120 Byte. Ablauf: zufälliges Goppa-Polynom → zufällige Permutation → öffentlicher Schlüssel in systematischer Form → Benes-Komprimierung der Kontrollbits. Offizieller NIST-KAT bestanden (pk/sk stimmen Byte für Byte überein). Der öffentliche Schlüssel ist sehr groß; empfohlen wird, im Parameterfeld sk einzutragen, damit nur der geheime Schlüssel ausgegeben wird. Hinweis: Die Parametersätze mit n=8192 werden langsam erzeugt (128-Bit-Benes plus Gauß-Elimination) – bitte etwas Geduld.","Генерация пары ключей Classic McEliece 8192128: открытый ключ 1357824 байт, секретный ключ 14120 байт. Цепочка: случайный многочлен Гоппы → случайная перестановка → открытый ключ в систематической форме → сжатие управляющих битов Benes. Пройден официальный KAT NIST (pk/sk совпадают побайтово). Открытый ключ очень большой, поэтому рекомендуется указать sk в поле параметров, чтобы вывести только секретный ключ. Примечание: наборы параметров с n=8192 генерируются медленно (128-битный Benes и исключение Гаусса) — пожалуйста, подождите."],
     "frodo976shake-keygen": ["生成 FrodoKEM-976-SHAKE 密钥对，输出 pk（31264 字符）与 sk（62592 字符）。参数栏填 sk 则只输出私钥。","生成 FrodoKEM-976-SHAKE 金鑰對，輸出 pk（31264 字元）與 sk（62592 字元）。參數欄填 sk 則只輸出私鑰。","Generate a FrodoKEM-976-SHAKE key pair, outputting pk (31264 characters) and sk (62592 characters). Entering sk in the parameter field outputs only the secret key.","FrodoKEM-976-SHAKE の鍵ペアを生成し、pk（31264 文字）と sk（62592 文字）を出力。パラメータ欄に sk を入力すると秘密鍵のみを出力。","FrodoKEM-976-SHAKE 키 쌍 생성, pk(31264 문자)와 sk(62592 문자) 출력. 파라미터 칸에 sk를 넣으면 개인키만 출력.","Générer une paire de clés FrodoKEM-976-SHAKE, sortie pk (31264 caractères) et sk (62592 caractères). Saisir sk dans le champ de paramètres ne sort que la clé secrète.","Erzeugung eines FrodoKEM-976-SHAKE-Schlüsselpaars, Ausgabe von pk (31264 Zeichen) und sk (62592 Zeichen). Wird im Parameterfeld sk eingetragen, wird nur der geheime Schlüssel ausgegeben.","Генерация пары ключей FrodoKEM-976-SHAKE, вывод pk (31264 символов) и sk (62592 символов). Если в поле параметров указать sk, выводится только секретный ключ."],
     "frodo976shake-encaps": ["用公钥封装：输出密文 ct（31488 字符）与共享密钥 ss（48 字符）。密钥栏填公钥。","用公鑰封裝：輸出密文 ct（31488 字元）與共享金鑰 ss（48 字元）。金鑰欄填公鑰。","Encapsulate with the public key: outputs ciphertext ct (31488 characters) and shared secret ss (48 characters). Put the public key in the key field.","公開鍵でカプセル化：暗号文 ct（31488 文字）と共有鍵 ss（48 文字）を出力。鍵欄に公開鍵を入力。","공개키로 캡슐화: 암호문 ct(31488 문자)와 공유 비밀키 ss(48 문자) 출력. 키 칸에 공개키 입력.","Encapsuler avec la clé publique : sortie du chiffré ct (31488 caractères) et du secret partagé ss (48 caractères). Mettre la clé publique dans le champ de clé.","Mit dem öffentlichen Schlüssel kapseln: Ausgabe von Chiffrat ct (31488 Zeichen) und gemeinsamem Geheimnis ss (48 Zeichen). Den öffentlichen Schlüssel in das Schlüsselfeld eintragen.","Инкапсуляция открытым ключом: вывод шифротекста ct (31488 символов) и общего секрета ss (48 символов). В поле ключа указать открытый ключ."],
     "frodo976shake-decaps": ["用私钥解封装：密钥栏填私钥，输入填密文，输出 24 字节共享密钥。密文被篡改时会静默返回伪随机密钥（FO 变换的隐含拒绝），属正常行为。","用私鑰解封裝：金鑰欄填私鑰，輸入填密文，輸出 24 位元組共享金鑰。密文被篡改時會靜默返回偽隨機金鑰（FO 變換的隱含拒絕），屬正常行為。","Decapsulate with the secret key: put the secret key in the key field and the ciphertext in the input; outputs a 24-byte shared secret. If the ciphertext has been tampered with, a pseudorandom key is returned silently (implicit rejection in the FO transform); this is normal behaviour.","秘密鍵で復号：鍵欄に秘密鍵、入力欄に暗号文を入力し、24 バイトの共有鍵を出力。暗号文が改ざんされている場合、擬似乱数鍵を黙って返す（FO 変換の暗黙の拒否）。正常な動作。","개인키로 역캡슐화: 키 칸에 개인키, 입력에 암호문을 넣고 24바이트 공유 비밀키 출력. 암호문이 변조된 경우 유사 난수 키를 조용히 반환(FO 변환의 암묵적 기각). 정상 동작.","Décapsuler avec la clé secrète : mettre la clé secrète dans le champ de clé et le chiffré dans l'entrée ; sortie d'un secret partagé de 24 octets. Si le chiffré a été modifié, une clé pseudo-aléatoire est renvoyée silencieusement (rejet implicite de la transformation FO) : c'est un comportement normal.","Mit dem geheimen Schlüssel entkapseln: geheimen Schlüssel in das Schlüsselfeld und das Chiffrat in die Eingabe; Ausgabe eines 24 Byte langen gemeinsamen Geheimnisses. Wurde das Chiffrat manipuliert, wird stillschweigend ein pseudozufälliger Schlüssel zurückgegeben (implizite Ablehnung in der FO-Transformation); das ist normales Verhalten.","Инкапсуляция секретным ключом: секретный ключ в поле ключа, шифротекст в поле ввода; вывод общего секрета длиной 24 байт. Если шифротекст был изменён, молча возвращается псевдослучайный ключ (неявное отклонение в преобразовании FO) — это нормальное поведение."],
@@ -1637,6 +1894,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_hash2.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十一片：单向哈希（KDF / MAC / DRBG / PRF）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1714,6 +1997,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_sym2.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十二片：对称加密（前段：遗留/轻量/ARX/可调分组密码）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1764,6 +2073,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_sym3.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十三片：对称加密（后段：CLEFIA / Kalyna / KHAZAD / LOKI / SAFER / ANUBIS）
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1817,6 +2152,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_final.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十四片：Adiantum / XChaCha / Threefish / LION / MTProto / NaCl / Fernet / PASETO
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1864,6 +2225,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_eme2.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十五片：NTRU-LPRime 三个参数集
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1891,14 +2278,40 @@
     "ntrulpr1277-decaps": ["NTRU-LPRime 1277：NTRU Prime 的 LPRime 族（与 sntrup761 不同族，不是同一算法的另一参数）。\n参数 p=1277 · q=7879 · w=429 · I=256；公钥 1847 字节 · 私钥 2231 字节 · 密文 1975 字节 · 共享密钥 32 字节。\n结构特征：公钥 = 32 字节种子 + rounded 多项式；密文 = rounded + Top 位 + 32 字节确认值；\n随机展开用 AES-256-CTR（零 IV），摘要用 SHA-512 前 32 字节。\n实现照 PQClean clean 官方实现转写，由官方二进制差分验证。\n封装需要随机性（每次不同）；解封装确定（同 ct+sk 必得同 ss）。", "NTRU-LPRime 1277：NTRU Prime 的 LPRime 族（與 sntrup761 不同族，不是同一演算法的另一組參數）。參數 p=1277 · q=7879 · w=429 · I=256；公鑰 1847 位元組 · 私鑰 2231 位元組 · 密文 1975 位元組 · 共享金鑰 32 位元組。結構特徵：公鑰 = 32 位元組種子 + rounded 多項式；密文 = rounded + Top 位 + 32 位元組確認值；隨機展開用 AES-256-CTR（零 IV），摘要用 SHA-512 前 32 位元組。實作依據 PQClean clean 官方實作轉寫，由官方二進位檔差分驗證。封裝需要隨機性（每次不同）；解封裝確定（同 ct+sk 必得同 ss）。", "NTRU-LPRime 1277: the LPRime family of NTRU Prime (a different family from sntrup761 — not another parameter set of the same algorithm). Parameters p=1277 · q=7879 · w=429 · I=256; public key 1847 bytes · secret key 2231 bytes · ciphertext 1975 bytes · shared secret 32 bytes. Structure: public key = 32-byte seed + rounded polynomial; ciphertext = rounded + Top bits + 32-byte confirmation value; randomness is expanded with AES-256-CTR (zero IV), and the hash is the first 32 bytes of SHA-512. Transcribed from the official PQClean clean implementation and verified by differential testing against the official binary. Encapsulation is randomized (different every time); decapsulation is deterministic (the same ct+sk always yields the same ss).", "NTRU-LPRime 1277：NTRU Prime の LPRime 族（sntrup761 とは別族であり、同一アルゴリズムの別パラメータではありません）。パラメータ p=1277 · q=7879 · w=429 · I=256；公開鍵 1847 バイト · 秘密鍵 2231 バイト · 暗号文 1975 バイト · 共有鍵 32 バイト。構造：公開鍵 = 32 バイトシード + rounded 多項式；暗号文 = rounded + Top ビット + 32 バイト確認値；ランダム展開は AES-256-CTR（IV ゼロ）、ダイジェストは SHA-512 の先頭 32 バイト。実装は PQClean clean 公式実装を転写し、公式バイナリとの差分検証済み。カプセル化は毎回異なる（ランダム性が必要）；開封は決定的（同じ ct+sk なら必ず同じ ss）。", "NTRU-LPRime 1277: NTRU Prime의 LPRime 계열(sntrup761과는 다른 계열이며, 같은 알고리즘의 다른 파라미터가 아닙니다). 파라미터 p=1277 · q=7879 · w=429 · I=256; 공개키 1847 바이트 · 개인키 2231 바이트 · 암호문 1975 바이트 · 공유 비밀 32 바이트. 구조: 공개키 = 32바이트 시드 + rounded 다항식; 암호문 = rounded + Top 비트 + 32바이트 확인값; 난수 전개는 AES-256-CTR(영 IV), 다이제스트는 SHA-512 앞 32바이트. 구현은 PQClean clean 공식 구현을 전사했고 공식 바이너리와 차분 검증했습니다. 캡슐화는 매번 달라집니다(난수 필요); 역캡슐화는 결정적입니다(같은 ct+sk는 항상 같은 ss).", "NTRU-LPRime 1277 : la famille LPRime de NTRU Prime (famille différente de sntrup761, ce n’est pas un autre jeu de paramètres du même algorithme). Paramètres p=1277 · q=7879 · w=429 · I=256 ; clé publique 1847 octets · clé secrète 2231 octets · chiffré 1975 octets · secret partagé 32 octets. Structure : clé publique = graine de 32 octets + polynôme rounded ; chiffré = rounded + bits Top + valeur de confirmation de 32 octets ; l’expansion aléatoire utilise AES-256-CTR (IV nul), le condensé est constitué des 32 premiers octets de SHA-512. Transcription de l’implémentation officielle PQClean clean, vérifiée par test différentiel contre le binaire officiel. L’encapsulation est aléatoire (différente à chaque fois) ; la décapsulation est déterministe (les mêmes ct+sk donnent toujours le même ss).", "NTRU-LPRime 1277: die LPRime-Familie von NTRU Prime (eine andere Familie als sntrup761, kein weiterer Parametersatz desselben Algorithmus). Parameter p=1277 · q=7879 · w=429 · I=256; öffentlicher Schlüssel 1847 Bytes · geheimer Schlüssel 2231 Bytes · Chiffrat 1975 Bytes · gemeinsames Geheimnis 32 Bytes. Struktur: öffentlicher Schlüssel = 32-Byte-Seed + rounded-Polynom; Chiffrat = rounded + Top-Bits + 32-Byte-Bestätigungswert; die Zufallsexpansion nutzt AES-256-CTR (IV null), der Hash sind die ersten 32 Bytes von SHA-512. Nach der offiziellen PQClean-clean-Implementierung übertragen und per Differenztest gegen das offizielle Binärprogramm geprüft. Die Kapselung ist randomisiert (jedes Mal verschieden); die Entkapselung ist deterministisch (gleiche ct+sk ergeben immer dasselbe ss).", "NTRU-LPRime 1277: семейство LPRime в составе NTRU Prime (другое семейство, не sntrup761; это не другой набор параметров того же алгоритма). Параметры p=1277 · q=7879 · w=429 · I=256; открытый ключ 1847 байт · секретный ключ 2231 байт · шифртекст 1975 байт · общий секрет 32 байта. Структура: открытый ключ = 32-байтовое зерно + rounded-полином; шифртекст = rounded + биты Top + 32-байтовое подтверждение; раскрытие случайности — AES-256-CTR (нулевой IV), дайджест — первые 32 байта SHA-512. Реализация перенесена с официальной PQClean clean и проверена дифференциальным тестом с официальным бинарным файлом. Инкапсуляция случайна (каждый раз разная); декапсуляция детерминирована (одинаковые ct+sk всегда дают один и тот же ss)."]
   };
 
-  /* ---- 挂载到 I18N（惰性：i18n.js 可能在本文件之后才定义） ---- */
+  
   var I18N = window.I18N || (window.I18N = {});
   var TABLES = I18N.__ALGO_TABLES || (I18N.__ALGO_TABLES = []);
   TABLES.push(INFO);
-  I18N.__ALGO_INFO_SELF = INFO;   /* 供测试逐片校验「译文原文 vs 运行期 info」是否漂移 */
+  I18N.__ALGO_INFO_SELF = INFO;   
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十六片：GG18 范围证明
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1934,6 +2347,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_log.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十七片：GG18 Π^log
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -1969,6 +2408,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_aff.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十八片：GG18 Π^aff-g
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2004,6 +2469,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_affstar.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十九片：GG18 Π^aff-g*
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2039,6 +2530,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_fac.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十五片：GG18 Π^fac
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2074,6 +2591,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_encelg.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十七片：CGGMP24 Π^enc-elg
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2114,6 +2657,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_dec.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十一片：GG18 Π^dec
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2150,6 +2719,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_mod.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十二片：GG18 Π^mod
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2185,6 +2780,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_gg18_elog.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第二十三片：GG18 Π^elog
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2220,6 +2841,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_mqom.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十九片：MQOM
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -2276,6 +2923,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_uov.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_uov.js —— UOV（多变量二次型签名）条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -2330,6 +3003,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_cross.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_cross.js —— CROSS（码基签名）条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -2384,6 +3083,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_snova.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_snova.js —— SNOVA（非满秩 UOV 变体）条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -2438,6 +3163,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_qruov.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_qruov.js —— QR-UOV（商环 UOV）条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -2483,7 +3234,6 @@
     ]
   };
 
-
   if (typeof I18N !== 'undefined' && I18N && typeof I18N.__ALGO_TABLES !== 'undefined') {
     I18N.__ALGO_TABLES.push(INFO);
   } else {
@@ -2493,6 +3243,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_sec.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_sec.js —— 安全提示（securityAudit）多语言
  *
  * 【为什么单独一个文件】
@@ -2900,23 +3676,9 @@
     },
 
     'sec.gg20': {
-      title: ['GG20 存在已知攻击面（Alpha-Rays）', 'GG20 存在已知攻擊面（Alpha-Rays）', 'GG20 has a known attack surface (Alpha-Rays)', 'GG20 には既知の攻撃面があります（Alpha-Rays）', 'GG20에는 알려진 공격 표면이 있습니다(Alpha-Rays)', 'GG20 présente une surface d\'attaque connue (Alpha-Rays)', 'GG20 hat eine bekannte Angriffsfläche (Alpha-Rays)', 'У GG20 есть известная поверхность атаки (Alpha-Rays)'],
-      why: ['2023 年披露的 Alpha-Rays 攻击针对 GG18/GG20 一类 ECDSA 阈值协议的实现缺陷，多家主流库受影响。此外本实现只包含协议的算术核心（Paillier + MtA），未实现原论文中的范围证明、MtA 正确性与一致性零知识证明，因此无法抵御恶意参与者的偏离行为。',
-            '2023 年揭露的 Alpha-Rays 攻擊針對 GG18/GG20 一類 ECDSA 閾值協定的實作缺陷，多家主流庫受影響。此外本實作只包含協定的算術核心（Paillier + MtA），未實作原論文中的範圍證明、MtA 正確性與一致性零知識證明，因此無法抵禦惡意參與者的偏離行為。',
-            'The Alpha-Rays attacks disclosed in 2023 target implementation flaws in ECDSA threshold protocols of the GG18/GG20 family; several mainstream libraries were affected. In addition, this implementation contains only the arithmetic core (Paillier + MtA) and lacks the range proofs and the MtA correctness/consistency zero-knowledge proofs of the original paper, so it cannot resist deviation by malicious participants.',
-            '2023 年に公開された Alpha-Rays 攻撃は GG18/GG20 系の ECDSA 閾値プロトコルの実装上の欠陥を標的としており、複数の主要ライブラリが影響を受けました。さらに本実装はプロトコルの算術の中核（Paillier + MtA）のみを含み、原論文の範囲証明や MtA の正当性・一致性ゼロ知識証明を実装していないため、悪意ある参加者の逸脱行為に耐えられません。',
-            '2023년에 공개된 Alpha-Rays 공격은 GG18/GG20 계열 ECDSA 임계값 프로토콜의 구현 결함을 노리며 여러 주요 라이브러리가 영향을 받았습니다. 또한 이 구현은 프로토콜의 산술 핵심(Paillier + MtA)만 포함하고 원 논문의 범위 증명과 MtA 정당성·일관성 영지식 증명을 구현하지 않아 악의적 참여자의 이탈 행위를 막을 수 없습니다.',
-            'Les attaques Alpha-Rays divulguées en 2023 ciblent des défauts d\'implémentation des protocoles ECDSA à seuil de type GG18/GG20 ; plusieurs bibliothèques courantes ont été touchées. De plus, cette implémentation ne contient que le noyau arithmétique (Paillier + MtA) et omet les preuves de plage et les preuves à divulgation nulle de correction/cohérence MtA de l\'article original : elle ne résiste donc pas aux déviations de participants malveillants.',
-            'Die 2023 veröffentlichten Alpha-Rays-Angriffe zielen auf Implementierungsfehler in ECDSA-Schwellenprotokollen der GG18/GG20-Familie; mehrere gängige Bibliotheken waren betroffen. Zudem enthält diese Implementierung nur den arithmetischen Kern (Paillier + MtA) und nicht die Bereichsbeweise sowie die MtA-Korrektheits-/Konsistenz-Zero-Knowledge-Beweise der Originalarbeit und hält damit böswilligen Abweichungen nicht stand.',
-            'Раскрытые в 2023 году атаки Alpha-Rays нацелены на недостатки реализации пороговых протоколов ECDSA семейства GG18/GG20; пострадал ряд распространённых библиотек. Кроме того, эта реализация содержит лишь арифметическое ядро (Paillier + MtA) и не включает доказательства диапазона и Zero-Knowledge-доказательства корректности/согласованности MtA из исходной статьи, поэтому не способна противостоять отклонениям злонамеренных участников.'],
-      use: ['真实资产请使用 FROST（RFC 9591）：它是 IETF 标准、结构更简单、且已内建对恶意行为的防护。本条目仅供协议学习与演示。',
-            '真實資產請使用 FROST（RFC 9591）：它是 IETF 標準、結構更簡單、且已內建對惡意行為的防護。本條目僅供協定學習與演示。',
-            'For real assets use FROST (RFC 9591): it is an IETF standard, structurally simpler, and has built-in protection against malicious behaviour. This entry is for protocol study and demonstration only.',
-            '実際の資産には FROST（RFC 9591）を使用してください。IETF 標準であり、構造がより単純で、悪意ある挙動への防护が組み込まれています。本項目はプロトコルの学習とデモ専用です。',
-            '실제 자산에는 FROST(RFC 9591)를 사용하세요. IETF 표준이며 구조가 더 단순하고 악의적 행위에 대한 보호가 내장되어 있습니다. 이 항목은 프로토콜 학습과 시연 전용입니다.',
-            'Pour des actifs réels, utilisez FROST (RFC 9591) : c\'est un standard IETF, structurellement plus simple, avec une protection intégrée contre les comportements malveillants. Cette entrée sert uniquement à l\'étude et à la démonstration du protocole.',
-            'Für reale Werte verwenden Sie FROST (RFC 9591): ein IETF-Standard, strukturell einfacher und mit eingebautem Schutz gegen böswilliges Verhalten. Dieser Eintrag dient nur dem Studium und der Demonstration des Protokolls.',
-            'Для реальных активов используйте FROST (RFC 9591): это стандарт IETF, структурно более простой и со встроенной защитой от злонамеренного поведения. Данная запись предназначена только для изучения и демонстрации протокола.']
+      title: ["GG20 已完整实现 CGGMP21 协议", "GG20 已完整實作 CGGMP21 協定", "GG20: full CGGMP21 protocol implemented", "GG20 に CGGMP21 プロトコルを完全実装", "GG20에 CGGMP21 프로토콜 완전 구현", "GG20 : protocole CGGMP21 complet", "GG20: vollständiges CGGMP21-Protokoll", "GG20: полный протокол CGGMP21"],
+      why: ["b231 完成五阶段 + 六类证明 + Feldman VSS + proactive refresh + identifiable abort，并接可插拔多方传输层（loopback / BroadcastChannel / WebRTC + 信令）；sid 已进六类证明的 FS 挑战串。⚠ 默认 loopback 为同页验收，跨设备运行需信令服务器；UC 形式化证明属论文层面结论，未做形式化验证/审计，不与其他实现互操作。", "b231 完成五階段 + 六類證明 + Feldman VSS + proactive refresh + identifiable abort，並接可插拔多方傳輸層（loopback / BroadcastChannel / WebRTC + 信令）；sid 已進六類證明的 FS 挑戰串。⚠ 預設 loopback 為同頁驗收，跨裝置執行需信令伺服器；UC 形式化證明屬論文層面結論，未做形式化驗證/審計，不與其他實作互通。", "b231 completes five phases + six proof families + Feldman VSS + proactive refresh + identifiable abort, with a pluggable multiparty transport (loopback / BroadcastChannel / WebRTC + signalling); sid is fed into the FS challenge strings of all six proofs. ⚠ Default loopback is same-page acceptance; cross-device runs need a signalling server; the UC proof is a paper-level result — no formal verification/audit, no interoperability with other implementations.", "b231 で 5 段階 + 6 種証明 + Feldman VSS + proactive refresh + identifiable abort を完成し、可挿抜マルチパーティ転送層（loopback / BroadcastChannel / WebRTC + シグナリング）を接続、sid は 6 種証明の FS 挑戦文字列に注入。⚠ 既定 loopback は同ページ検収、跨デバイス実行にはシグナリングサーバが必要。UC 形式証明は論文レベルの結論で、形式検証・監査・他実装相互運用はありません。", "b231에서 5단계 + 6종 증명 + Feldman VSS + proactive refresh + identifiable abort를 완성하고 플러그형 다자 전송 계층(loopback / BroadcastChannel / WebRTC + 시그널링)을 연결, sid는 6종 증명의 FS 도전 문자열에 주입. ⚠ 기본 loopback은 동일 페이지 검수, 기기 간 실행에는 시그널링 서버 필요. UC 형식 증명은 논문 수준 결론이며 형식 검증·감사·타 구현 상호운용은 없습니다.", "b231 achève cinq phases + six familles de preuves + VSS de Feldman + refresh proactif + abort identifiable, avec une couche de transport multiparti enfichable (loopback / BroadcastChannel / WebRTC + signalisation) ; le sid entre dans les chaînes de défi FS des six preuves. ⚠ Le loopback par défaut valide sur une page ; l'inter-appareils demande un serveur de signalisation ; la preuve UC est un résultat au niveau article — pas de vérification formelle/audit, ni d'interopérabilité.", "b231 vervollständigt fünf Phasen + sechs Beweisfamilien + Feldman-VSS + proaktive Auffrischung + identifiable abort, mit steckbarer Mehrparteien-Transportschicht (loopback / BroadcastChannel / WebRTC + Signalisierung); sid geht in die FS-Challenge-Strings aller sechs Beweise ein. ⚠ Standard-loopback ist gleichseitige Abnahme; geräteübergreifende Läufe brauchen einen Signalisierungsserver; der UC-Beweis ist ein Ergebnis auf Papierebene — keine formale Verifikation/Audit, keine Interoperabilität.", "b231 завершает пять фаз + шесть семейств доказательств + VSS Фельдмана + упреждающее обновление + identifiable abort, с подключаемым уровнем многосторонней передачи (loopback / BroadcastChannel / WebRTC + сигнализация); sid входит в строки вызова FS всех шести доказательств. ⚠ loopback по умолчанию — одностраничная приёмка; для меж устройственной работы нужен сервер сигнализации; UC-доказательство — результат уровня статьи, без формальной верификации/аудита и совместимости с другими реализациями."],
+      use: ["真实资产优先 FROST（RFC 9591）；跨设备部署请配置 WebRTC 信令服务器，并自行完成形式化验证与审计。", "真實資產優先使用 FROST（RFC 9591）；跨裝置部署請設定 WebRTC 信令伺服器，並自行完成形式化驗證與審計。", "For real assets prefer FROST (RFC 9591); for cross-device deployment configure a WebRTC signalling server and do your own formal verification and audit.", "実資産には FROST（RFC 9591）を優先してください。跨デバイス配備には WebRTC シグナリングサーバを設定し、形式検証と監査を各自で実施してください。", "실제 자산에는 FROST(RFC 9591)를 우선하세요. 기기 간 배포에는 WebRTC 시그널링 서버를 설정하고 형식 검증과 감사를 직접 수행하세요.", "Pour les actifs réels, préférez FROST (RFC 9591) ; pour un déploiement inter-appareils, configurez un serveur de signalisation WebRTC et faites votre propre vérification formelle et audit.", "Für reale Werte FROST (RFC 9591) bevorzugen; für geräteübergreifende Einsätze einen WebRTC-Signalisierungsserver konfigurieren und eigene formale Verifikation/Audit durchführen.", "Для реальных активов предпочтите FROST (RFC 9591); при развёртывании между устройствами настройте сервер сигнализации WebRTC и проведите собственную формальную верификацию и аудит."]
     },
 
     'sec.frost': {
@@ -3183,9 +3945,8 @@
             'Wenn Sie eine Standard-Schlüsseldatei brauchen, verwenden Sie das PEM aus der Funktion „Schlüssel exportieren".',
             'Если нужен стандартный файл ключа, используйте PEM, созданный функцией «экспорт ключа».']
     },
-    /* 【第 155 批】Argon2 三种变体此前共用 sec.kdf.memhard，选 id / i / D 出来的
-     * 文案一字不差。三者取舍不同（RFC 9106 §4），拆成三条独立提示。
-     * 占位符规则不变：本表内无需占位符，调用方传的 {kdf} 由 _secT 忽略即可。 */
+    
+
     'sec.kdf.argon2id': {
       title: ['Argon2id 的参数取舍', 'Argon2id 的參數取捨', 'Argon2id parameter trade-off', 'Argon2id のパラメータのトレードオフ', 'Argon2id 매개변수 트레이드오프', 'Compromis sur les paramètres d\'Argon2id', 'Parameterabwägung bei Argon2id', 'Компромисс параметров Argon2id'],
       why: ['Argon2id 是混合模式（RFC 9106 首选）：前一半内存访问与口令无关、后一半相关，兼顾抗侧信道与抗 GPU/ASIC。它的抗攻击能力来自内存占用，参数过低会退化成普通慢哈希。',
@@ -3252,6 +4013,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_mayo.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_mayo.js —— MAYO-1 条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -3304,6 +4091,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_mayo_more.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_mayo_more.js —— MAYO-2/3/5 共 9 条条目说明的多语言翻译
  *
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
@@ -3416,6 +4229,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_luaobf.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_luaobf.js —— Lua 混淆三档条目说明的多语言翻译
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * zh-CN 由生成脚本从 crypto_luaobf.js 的 info 原文自动提取，不手抄。
@@ -3466,6 +4305,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_luaobf_adv.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_luaobf_adv.js —— Lua 混淆七个高级档位条目说明的多语言翻译
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * zh-CN 由生成脚本从 crypto_luaobf_adv.js 的运行期 INFO 自动提取，不手抄，
@@ -3557,6 +4422,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_luaobf_ex.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_luaobf_ex.js —— Lua 混淆三个补充档位的多语言说明
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * zh-CN 与 crypto_luaobf_ex.js 运行期 INFO 逐字一致（生成时从 INFO 提取，不手抄）。
@@ -3607,6 +4498,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_luaobf_more.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_luaobf_more.js —— Lua 混淆五个补充档位的多语言说明
  * 顺序为 zh-CN / zh-TW / en / ja / ko / fr / de / ru（8 列）；后加语言越界时回退英文，不机翻。
  * zh-CN 由 _gen_more_i18n.js 从 crypto_luaobf_more.js 的运行期 INFO 逐字提取，不手抄。
@@ -3677,6 +4594,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_src.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_src.js —— 多语言源码混淆 20 档条目的八语译文
  * 顺序与 i18n.js 的 LANGS 一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
  * zh-CN 由生成脚本从运行时 INFO 原文直接注入，不手抄（避免原文漂移）。
@@ -3898,6 +4841,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_wide.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_wide.js —— 第 187 批新增 16 档的八语译文
  * 顺序与 i18n.js 的 LANGS 一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
  * zh-CN 由生成脚本从运行时 INFO 原文直接注入，不手抄（避免原文漂移）。
@@ -4079,6 +5048,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_lang.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_lang.js —— 第 189 批修订
  * b188 新增 12 档八语译文；b189 撤下 9 个未达标档，只保留 Shell 3 档。
  * 顺序与 i18n.js 的 LANGS 一致：zh-CN / zh-TW / en / ja / ko / fr / de / ru。
@@ -4097,6 +5092,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_b190.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_b190.js —— b190 新增/挂回档位的八语译文
  * 顺序：zh-CN / zh-TW / en / ja / ko / fr / de / ru；zh-CN 取自运行时 INFO 原文。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。
@@ -4175,6 +5196,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_b192.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_b192.js —— b192 Rust/PHP 六档挂回 + WASM swap/pad 两档的八语译文
  * 顺序：zh-CN / zh-TW / en / ja / ko / fr / de / ru；zh-CN 逐字取自运行时 INFO_LANG 原文。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。
@@ -4273,6 +5320,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_b198.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_b198.js —— b198 新增 Perl / Tcl / Awk / SQL 四门语言共 12 档
  * 顺序：zh-CN / zh-TW / en / ja / ko / fr / de / ru（与 i18n.js 的 LANGS 一致）。
  * zh-CN 由运行期 ALGOS[i].info 机械导出，不是手抄 —— t_i18n_algo 的漂移检测会逐字比对。
@@ -4407,6 +5480,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_hash_legacy.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_hash_legacy.js —— b191 五个哈希条目的八语译文
  * zh-CN 取自运行时 ALGOS[i].info（由 _b191_genjs.py 同串生成，不手抄）。
  * 用 push 注册：挂属性会让译文片不被加载而测试仍绿（b187 栽过）。
@@ -4475,6 +5574,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_sp185.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_sp185.js —— b202 六个 SP800-185 / SipHash-128 条目的八语译文
  * zh-CN 由运行时 ALGOS[i].info 机械导出，不手抄。
  * 用 push 注册。
@@ -4553,6 +5678,32 @@
 })();
 
 /* ===== 源文件：Multilingual/i18n_algo_obf_b202.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo_obf_b202.js —— b202 九条代码混淆条目的八语译文
  * zh-CN 由运行时 ALGOS[i].info 机械导出，不手抄。
  * 非中文译文用 ASCII 条目 id 作标签（中文条目名会触发 CJK 残留判据）。
@@ -4775,8 +5926,7 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================  * 注：本表数组为 8 列；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
  */
-/* i18n_algo_b204.js —— b204 三条算法的说明（8 列增量表）
- * 顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru；后加语言由 algoInfo 回退英文。 */
+
 (function () {
   'use strict';
   var INFO = {
@@ -5088,33 +6238,139 @@
 /* b211 · 反混淆条目英文说明（12 门语言里后加语言越界时由 I18N.algoInfo 回退英文） */
 (function () {
   'use strict';
-  var T = {
-    'deobf': 'Static de-obfuscation for LsCT\'s own obfuscator output. Restores the '
-      + 'two-line LsCT header removal, whole-file byte payloads (Python exec(bytes(...)), '
-      + 'JS Uint8Array.from([...]), PHP base64_decode), the _LsCT_P / _LsCT_S string pool, '
-      + 'hex/octal/Unicode string escapes, HTML entities, split-string concatenation, '
-      + 'Radix 0x integer literals (only for that variant, so native 0x literals in the '
-      + 'original are not damaged), property access, ANSI-C quoting, ${var}, CSS selector '
-      + 'escapes and opaque numeric constants. Lua runtime layers are restored with '
-      + 'user-supplied parameters (xor=, xorq=, xorstep=, xorpad=, xoroff=, iv=, a=, b=, '
-      + 'layers=, perm=1,4,3,2,5, order=0,5,4,1,2,3, start=, keep=1): control-flow '
-      + 'flattening / FSM / VM dispatch / XOR string pool / Onion / Chain / Nibble / Affine / '
-      + 'Reader / Armor / Ultra / Pack. The decoder and its constants are already embedded '
-      + 'in the output, so every parameter is auto-extracted when omitted; a supplied value '
-      + 'overrides it and any difference from the embedded value is reported, never silently '
-      + 'applied. LOSSY parts are reported, never faked: the layers above run after lexical '
-      + 'compression and local renaming, so the result is the compressed/renamed equivalent '
-      + 'source, NOT the original file — identifier mapping, comments, whitespace and the '
-      + 'original if/while block structure cannot be rebuilt. Colour / zero / calc / quote / '
-      + 'separator rewrites are equivalent but not byte-identical. Does not handle '
-      + 'Custom variable names: names=_z7nb:myCheck, names=Foo,Bar or prefix=Foo (also '
-      + 'rename=) replace the random short identifiers with user-supplied ones, on both '
-      + 'obfuscation and de-obfuscation. Lexically safe: string literals and comments are '
-      + 'left untouched, _Ls* decoder skeletons and _G/_VERSION/_ENV are protected. '
-      + 'Does not handle third-party obfuscators, never executes the payload, zero network access.'
-  };
+  
+  var T = {};
   if (typeof window !== 'undefined') {
     window.__b211I18N = T;
+    if (window.I18N_ALGO_EXTRA) { for (var k in T) window.I18N_ALGO_EXTRA[k] = T[k]; }
+    else window.I18N_ALGO_EXTRA = T;
+  }
+})();
+
+/* ===== 源文件：Multilingual/i18n_algo_b226.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* b226 · Trivium / HC-128 / LightMAC / JCS / ASN.1-DER / STREAM-CHAIN 英文说明
+ * 算法说明增量表仍是 8 列，后加语言越界时由 I18N.algoInfo 回退英文、不机翻。
+ */
+(function () {
+  'use strict';
+  var T = {
+    'trivium': 'Trivium (De Canniere-Preneel, eSTREAM Profile 2 / ISO/IEC 29192-3): 288-bit '
+             + 'three-register NLFSR stream cipher with an 80-bit key and 80-bit IV, 1152 '
+             + 'initialization rounds, one keystream bit per round. Key/IV bit order and '
+             + 'LSB-first keystream packing are calibrated against two official eSTREAM '
+             + 'vectors (Set 1 and Set 6, 64 bytes each), byte-for-byte.',
+    'hc128': 'HC-128 (Hongjun Wu, eSTREAM Profile 1): two 512-word tables P/Q, SHA-256 sigma '
+           + 'functions f1/f2, g1/g2 feedback and h1/h2 S-box lookups, 1024 initialization '
+           + 'steps, little-endian word loading, 4 little-endian bytes of keystream per step. '
+           + 'Five official Crypto++ TestVectors/hc128.txt cases (generated by the eSTREAM '
+           + 'hc-128.c reference implementation) pass byte-for-byte.',
+    'lightmac': 'LightMAC structure (LsCT parameterisation): AES-128 backend, 12-byte message '
+              + 'blocks with a 4-byte big-endian block index, K2 = E_K1(0^128), 10* padding '
+              + 'for the final block, and 0x01/0x02 domain separation for full/partial last '
+              + 'blocks. Expected values come from an independent Python referee '
+              + '(pycryptodome AES), byte-for-byte. NOT ISO/IEC 29192-6 official-KAT verified '
+              + 'and no interoperability with standard implementations is claimed.',
+    'jcs': 'RFC 8785 JSON Canonicalization Scheme: property names sorted by UTF-16 code units, '
+         + 'minimal ECMAScript string escaping, ES6 Number::toString for numbers (1E30 -> '
+         + '1e+30, 4.50 -> 4.5, -0 -> 0), UTF-8 output. Emits the canonical UTF-8 bytes as '
+         + 'Hex, ready for signing or hashing. Official test data from RFC 8785 3.2.2 and 3.2.3.',
+    'asn1-der': 'Read-only ASN.1 DER structure parser: TLV lengths (short/long form), BOOLEAN, '
+              + 'INTEGER, BIT STRING, OCTET STRING, NULL, OID, UTF8String, PrintableString, '
+              + 'IA5String, UTCTime, SEQUENCE and SET, printed as an indented tree. Expected '
+              + 'trees are cross-checked with an independent Python DER parser. Read-only; no '
+              + 'decoded content is executed, and this is not a cryptographic primitive.',
+    'stream-chain': 'STREAM/CHAIN chunked AEAD following the age v1.2.1 official '
+                  + 'internal/stream/stream.go rules: ChaCha20-Poly1305 per 64KiB chunk with '
+                  + 'a 12-byte nonce (88-bit big-endian chunk counter || last-chunk flag 0x01), '
+                  + '16-byte tag per chunk; exact multiples of the chunk size get no extra '
+                  + 'empty final chunk, empty plaintext yields one empty final chunk, '
+                  + 'full-length final chunks are retried with the last flag, and trailing '
+                  + 'data after the final chunk is rejected. Independent referee: Python '
+                  + 'cryptography ChaCha20Poly1305, byte-for-byte (including a 65536x2 '
+                  + 'boundary). NOT an LWC official KAT.'
+  };
+  if (typeof window !== 'undefined') {
+    window.__b226I18N = T;
+    if (window.I18N_ALGO_EXTRA) { for (var k in T) window.I18N_ALGO_EXTRA[k] = T[k]; }
+    else window.I18N_ALGO_EXTRA = T;
+  }
+})();
+
+/* ===== 源文件：Multilingual/i18n_algo_b227.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+/* b227 · GIFT-COFB 英文说明
+ * 算法说明增量表仍是 8 列，后加语言越界时由 I18N.algoInfo 回退英文、不机翻。
+ */
+(function () {
+  'use strict';
+  var T = {
+    'gift-cofb': 'GIFT-COFB (Banik et al., NIST LWC final-round submission / v1.1 spec 2.5): '
+               + 'COFB (COmbined FeedBack) mode over GIFT-128, with a 128-bit key, 128-bit nonce '
+               + 'and 128-bit tag; rate 1, inverse-free decryption, 1.5n+k state. The G feedback '
+               + 'is Y[2] || Y[1]<<<1; masks are 2=alpha and 3=1+alpha multiples in GF(2^64) '
+               + '(x^64+x^4+x^3+x+1); Pad is 10*; AD and message final blocks use 3^2 domain '
+               + 'separation; the tag is the final E_K output. All 1089 official '
+               + 'LWC_AEAD_KAT_128_128.txt vectors pass byte-for-byte, cross-checked against the '
+               + 'C reference implementation compiled from the official ref/encrypt.c. Parameter '
+               + 'format is nonceHex:ADHex, output is ciphertext||tag as Hex; authentication '
+               + 'failure is reported explicitly and no unverified plaintext is ever returned. '
+               + 'The shipped gift128 kernel uses a different byte order from this reference, '
+               + 'so this entry carries its own calibrated kernel and is not interchangeable '
+               + 'with other gift128 outputs.'
+  };
+  if (typeof window !== 'undefined') {
+    window.__b227I18N = T;
     if (window.I18N_ALGO_EXTRA) { for (var k in T) window.I18N_ALGO_EXTRA[k] = T[k]; }
     else window.I18N_ALGO_EXTRA = T;
   }

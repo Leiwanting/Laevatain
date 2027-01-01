@@ -23,38 +23,23 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* CBOR（RFC 8949，前身 RFC 7049）—— 结构化数据的二进制编码
-   官方测试向量来源：CBOR 工作组 test-vectors 仓库 appendix_a.json（即 RFC 附录 A 诊断示例，82 条）
-   见 t_cbor.js：82 条全部做 hex→诊断 双向比对，并对 roundtrip 条目做 诊断→hex 回编比对。
 
-   值树节点约定（内部表示，不对外暴露）：
-     {k:'uint'|'nint', v:BigInt}          整数（nint 的 v 已是 -1-n 的负值）
-     {k:'bytes', v:Uint8Array}            定长字节串
-     {k:'bytes', indef:true, chunks:[...]}不定长字节串
-     {k:'text', v:string}                 定长文本串
-     {k:'text', indef:true, chunks:[...]} 不定长文本串
-     {k:'array', v:[...], indef:bool}
-     {k:'map',  v:[[k,v],...], indef:bool} 保序，不用 Object（键可能非字符串）
-     {k:'tag', t:BigInt, v:node}
-     {k:'simple', n:int}                  n=20/21/22/23 即 false/true/null/undefined
-     {k:'float', v:number}
-*/
 (function () {
-  /* ---------------- 浮点：半精度（IEEE 754 binary16） ---------------- */
+  
   function halfToDouble(h) {
     var s = (h >> 15) & 1, e = (h >> 10) & 0x1f, m = h & 0x3ff, v;
-    if (e === 0) v = m * Math.pow(2, -24);          /* 次正规数：m × 2^-24 */
+    if (e === 0) v = m * Math.pow(2, -24);          
     else if (e === 31) v = m === 0 ? Infinity : NaN;
     else v = (m + 1024) * Math.pow(2, e - 25);
     return s ? -v : v;
   }
-  /* 单/双精度位串 → Number */
+  
   function bitsToDouble(bits, bytes) {
     var dv = new DataView(new ArrayBuffer(8));
     if (bytes === 4) { dv.setUint32(0, bits >>> 0); return dv.getFloat32(0); }
     dv.setBigUint64(0, BigInt(bits)); return dv.getFloat64(0);
   }
-  /* Number → 半精度位串。误差由调用方用 halfToDouble 回验兜底，不追求完全正确 */
+  
   function doubleToHalf(v) {
     var f = new Float32Array([v])[0];
     var dv = new DataView(new ArrayBuffer(4)); dv.setFloat32(0, f);
@@ -71,14 +56,14 @@
       return (sign << 15) | m;
     }
     var h = (sign << 15) | (e << 10) | (mant >> 13);
-    if (mant & 0x1000) {                              /* 就近偶数舍入 */
+    if (mant & 0x1000) {                              
       if ((mant & 0x1fff) !== 0x1000) h += 1;
       else if (h & 1) h += 1;
     }
     return h & 0xffff;
   }
 
-  /* ---------------- 解码 ---------------- */
+  
   function readU64(buf, p) {
     var v = 0n;
     for (var i = 0; i < 8; i++) v = (v << 8n) | BigInt(buf[p + i]);
@@ -179,7 +164,7 @@
       var r9 = decode(buf, p, depth + 1); p = r9.p;
       return { v: { k: 'tag', t: BigInt(h.val), v: r9.v }, p: p };
     }
-    /* mt 7 */
+    
     if (h.ai <= 23) return { v: { k: 'simple', n: h.ai }, p: p };
     if (h.ai === 24) return { v: { k: 'simple', n: Number(h.val) }, p: p };
     if (h.ai === 25) return { v: { k: 'float', v: halfToDouble(Number(h.val)) }, p: p };
@@ -194,7 +179,7 @@
     return r.v;
   }
 
-  /* ---------------- 编码 ---------------- */
+  
   function headBytes(mt, n) {
     var N = BigInt(n), ai, ex = [];
     if (N < 0n) throw new Error('CBOR：长度/编号不能为负');
@@ -211,7 +196,7 @@
     if (Number.isNaN(v)) return [0xf9, 0x7e, 0x00];
     if (v === Infinity) return [0xf9, 0x7c, 0x00];
     if (v === -Infinity) return [0xf9, 0xfc, 0x00];
-    /* 负零的规范编码就是 f98000，不能因为 -0 === 0 就跳过半精度 */
+    
     var h = doubleToHalf(v);
     if (halfToDouble(h) === v && Object.is(halfToDouble(h), v)) return [0xf9, (h >> 8) & 0xff, h & 0xff];
     if (Object.is(v, -0)) { var dz = new DataView(new ArrayBuffer(8)); dz.setFloat64(0, v); return [0xfb, dz.getUint8(0), dz.getUint8(1), dz.getUint8(2), dz.getUint8(3), dz.getUint8(4), dz.getUint8(5), dz.getUint8(6), dz.getUint8(7)]; }
@@ -220,7 +205,7 @@
     var d8 = new DataView(new ArrayBuffer(8)); d8.setFloat64(0, v);
     return [0xfb, d8.getUint8(0), d8.getUint8(1), d8.getUint8(2), d8.getUint8(3), d8.getUint8(4), d8.getUint8(5), d8.getUint8(6), d8.getUint8(7)];
   }
-  /* 超过 64 位的整数：按 RFC 8949 §3.4.3 装进 bignum（标签 2 非负 / 标签 3 负） */
+  
   function bignumEnc(tag, n) {
     var hex = n.toString(16);
     if (hex.length % 2) hex = '0' + hex;
@@ -233,7 +218,7 @@
     switch (v.k) {
       case 'uint': return v.v < (1n << 64n) ? headBytes(0, v.v) : bignumEnc(2n, v.v);
       case 'nint': {
-        var nn = -1n - v.v;                   /* nint 的语义值 = -1 - nn */
+        var nn = -1n - v.v;                   
         return nn < (1n << 64n) ? headBytes(1, nn) : bignumEnc(3n, nn);
       }
       case 'bytes':
@@ -279,7 +264,7 @@
     throw new Error('CBOR：无法编码的节点类型 ' + v.k);
   }
 
-  /* ---------------- 诊断表示（RFC 8949 附录 G） ---------------- */
+  
   function q(s) { return JSON.stringify(s); }
   function fmtFloat(v) {
     if (Number.isNaN(v)) return 'NaN';
@@ -287,8 +272,8 @@
     if (v === -Infinity) return '-Infinity';
     if (v === 0 && Object.is(v, -0)) return '-0';
     var s = String(v);
-    /* 关键：整数值的浮点必须写成 1.0 / 65504.0，否则回读时会被当成整数，
-       编码结果从 fa47c35000 变成 1a000186a0 —— 与官方向量不符。 */
+    
+
     if (/^[+-]?\d+$/.test(s)) return s + '.0';
     return s;
   }
@@ -309,7 +294,7 @@
         if (v.v.length === 0) return v.indef ? '{_ }' : '{}';
         return (v.indef ? '{_ ' : '{') + v.v.map(function (p) { return diag(p[0]) + ': ' + diag(p[1]); }).join(', ') + '}';
       case 'tag': {
-        /* bignum（标签 2/3）按 RFC 附录 G 写成十进制数字，便于阅读且可无损回读 */
+        
         if ((v.t === 2n || v.t === 3n) && v.v.k === 'bytes' && !v.v.indef) {
           var hex = '';
           for (i = 0; i < v.v.v.length; i++) hex += v.v.v[i].toString(16).padStart(2, '0');
@@ -330,7 +315,7 @@
     throw new Error('CBOR：无法输出诊断表示的节点 ' + v.k);
   }
 
-  /* 诊断表示 → 值树。同时能接受 JSON（键可加引号、数字写法一致） */
+  
   function parseDiag(s) {
     var i = 0;
     function ws() { while (i < s.length && (s[i] === ' ' || s[i] === '\t' || s[i] === '\n' || s[i] === '\r')) i++; }
@@ -355,7 +340,7 @@
       i++; return out;
     }
     function pBytes() {
-      i += 2; /* 跳过 h' */
+      i += 2; 
       var hex = '';
       while (i < s.length && s[i] !== "'") {
         var c = s[i];
@@ -419,7 +404,7 @@
       if (i === st) err('无法识别的字符 ' + c);
       var tok = s.slice(st, i);
       ws();
-      if (s[i] === '(') {                       /* 标签 或 simple(N) */
+      if (s[i] === '(') {                       
         i++;
         if (/^\d+$/.test(tok)) {
           var inner = pVal(); ws();
@@ -462,7 +447,7 @@
     return v;
   }
 
-  /* ---------------- 对外：注册 ---------------- */
+  
   var G = '编码';
   function toHex(buf) {
     var s = '';
@@ -475,7 +460,7 @@
     encNode: encNode, toHex: toHex, halfToDouble: halfToDouble, doubleToHalf: doubleToHalf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  /* 浏览器里没有 global（jsdom 环境会直接抛错），统一走 window */
+  
   (typeof global !== 'undefined' ? global : window).CBOR = api;
 
   reg({

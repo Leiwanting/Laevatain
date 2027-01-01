@@ -1,11 +1,32 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 'use strict';
 
-/* ------------------------------------------------------------
- * 多语言取词（界面外壳由 i18n.js 的 data-i18n 属性统一处理；
- *   这里是给「运行时动态生成」的错误提示和分组标题用的）。
- * 设计：I18N 缺失或未收录该键时一律回退中文兜底，绝不返回 undefined，
- *       也绝不因为翻译层出问题而让密码运算失败。
- * ------------------------------------------------------------ */
+// I18N Lookup, Dynamic Labels And Algorithm-Info Rendering.
 function _t(key, fb) {
   try {
     if (typeof window === 'undefined' || !window.I18N) return fb;
@@ -13,10 +34,7 @@ function _t(key, fb) {
     return (typeof v === 'string' && v !== key) ? v : fb;
   } catch (e) { return fb; }
 }
-/* 带占位符的取词：_tf('err.nonce.len', {mode:'GCM', n:12, h:24}, '兜底')
- * 占位符一律写成 {name}，替换时对译文和兜底文案都生效——
- * 否则未收录该键时会出现「{mode} 的 nonce 必须为…」这种原样占位符，比中文还糟。
- * 用 split/join 而不是正则：占位符名取自代码，不含正则元字符，无需转义。 */
+
 function _tf(key, params, fb) {
   var s = _t(key, fb);
   if (!params) return s;
@@ -27,11 +45,9 @@ function _tf(key, params, fb) {
   }
   return s;
 }
-/* 算法分组标题：中文组名 -> i18n 键 */
+
 var _GRP = { '对称加密': 'grp.sym', '非对称加密': 'grp.asym', '单向哈希': 'grp.hash', '编码': 'grp.enc' };
-/* 设置「可能被算法专属文案接管」的标签。
-   custom 非空 => 用专属文案并上锁（data-i18n-off），通用翻译不得覆盖；
-   custom 为空 => 解锁，走 i18n 翻译（fallback 为中文兜底）。 */
+
 function _setDynLabel(el, custom, key, fallback) {
   if (!el) return;
   if (custom) {
@@ -47,9 +63,6 @@ function _grp(name) {
   return k ? _t(k, name) : name;
 }
 
-/* 【第 129 批】算法说明的多语言取值。
-   i18n_algo.js 是增量表：没有收录的条目原样返回中文原文，
-   所以补一批翻译就能多覆盖一批，没补到的行为与以前完全一致。 */
 function _algoInfoText(a) {
   var raw = a && a.info ? a.info : '';
   if (!raw) return '';
@@ -57,11 +70,10 @@ function _algoInfoText(a) {
     if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.algoInfo === 'function') {
       return window.I18N.algoInfo(a.id, raw);
     }
-  } catch (e) { /* 翻译表异常不能影响主流程，回退原文 */ }
+  } catch (e) {  }
   return raw;
 }
-/* 语言切换后重渲染当前条目的说明。找不到条目时静默跳过——
-   这是纯展示增强，不该在任何异常路径上抛错打断页面。 */
+
 function _rerenderAlgoInfo() {
   try {
     if (!els || !els.algoInfo) return;
@@ -69,23 +81,20 @@ function _rerenderAlgoInfo() {
     if (a) els.algoInfo.textContent = _algoInfoText(a);
   } catch (e) {}
 }
-/* 【第 154 批】切换语言后重刷「由 JS 动态写死、通用 apply() 覆盖不到」的界面文案。
- * 缺了这一步，切完语言会留下一半中文：安全提示框、IV 标签、密钥模式标签、文件提示。
- * 每一项都单独 try/catch —— 这是纯展示增强，任何一项出错都不该让整个切换失败。 */
+
 function _rerenderDynamicI18n() {
-  /* 1. 安全提示：标题/原因/建议 + 分级标签全部随语言重出 */
+  
   try { if (typeof refreshSecurity === 'function') refreshSecurity(); } catch (e) {}
-  /* 2. IV 框标签（Tweak / Nonce / IV 三态） */
+  
   try { if (typeof updateModePadUI === 'function') updateModePadUI(); } catch (e) {}
-  /* 3. 密钥模式专属标签（「密钥（Hex 原始密钥）」之类）：
-        apply() 会把它冲成通用的「密钥」，所以要让 applyKeyMode 重跑一次。
-        该回调只改标签 / placeholder / 显隐并调 refreshSecurity，重入是安全的。 */
+  
+
   try {
     if (els && els.keyMode && typeof els.keyMode.dispatchEvent === 'function') {
       els.keyMode.dispatchEvent(new Event('change'));
     }
   } catch (e) {}
-  /* 4. 已载入文件的提示（只在确实载入了文件时才有意义） */
+  
   try {
     if (typeof pendingFile !== 'undefined' && pendingFile && els) {
       if (els.fileInfo) {
@@ -99,17 +108,7 @@ function _rerenderDynamicI18n() {
     }
   } catch (e) {}
 }
-/* ⚠【第 155 批】注册时机是本批最阴的一个 bug，别改回直接注册。
- *
- * 本文件在 index.html 里排第 324 行，而 Multilingual/i18n.js 排在第 440 行 ——
- * 顶层这段代码执行时 window.I18N 还不存在，if 判断为假，**注册被静默跳过**。
- * 后果：切语言时 _rerenderAlgoInfo / _rerenderDynamicI18n 永远不会被调用，
- * 于是安全提示、IV 标签、密钥模式标签、文件提示全部留在切换前的语言里 ——
- * 只有等用户再动某个下拉（触发 refreshSecurity）才会「补」上，看着就像只切了一半。
- *
- * 所以：能注册就立刻注册；注册不了说明 i18n.js 还没加载，挂到 DOMContentLoaded
- * 之后再注册（所有同步 script 都在这之前跑完，届时 window.I18N 必定存在）。
- * _i18nHooked 防止两条路径重复注册。 */
+
 var _i18nHooked = false;
 function _hookI18nListeners() {
   if (_i18nHooked) return true;
@@ -125,29 +124,12 @@ if (!_hookI18nListeners() && typeof document !== 'undefined') {
   else _deferHook();
 }
 
-/* ============================================================
- * 版本、正式名与代号
- * ------------------------------------------------------------
- * 正式名 Laevatain_sky's Cryptography Toolbox（第 135 批起）。
- *   ⚠ 这是产品署名，十二门语言均不翻译——翻译了就与作者署名和随包文档对不上。
- *   历史名 Aegis（埃癸斯，缩写 AGS）与最初的 v0.x 内部代号 ARGUS（阿格斯·百眼，
- *   因"100 个算法"而起）均已停用，仅保留在 CHANGELOG 与此处注释中，不再对外展示。
- *
- * ⚠ 改名时记得同步四处：本文件常量、index.html 顶栏副标题、版本卡片「正式名称」、
- *   开屏动画（ui_splash.js 走 i18n 的 app.full）。曾因只改一处导致界面与常量不一致。
- * ============================================================ */
-/* ⚠ APP_VERSION 曾在此处声明为 var APP_VERSION = '1.0.0'，会覆盖 version.js
- * 写入的 window.APP_VERSION 对象，导致版本徽章渲染成 "vundefined"（第 122 批）。
- * 版本号真源是 VERSION → version.js，本文件禁止再声明同名全局变量。 */
 var APP_NAME = "Laevatain_sky's Cryptography Toolbox";
 var APP_CODENAME = '';
 var APP_TAGLINE = '零外部依赖';
+// Build Metadata And Static Group Names.
 var BUILD_INFO = { stress: 2222, selfTest: 43 };
 
-
-/* ============================================================
- * 全局错误
- * ============================================================ */
 (function () {
   function show(msg, line) {
     var el = document.getElementById('globalError');
@@ -162,37 +144,69 @@ var BUILD_INFO = { stress: 2222, selfTest: 43 };
   });
 })();
 
-/* ============================================================
- * 基础
- * ============================================================ */
-var textEnc = new TextEncoder();
-var textDec = new TextDecoder('utf-8');
-/* 传入 Uint8Array 时直接返回，不要走 TextEncoder——
-   否则 encode() 会先把它转成 "233,154,143" 这种逗号分隔字符串，静默产出垃圾字节 */
-function strToBytes(s) { return s instanceof Uint8Array ? s : textEnc.encode(s); }
-/* 【第 106 批】原来只接受 Uint8Array，收到字符串会抛 TypeError。
-   古典密码等条目走的是「dec 收输出框文本」口径，调用方一旦给字节就会崩；
-   这里统一收敛：字节按 UTF-8 解码，其余一律转字符串，null/undefined 视为空。 */
+var textEnc, textDec;
+if (typeof TextEncoder === 'function' && typeof TextDecoder === 'function') {
+  textEnc = new TextEncoder(); textDec = new TextDecoder('utf-8');
+} else {
+  textEnc = { encode: function (s) {
+    s = String(s == null ? '' : s); var a = [], i, c, c2;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+        c2 = s.charCodeAt(i + 1);
+        if (c2 >= 0xDC00 && c2 <= 0xDFFF) { c = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00); i++; }
+      }
+      if (c < 0x80) a.push(c);
+      else if (c < 0x800) a.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) a.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else a.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return new Uint8Array(a);
+  } };
+  textDec = { decode: function (b) {
+    b = (b && b.length !== undefined && !(typeof b === 'string')) ? new Uint8Array(b) : new Uint8Array(0);
+    var out = [], i = 0, c, b2, b3, b4;
+    while (i < b.length) {
+      c = b[i++];
+      if (c < 0x80) { out.push(String.fromCharCode(c)); continue; }
+      if (c >= 0xc2 && c <= 0xdf && i < b.length) { b2 = b[i++]; out.push(String.fromCharCode(((c & 31) << 6) | (b2 & 63))); continue; }
+      if (c >= 0xe0 && c <= 0xef && i + 1 < b.length) {
+        b2 = b[i++]; b3 = b[i++]; c = ((c & 15) << 12) | ((b2 & 63) << 6) | (b3 & 63);
+        if (c >= 0x10000) { c -= 0x10000; out.push(String.fromCharCode(0xD800 + (c >> 10), 0xDC00 + (c & 1023))); }
+        else out.push(String.fromCharCode(c));
+        continue;
+      }
+      if (c >= 0xf0 && c <= 0xf4 && i + 2 < b.length) {
+        b2 = b[i++]; b3 = b[i++]; b4 = b[i++];
+        c = ((c & 7) << 18) | ((b2 & 63) << 12) | ((b3 & 63) << 6) | (b4 & 63);
+        c -= 0x10000; out.push(String.fromCharCode(0xD800 + (c >> 10), 0xDC00 + (c & 1023)));
+        continue;
+      }
+      out.push('\ufffd');
+    }
+    return out.join('');
+  } };
+}
+
+// Byte-String Conversion, Hex/Base64 Codecs And Bit Helpers.
+function isByteView(v) {
+  return typeof v === 'object' && v !== null && ArrayBuffer.isView(v)
+    && Object.prototype.toString.call(v) === '[object Uint8Array]';
+}
+
+function strToBytes(s) { return isByteView(s) ? s : textEnc.encode(s); }
+
 function bytesToStr(b) {
-  if (b instanceof Uint8Array) return textDec.decode(b);
+  if (isByteView(b)) return textDec.decode(b);
   return String(b === undefined || b === null ? '' : b);
 }
 
-/* 十六进制编解码【已优化】：这两个函数是所有算法输入输出的热路径，
- * 处理 1MB 密文时各要跑 100 万次。原实现每字节一次 toString(16)+padStart(2,'0')
- * （bytesToHex）或 substr(2)+parseInt（hexToBytes），实测占端到端耗时的大头。
- * 改为查表 + 分块拼接，语义与旧实现逐字节等价（见 t_perf.js 的等价性断言）：
- *   - 非 hex 字符一律剔除（与旧实现的 replace 一致）
- *   - 有效 hex 字符数为奇数时，在【开头】补 0（即首字符作低 4 位）
- */
 var _HEX_CH = (function () {
   var t = new Array(256);
   for (var i = 0; i < 256; i++) t[i] = (i < 16 ? '0' : '') + i.toString(16);
   return t;
 })();
-/* 双字符查表：下标 2b / 2b+1 分别是字节 b 的十六进制高、低 4 位的字符码。
- * 配合 Uint16Array + String.fromCharCode 一次性成串，避免逐字节字符串 +=
- * 产生的 cons-string 链（实测逐字节 += 只有 1.6 倍，本写法 9.6 倍，见 t_perf.js）。 */
+
 var _HEX_U16 = (function () {
   var t = new Uint16Array(512);
   for (var i = 0; i < 256; i++) {
@@ -205,15 +219,15 @@ var _HEX_U16 = (function () {
 var _HEX_VAL = (function () {
   var t = new Int8Array(256);
   for (var i = 0; i < 256; i++) t[i] = -1;
-  for (var i = 0; i < 10; i++) t[48 + i] = i;              /* '0'-'9' */
-  for (var i = 0; i < 6; i++) { t[97 + i] = 10 + i; t[65 + i] = 10 + i; } /* 'a'-'f','A'-'F' */
+  for (var i = 0; i < 10; i++) t[48 + i] = i;              
+  for (var i = 0; i < 6; i++) { t[97 + i] = 10 + i; t[65 + i] = 10 + i; } 
   return t;
 })();
 function bytesToHex(bytes) {
   var n = bytes.length;
   if (n === 0) return '';
   var CH = 0x4000, U = _HEX_U16;
-  var buf = new Uint16Array(CH * 2);       /* 复用同一块，仅在尾块另分配 */
+  var buf = new Uint16Array(CH * 2);       
   var parts = [], pi = 0;
   for (var i = 0; i < n; i += CH) {
     var end = i + CH; if (end > n) end = n;
@@ -233,18 +247,21 @@ function hexToBytes(hex) {
   var vals = new Uint8Array(n);
   for (var i = 0; i < n; i++) {
     var v = _HEX_VAL[src.charCodeAt(i)];
-    if (v >= 0) vals[m++] = v;          /* charCodeAt 越界返回 undefined，>=0 为 false，安全 */
+    if (v >= 0) vals[m++] = v;          
   }
   var odd = m & 1;
   var out = new Uint8Array((m + odd) >> 1), k = 0, s = odd ? 1 : 0;
-  if (odd) out[k++] = vals[0];          /* 开头补 0：首个有效字符作低 4 位 */
+  if (odd) out[k++] = vals[0];          
   for (; s < m; s += 2) out[k++] = (vals[s] << 4) | vals[s + 1];
   return out;
 }
 function bytesToBase64(bytes) {
-  var s = '', CH = 0x8000;
-  for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
-  return btoa(s);
+  
+
+  var parts = [], pi = 0, CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH)
+    parts[pi++] = String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(pi === 1 ? parts[0] : parts.join(''));
 }
 function base64ToBytes(b64) {
   var s = String(b64).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
@@ -254,10 +271,7 @@ function base64ToBytes(b64) {
   for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-/* ⚠ 本函数历史上是【只收 2 个参数】的版本，导致调用处写 concatBytes(a,b,c) 时
-   第三个参数被静默丢弃 —— 且不报错。这在本项目里已经踩了三次：
-     Argon2 的密钥拼接、ML-KEM 的密文（丢了 c2 和 ρ）、BIP-340 的 nonce（丢了 msg）。
-   现在改成可变参数，从根上杜绝。两参数调用行为完全不变。 */
+
 function concatBytes() {
   var i, total = 0;
   for (i = 0; i < arguments.length; i++) total += arguments[i].length;
@@ -274,9 +288,6 @@ function writeU32BE(v, b, o) { b[o]=(v>>>24)&255; b[o+1]=(v>>>16)&255; b[o+2]=(v
 function rotl32(x, n) { n &= 31; return ((x << n) | (x >>> (32 - n))) >>> 0; }
 function rotr32(x, n) { n &= 31; return ((x >>> n) | (x << (32 - n))) >>> 0; }
 
-/* saltHex / evpMode 由 crypto_modes.js 的容器格式驱动：
-   evpMode='sha256'|'md5' 时走 EVP_BytesToKey（与 OpenSSL / CryptoJS 互通），
-   否则把 salt 混进普通派生。 */
 async function deriveKeyBytes(keyStr, len, saltBytes, evpMode) {
   var evpNosalt = (evpMode === 'sha256nosalt' || evpMode === 'md5nosalt');
   var evpBase = evpNosalt ? evpMode.replace('nosalt', '') : evpMode;
@@ -285,16 +296,12 @@ async function deriveKeyBytes(keyStr, len, saltBytes, evpMode) {
     return new Uint8Array(r.key);
   }
   if (typeof deriveKeyFromPassword === 'function') {
-    /* 用 Salt 框里的值当 KDF 盐：留空时由 KDF 生成并回写到 Salt 框（与 IV 一致），
-       保证解密时能拿到同一个盐 */
+    
+
     var d = await deriveKeyFromPassword(keyStr, len, saltBytes);
     window._lastKdfTag = d.kdfTag;
-    /* 【第 107 批修正】原写法无条件覆盖 _lastKdfSalt，而 raw / rawb64 / rawtext /
-       rawdec / rand 这些「绕过 KDF」的模式返回的 salt 是 null——于是任何一次原始
-       密钥调用都会把口令模式刚回写好的盐清成 null。用户随后解密时若没显式填盐，
-       就会走到「复用 _lastKdfSalt」那条分支拿到 null，转而生成全新的随机盐，
-       派生出不同的密钥，表现为「刚才加密的东西自己解不开」。
-       只在真的派生出盐时才回写，绕过 KDF 时保持原盐不动。 */
+    
+
     if (d.salt) window._lastKdfSalt = d.salt;
     return d.key;
   }
@@ -307,9 +314,7 @@ async function deriveKeyBytes(keyStr, len, saltBytes, evpMode) {
   return out;
 }
 
-/* ============================================================
- * 填充
- * ============================================================ */
+// Padding And Block-Cipher Helpers.
 function padPKCS7(data, bs) {
   var p = bs - (data.length % bs);
   var out = new Uint8Array(data.length + p);
@@ -355,9 +360,6 @@ function applyUnpad(data, bs, mode) {
   throw new Error(_t('err.unkpad', '未知填充: ') + mode);
 }
 
-/* ============================================================
- * 分组模式（blockFn / invBlockFn 都是 单块 加/解密）
- * ============================================================ */
 function ecbEnc(plain, bs, blockFn, padMode) {
   var d = applyPad(plain, bs, padMode);
   var out = new Uint8Array(d.length);
@@ -383,19 +385,9 @@ function cbcEnc(plain, bs, blockFn, padMode, iv) {
   }
   return out;
 }
-/* ============================================================
- * 大文件分片处理：协作式让出 + 进度 + 取消
- *
- * 原实现一次性跑完整条数据，几 MB 就会把页面卡死到无法操作、也无法中止。
- * 这里【新增】一套异步分片路径（modeEncAsync / modeDecAsync），
- * 只在数据量超过 CHUNK_THRESHOLD 时使用；小数据仍走原同步函数，
- * 因此既有 2222 项测试的结果不受影响。
- *
- * 分片边界严格对齐块大小，且模式内部状态（CBC 的 prev、CFB/OFB 的
- * 移位寄存器、CTR 的计数器）在片间完整传递 —— 输出与同步版逐字节一致。
- * ============================================================ */
-var CHUNK_THRESHOLD = 256 * 1024;   /* 超过 256KB 才启用分片 */
-var CHUNK_BLOCKS = 2048;            /* 每次让出前处理的块数 */
+
+var CHUNK_THRESHOLD = 256 * 1024;   
+var CHUNK_BLOCKS = 2048;            
 var JOB = { running: false, cancel: false, pct: 0 };
 
 function yieldToUI() {
@@ -406,7 +398,7 @@ function yieldToUI() {
 }
 function jobStart() { JOB.running = true; JOB.cancel = false; JOB.pct = 0; setProgress(0, '准备中…'); }
 function jobEnd() { JOB.running = false; JOB.cancel = false; setProgress(100, ''); }
-function jobCancel() { if (JOB.running) { JOB.cancel = true; setMsg('正在取消…', 'err'); } }
+function jobCancel() { if (JOB.running) { JOB.cancel = true; setMsg('正在取消…', 'err'); if (typeof wwCancel === 'function') wwCancel(); } }
 function setProgress(pct, label) {
   JOB.pct = pct;
   var bar = document.getElementById('progBar');
@@ -424,10 +416,6 @@ async function chunkStep(done, total, bs) {
   await yieldToUI();
 }
 
-/* ---- 加密：ECB / CBC / CFB / OFB / CTR ----
-   签名与同步版 modeEnc(plain, bs, blockFn, mode, padMode, iv) 完全一致。
-   （第一版我把 mode 与 padMode 写反了，且 CFB/CTR 的语义没对齐，
-     同步/异步会算出不同结果 —— 必须与同步版逐行镜像。） */
 async function modeEncAsync(plain, bs, blockFn, mode, padMode, iv) {
   var total, i, j, o, len, ks;
   if (mode === 'ECB') {
@@ -464,7 +452,7 @@ async function modeEncAsync(plain, bs, blockFn, mode, padMode, iv) {
       var c = new Uint8Array(len);
       for (i = 0; i < len; i++) c[i] = plain[o + i] ^ ks[i];
       out3.set(c, o);
-      /* 注意：末块不足时，剩余字节取的是【上一个 prev】，不是密钥流 */
+      
       var next = new Uint8Array(bs);
       next.set(c);
       for (j = len; j < bs; j++) next[j] = prev3[j];
@@ -489,7 +477,7 @@ async function modeEncAsync(plain, bs, blockFn, mode, padMode, iv) {
   if (mode === 'CTR') {
     var out5 = new Uint8Array(plain.length);
     total = plain.length;
-    /* CTR 的块输入是 IV【异或一个独立计数器】，不是把 IV 自增 */
+    
     var ctr = new Uint8Array(bs);
     for (o = 0; o < plain.length; o += bs) {
       var cb = new Uint8Array(bs);
@@ -546,7 +534,7 @@ async function modeDecAsync(cipher, bs, invFn, mode, padMode, iv, encFn) {
       prev3 = next;
       if ((o / bs + 1) % CHUNK_BLOCKS === 0) await chunkStep(o + bs, total, bs);
     }
-    /* 与同步版一致：流模式不填充，因此解密后也不去填充 */
+    
     return out3;
   }
   if (mode === 'OFB') {
@@ -659,23 +647,12 @@ function modeEnc(plain, bs, blockFn, mode, padMode, iv) {
   if (mode === 'IGE') return igeEnc(plain, bs, blockFn, padMode, iv);
   throw new Error(_t('err.unkmode', '未知模式: ') + mode);
 }
-/* CFB / OFB / CTR 是流模式：解密同样要用「加密函数」生成密钥流，
-   只有 ECB / CBC 才用解密函数。encFn 缺省时退回 invFn 以兼容旧调用。 */
-/* ---- IGE（Infinite Garble Extension，OpenSSL 的 -ige 模式）----
- * 加密：C_i = Enc(P_i ⊕ C_{i-1}) ⊕ P_{i-1}
- * 解密：P_i = Dec(C_i ⊕ P_{i-1}) ⊕ C_{i-1}
- * IV 长 2×块长：前一半是密文反馈初值 C_0，后一半是明文反馈初值 P_0。
- * 【顺序不可互换】早期版本把两半写反了（前明文后密文），与权威实现结果不同。
- * 现顺序已用 Telegram tgcrypto(C) + pyrogram(pyaes) + telethon 三个独立实现逐字节对拍确认，
- * 三者完全一致；这也是 OpenSSL -ige 的语义。 */
+
 function igeEnc(plain, bs, blockFn, padMode, iv) {
   var d = applyPad(plain, bs, padMode);
   var out = new Uint8Array(d.length);
-  /* 必须是拷贝而不是视图：循环里要更新 xp/cp，用视图会直接改写调用方的 IV
-     （加密后回写 IV 框时会给出被污染的值，解密必然失败）。
-     这里用 new Uint8Array(...) 而不是 .slice()：Buffer.prototype.slice 返回的是
-     视图而非拷贝（Node 环境），Uint8Array.prototype.slice 才是拷贝——
-     依赖 .slice() 会让行为随输入是 Buffer 还是 Uint8Array 而变。 */
+  
+
   var cp = new Uint8Array(iv.subarray(0, bs)), xp = new Uint8Array(iv.subarray(bs, bs * 2));
   var P = new Uint8Array(bs), C = new Uint8Array(bs), i, j, x = new Uint8Array(bs), y;
   for (i = 0; i < d.length; i += bs) {
@@ -715,12 +692,11 @@ function modeDec(cipher, bs, invFn, mode, padMode, iv, encFn) {
 var AEAD_MODES = ['GCM', 'CCM', 'SIV', 'EAX', 'OCB', 'GCMSIV'];
 var BLOCK_MODES = ['ECB', 'CBC', 'CFB', 'OFB', 'CTR', 'XTS'];
 var NO_PAD_MODES = ['CFB', 'OFB', 'CTR', 'XTS', 'CFB8', 'CFB1', 'LRW', 'CTS-CS1', 'CTS-CS2', 'CTS-CS3', 'KW', 'KWP', 'XEX'];
-/* 需要 IV/tweak 的模式 */
+
 function isAEAD(mode) { return AEAD_MODES.indexOf(mode) >= 0; }
 function isCTS(mode) { return mode === 'CTS-CS1' || mode === 'CTS-CS2' || mode === 'CTS-CS3'; }
 function modeUsesPadding(mode) { return NO_PAD_MODES.indexOf(mode) < 0 && !isAEAD(mode); }
-/* AEAD 的 nonce 长度：GCM 12、CCM 13、GCMSIV 12、SIV 0（确定性，无 nonce） */
-/* CCM 的标签长度只能是偶数 4..16（RFC 3610）；写别的值会得到"能加密但别的库解不开"的密文。 */
+
 function ccmTagLen(t) {
   var v = (t === undefined || t === null || isNaN(t)) ? 16 : parseInt(t, 10);
   if ([4, 6, 8, 10, 12, 14, 16].indexOf(v) < 0)
@@ -742,33 +718,23 @@ function setSelectValue(sel, val) {
   }
   sel.value = val;
 }
-/* 打开页面时默认选中的算法：AES-256（模式默认 GCM）。
-   下拉框按注册顺序填充，第一位是 Base64，不显式设置就会停在编码类上。 */
+
 var DEFAULT_ALGO_ID = 'aes256';
 
-/* 模式是否被该算法支持。
-   AEAD（GCM/CCM/EAX/OCB/SIV）目前的认证部分以 AES 原语实现，
-   非 AES 算法不支持；XTS/LRW 只定义在 128 位块上。
-   不做这个判定的话，默认模式 GCM 会让 Camellia / SM4 / ARIA / SEED 等
-   一点「加密」就报错——是上一轮把默认改成 GCM 后引入的体验问题。 */
 function modeSupportedBy(mode, algo) {
   if (!algo) return true;
   if (isAEAD(mode)) return /^aes/.test(algo.id);
   if (mode === 'XTS' || mode === 'XEX' || mode === 'LRW' || mode === 'KW' || mode === 'KWP') return algo.blockSize === 16;
   return true;
 }
-/* 该算法下应回退到的安全默认模式 */
+
 function fallbackModeFor(algo) {
   return 'CBC';
 }
 function modeNeedsIV(mode) { return mode !== 'ECB' && mode !== 'XTS' && mode !== 'XEX' && mode !== 'IGE' && mode !== 'biIGE' && mode !== 'KW' && mode !== 'KWP' && !isAEAD(mode); }
 
-/* IV 框在 XTS 下用作 tweak 输入，所以也要显示；KW/KWP 不用 IV */
 function modeShowsIVField(mode) { return mode !== 'ECB' && mode !== 'KW' && mode !== 'KWP'; }
 
-/* ============================================================
- * AES 纯 JS 实现（支持 128/192/256）
- * ============================================================ */
 var AES_SBOX = new Uint8Array(256);
 var AES_INV_SBOX = new Uint8Array(256);
 (function initAES() {
@@ -860,10 +826,7 @@ function gmul(a, b) {
   }
   return p;
 }
-/* GF(2^8) 乘法表：原实现在 MixColumns / InvMixColumns 里逐位调用 gmul，
-   加密每个块每轮 48 次、解密 64 次，每次 8 次循环 —— 这是 AES 慢的主因。
-   改为 256 项查表后，整轮只剩异或。
-   表由 gmul 自身在加载时生成，因此与旧行为严格等价，不会引入偏差。 */
+
 var AES_MUL = {};
 (function () {
   var need = [2, 3, 9, 11, 13, 14];
@@ -929,9 +892,7 @@ function aesInvMixColumns(state) {
     state[j] = ((tmp[j*4] << 24) | (tmp[j*4+1] << 16) | (tmp[j*4+2] << 8) | tmp[j*4+3]) >>> 0;
   }
 }
-/* 参考实现（逐步 SubBytes/ShiftRows/MixColumns），保留用于等价对照与回归。
-   ⚠ 慢的原因：aesMixColumns 每轮要建 16 元素 JS 数组 + 4 个 4 元素数组（mixCol 返回），
-     即每块每轮 5 次分配；10 轮就是 50 次。下面 T-table 版本完全无分配。 */
+
 function aesEncryptBlockJSRef(block, ks) {
   var state = [readU32BE(block, 0), readU32BE(block, 4), readU32BE(block, 8), readU32BE(block, 12)];
   aesAddRoundKey(state, ks.w, 0);
@@ -970,20 +931,7 @@ function aesDecryptBlockJSRef(block, ks) {
   writeU32BE(state[3], out, 12);
   return out;
 }
-/* ---------------- 快速路径：经典 T-table ----------------
- * 把 SubBytes + ShiftRows + MixColumns 三步压进 4 张 256 项 32 位表：
- *   T0[x] = (2·S(x)<<24)|(S(x)<<16)|(S(x)<<8)|(3·S(x))
- *   T1..T3 是 T0 的字节循环移位（对应 ShiftRows 的行偏移）
- * 于是每轮只剩 16 次查表 + 16 次异或，且【零分配】（不再有 tmp/mixCol 数组）。
- * 末轮没有 MixColumns，改用 S 盒直接拼 32 位字。
- *
- * 解密要额外处理一处：标准解密轮的次序是 AddRoundKey 在 InvMixColumns 【之前】，
- * 而 T-table 把两者合在了一起。利用 InvMixColumns 的线性性
- *   InvMixColumns(A ^ B) = InvMixColumns(A) ^ InvMixColumns(B)
- * 预先把中间轮密钥过一遍 InvMixColumns（等价逆密码，FIPS 197 的做法），
- * 首轮与末轮仍用原轮密钥。结果缓存在 ks._wi 上。
- *
- * 表由 AES_SBOX / AES_INV_SBOX 与 gmul 在加载时生成，与参考实现严格等价。 */
+
 var AES_T0 = null, AES_T1 = null, AES_T2 = null, AES_T3 = null;
 var AES_IT0 = null, AES_IT1 = null, AES_IT2 = null, AES_IT3 = null;
 function aesBuildTables() {
@@ -1005,7 +953,7 @@ function aesBuildTables() {
     AES_IT3[x] = ((i9 << 24) | (i13 << 16) | (i11 << 8) | i14) >>> 0;
   }
 }
-/* 对 4 个 32 位字做 InvMixColumns（用于变换中间轮密钥） */
+
 function aesInvMixColumnsWords(a) {
   var M9 = AES_MUL[9], M11 = AES_MUL[11], M13 = AES_MUL[13], M14 = AES_MUL[14], c;
   for (c = 0; c < 4; c++) {
@@ -1045,7 +993,7 @@ function aesEncryptBlockJS(block, ks) {
     n3 = T0[(s3 >>> 24) & 255] ^ T1[(s0 >>> 16) & 255] ^ T2[(s1 >>> 8) & 255] ^ T3[s2 & 255] ^ w[o + 3];
     s0 = n0 >>> 0; s1 = n1 >>> 0; s2 = n2 >>> 0; s3 = n3 >>> 0;
   }
-  /* 末轮无 MixColumns */
+  
   o = Nr * 4;
   n0 = ((SB[(s0 >>> 24) & 255] << 24) | (SB[(s1 >>> 16) & 255] << 16) | (SB[(s2 >>> 8) & 255] << 8) | SB[s3 & 255]) ^ w[o];
   n1 = ((SB[(s1 >>> 24) & 255] << 24) | (SB[(s2 >>> 16) & 255] << 16) | (SB[(s3 >>> 8) & 255] << 8) | SB[s0 & 255]) ^ w[o + 1];
@@ -1071,7 +1019,7 @@ function aesDecryptBlockJS(block, ks) {
     n3 = I0[(s3 >>> 24) & 255] ^ I1[(s2 >>> 16) & 255] ^ I2[(s1 >>> 8) & 255] ^ I3[s0 & 255] ^ W[o + 3];
     s0 = n0 >>> 0; s1 = n1 >>> 0; s2 = n2 >>> 0; s3 = n3 >>> 0;
   }
-  /* 末轮无 InvMixColumns，且用【原】轮密钥 w[0] */
+  
   n0 = ((SI[(s0 >>> 24) & 255] << 24) | (SI[(s3 >>> 16) & 255] << 16) | (SI[(s2 >>> 8) & 255] << 8) | SI[s1 & 255]) ^ w[0];
   n1 = ((SI[(s1 >>> 24) & 255] << 24) | (SI[(s0 >>> 16) & 255] << 16) | (SI[(s3 >>> 8) & 255] << 8) | SI[s2 & 255]) ^ w[1];
   n2 = ((SI[(s2 >>> 24) & 255] << 24) | (SI[(s1 >>> 16) & 255] << 16) | (SI[(s0 >>> 8) & 255] << 8) | SI[s3 & 255]) ^ w[2];
@@ -1089,9 +1037,6 @@ function aesMakeBlockFn(keyBytes) {
   };
 }
 
-/* ============================================================
- * DES / 3DES
- * ============================================================ */
 var DES_PC1 = [57,49,41,33,25,17,9,1,58,50,42,34,26,18,10,2,59,51,43,35,27,19,11,3,60,52,44,36,63,55,47,39,31,23,15,7,62,54,46,38,30,22,14,6,61,53,45,37,29,21,13,5,28,20,12,4];
 var DES_PC2 = [14,17,11,24,1,5,3,28,15,6,21,10,23,19,12,4,26,8,16,7,27,20,13,2,41,52,31,37,47,55,30,40,51,45,33,48,44,49,39,56,34,53,46,42,50,36,29,32];
 var DES_IP  = [58,50,42,34,26,18,10,2,60,52,44,36,28,20,12,4,62,54,46,38,30,22,14,6,64,56,48,40,32,24,16,8,57,49,41,33,25,17,9,1,59,51,43,35,27,19,11,3,61,53,45,37,29,21,13,5,63,55,47,39,31,23,15,7];
@@ -1129,11 +1074,7 @@ function bitsToBytes(bits) {
   }
   return out;
 }
-/* 预合成 SP 盒：S 盒输出直接按 P 置换摆到 32 位字里。
- * 这样一轮 F 只剩「取 8 个 6 位组 → 异或子密钥 → 8 次查表 → 按位或」，
- * 不再逐比特建数组。表由 DES_SBOX / DES_P 自身生成，与旧实现严格等价。
- * ⚠ 6 位组的取位有两处【跨边界环绕】（第 0 组含 bit32、第 7 组含 bit1），
- *   写成连续移位会静默算错，且仅在部分密钥/明文上暴露。 */
+
 var DES_SP = (function () {
   var sp = [], i, g, j;
   for (i = 0; i < 8; i++) {
@@ -1145,7 +1086,7 @@ var DES_SP = (function () {
       var acc = 0;
       for (j = 1; j <= 32; j++) {
         var src = DES_P[j - 1];
-        if (((src - 1) >> 2) !== i) continue;      /* 该输出位不来自本 S 盒 */
+        if (((src - 1) >> 2) !== i) continue;      
         var bw = (src - 1) & 3;
         if ((v >> (3 - bw)) & 1) acc |= (1 << (32 - j));
       }
@@ -1155,7 +1096,7 @@ var DES_SP = (function () {
   }
   return sp;
 })();
-/* 子密钥压成 16×8 个 6 位值（Uint8Array 128），与 48 位比特数组等价 */
+
 function desSubkeysFast(keyBytes) {
   var kp = permuteBits(bytesToBits(keyBytes), DES_PC1);
   var C = kp.slice(0, 28), D = kp.slice(28, 56);
@@ -1195,7 +1136,7 @@ function desFeistel(R, sk) {
   }
   return permuteBits(out, DES_P);
 }
-/* 32 位字 <-> 比特数组（bit1 = 最高位，与 DES 的编号一致） */
+
 function desWord32(bits) {
   var v = 0, j;
   for (j = 0; j < 32; j++) v = (v << 1) | bits[j];
@@ -1206,15 +1147,7 @@ function desBits32(v) {
   for (j = 0; j < 32; j++) a[j] = (v >>> (31 - j)) & 1;
   return a;
 }
-/* IP / FP 的字节查表版。
- * 原实现每块要走 bytesToBits → permuteBits → desWord32 ×2（IP）和
- * desBits32 ×2 → permuteBits → bitsToBytes（FP）：6 个临时数组、约 400 次
- * 逐比特搬运，比 16 轮 Feistel 本身还贵。
- * 这里把 64 位置换按【源字节】拆开预合成：
- *   IPL[p][v] / IPR[p][v] —— 输入第 p 字节取值为 v 时，对 L / R 的位贡献
- *   FPH[p][v] / FPL[p][v] —— 虚拟输入 (R‖L) 第 p 字节为 v 时，对输出高/低 32 位的贡献
- * 于是 IP 与 FP 各只需 16 次查表、零分配。
- * ⚠ 表由 DES_IP / DES_FP 自身在载入时生成（不硬编码），因此与逐比特版必然等价。 */
+
 var DES_IPL = [], DES_IPR = [], DES_FPH = [], DES_FPL = [];
 (function buildDesPermTables() {
   var p, v, j, s, bp, bt, m;
@@ -1224,7 +1157,7 @@ var DES_IPL = [], DES_IPR = [], DES_FPH = [], DES_FPL = [];
     DES_FPH[p] = new Uint32Array(256);
     DES_FPL[p] = new Uint32Array(256);
   }
-  /* IP：out[j] = in[DES_IP[j]-1]；in 的第 s 位 = 第 (s>>3) 字节的 MSB-first 第 (s&7) 位 */
+  
   for (j = 0; j < 64; j++) {
     s = DES_IP[j] - 1; bp = s >> 3; bt = s & 7;
     m = (1 << (j < 32 ? (31 - j) : (63 - j))) >>> 0;
@@ -1233,7 +1166,7 @@ var DES_IPL = [], DES_IPR = [], DES_FPH = [], DES_FPL = [];
       if (j < 32) DES_IPL[bp][v] |= m; else DES_IPR[bp][v] |= m;
     }
   }
-  /* FP：out[j] = in[DES_FP[j]-1]；in = R‖L，各 32 位、MSB-first */
+  
   for (j = 0; j < 64; j++) {
     s = DES_FP[j] - 1; bp = s >> 3; bt = s & 7;
     m = (1 << (j < 32 ? (31 - j) : (63 - j))) >>> 0;
@@ -1244,10 +1177,8 @@ var DES_IPL = [], DES_IPR = [], DES_FPH = [], DES_FPL = [];
   }
 })();
 function desF32(R, k, off) {
-  /* E 扩展：第 i 组取 R 的 bit(4i..4i+5)，组内 b0 是【最高】位。
-   * 第 0 组 = bit32,bit1..bit5 —— 环绕位 bit32 落在组的【最高】位；
-   * 第 7 组 = bit28..bit31,bit32,bit1 —— 两个环绕位在组的【低 2 位】。
-   * ⚠ 这两处方向写反不会报错，只在部分密钥/明文上暴露，必须逐组核对 E 表。 */
+  
+
   return (DES_SP[0][((((R >>> 27) & 0x1f)) | ((R & 1) << 5)) ^ k[off]] |
           DES_SP[1][(((R >>> 23) & 0x3f)) ^ k[off + 1]] |
           DES_SP[2][(((R >>> 19) & 0x3f)) ^ k[off + 2]] |
@@ -1258,7 +1189,7 @@ function desF32(R, k, off) {
           DES_SP[7][(((((R >>> 1) & 0x0f) << 2) | ((R & 1) << 1) | ((R >>> 31) & 1)) ^ k[off + 7])]) >>> 0;
 }
 function desCryptBlock(block, subkeys) {
-  var k = (subkeys instanceof Uint8Array) ? subkeys : (function () {
+  var k = isByteView(subkeys) ? new Uint8Array(subkeys) : (function () {
     var f = new Uint8Array(128), i, j, t;
     for (i = 0; i < 16; i++) for (j = 0; j < 8; j++) {
       var g = 0;
@@ -1274,8 +1205,7 @@ function desCryptBlock(block, subkeys) {
   }
   return desFpBytes(R, L);
 }
-/* 解密 = 按轮序倒着用同一批子密钥。
- * ⚠ 不能对扁平 Uint8Array 直接 .reverse()：那会把每轮内部的 8 个组也倒过来。 */
+
 function desRevRounds(flat) {
   var out = new Uint8Array(128), i;
   for (i = 0; i < 16; i++) out.set(flat.subarray((15 - i) * 8, (15 - i) * 8 + 8), i * 8);
@@ -1289,9 +1219,7 @@ function desMakeBlockFn(keyBytes) {
     dec: function (b) { return desCryptBlock(b, skRev); }
   };
 }
-/* 只跑 16 轮 Feistel，不做 IP/FP 置换。返回 [L,R]（【不】交换）。
- * 3DES 连续三次调用 desCryptBlock 时，中间两次的 FP 与下一次的 IP 互为逆运算，
- * 会完全抵消 —— 合并后能省掉 2 次 IP + 2 次 FP（各 64 次逐比特搬运）。 */
+
 function desCore32(L, R, k) {
   for (var i = 0; i < 16; i++) {
     var nR = (L ^ desF32(R, k, i * 8)) >>> 0;
@@ -1299,7 +1227,7 @@ function desCore32(L, R, k) {
   }
   return [L, R];
 }
-/* 一次 IP：字节 → 两个 32 位字（查表版，见 buildDesPermTables） */
+
 function desIpWords(b) {
   var L = (DES_IPL[0][b[0]] | DES_IPL[1][b[1]] | DES_IPL[2][b[2]] | DES_IPL[3][b[3]] |
            DES_IPL[4][b[4]] | DES_IPL[5][b[5]] | DES_IPL[6][b[6]] | DES_IPL[7][b[7]]) >>> 0;
@@ -1307,7 +1235,7 @@ function desIpWords(b) {
            DES_IPR[4][b[4]] | DES_IPR[5][b[5]] | DES_IPR[6][b[6]] | DES_IPR[7][b[7]]) >>> 0;
   return [L, R];
 }
-/* 一次 FP：两个 32 位字（注意是 R||L）→ 字节（查表版） */
+
 function desFpBytes(R, L) {
   var v0 = (R >>> 24) & 0xff, v1 = (R >>> 16) & 0xff, v2 = (R >>> 8) & 0xff, v3 = R & 0xff;
   var v4 = (L >>> 24) & 0xff, v5 = (L >>> 16) & 0xff, v6 = (L >>> 8) & 0xff, v7 = L & 0xff;
@@ -1320,7 +1248,7 @@ function desFpBytes(R, L) {
   out[4] = lo >>> 24; out[5] = (lo >>> 16) & 0xff; out[6] = (lo >>> 8) & 0xff; out[7] = lo & 0xff;
   return out;
 }
-/* 逐比特版（保留作等价性对照的基准，正常路径不再调用） */
+
 function desIpWordsBits(b) {
   var bits = permuteBits(bytesToBits(b), DES_IP);
   return [desWord32(bits.slice(0, 32)), desWord32(bits.slice(32, 64))];
@@ -1333,13 +1261,13 @@ function des3MakeBlockFn(keyBytes) {
   var k2 = keyBytes.subarray(8, 16);
   var k3 = keyBytes.subarray(16, 24);
   var s1 = desSubkeysFast(k1), s2 = desSubkeysFast(k2), s3 = desSubkeysFast(k3);
-  /* 解密轮序反转，不是反转字节 */
+  
   var s1r = desRevRounds(s1), s2r = desRevRounds(s2), s3r = desRevRounds(s3);
   return {
     enc: function (b) {
       var w = desIpWords(b), L = w[0], R = w[1], r, t;
       r = desCore32(L, R, s3); L = r[0]; R = r[1];
-      t = L; L = R; R = t;                    /* 中间两次 IP∘FP 抵消，等价于交换 */
+      t = L; L = R; R = t;                    
       r = desCore32(L, R, s2r); L = r[0]; R = r[1];
       t = L; L = R; R = t;
       r = desCore32(L, R, s1); L = r[0]; R = r[1];
@@ -1357,9 +1285,6 @@ function des3MakeBlockFn(keyBytes) {
   };
 }
 
-/* ============================================================
- * SM4
- * ============================================================ */
 var SM4_SBOX = new Uint8Array([
 0xd6,0x90,0xe9,0xfe,0xcc,0xe1,0x3d,0xb7,0x16,0xb6,0x14,0xc2,0x28,0xfb,0x2c,0x05,
 0x2b,0x67,0x9a,0x76,0x2a,0xbe,0x04,0xc3,0xaa,0x44,0x13,0x26,0x49,0x86,0x06,0x99,
@@ -1421,9 +1346,6 @@ function sm4MakeBlockFn(keyBytes) {
   };
 }
 
-/* ============================================================
- * RC5 / RC6
- * ============================================================ */
 var RC5_P = 0xB7E15163, RC5_Q = 0x9E3779B9;
 var RC5_ROUNDS = 12, RC6_ROUNDS = 20;
 
@@ -1469,13 +1391,10 @@ function rc5MakeBlockFn(keyBytes) {
     dec: function (b) { return rc5DecBlock(b, S); }
   };
 }
-/* RC6 的 f(x) = x*(2x+1) mod 2^32。
-   两个 32 位数相乘可达 2^64，远超 JS 双精度 2^53 的安全整数范围，
-   直接写 B * (2B+1) 会丢低位（表现为密文出现大片 0）。
-   必须用 Math.imul 做真正的 32 位模乘。 */
+
 function rc6F(x) {
-  var y = ((((x << 1) >>> 0) + 1) >>> 0);   /* (2x+1) mod 2^32 */
-  return Math.imul(x, y) >>> 0;              /* x*(2x+1) mod 2^32 */
+  var y = ((((x << 1) >>> 0) + 1) >>> 0);   
+  return Math.imul(x, y) >>> 0;              
 }
 function rc6EncBlock(block, S) {
   var A = readU32LE(block, 0), B = readU32LE(block, 4), C = readU32LE(block, 8), D = readU32LE(block, 12);
@@ -1515,9 +1434,6 @@ function rc6MakeBlockFn(keyBytes) {
   };
 }
 
-/* ============================================================
- * RC4 / ChaCha20
- * ============================================================ */
 function rc4Process(keyBytes, data) {
   var S = new Uint8Array(256);
   for (var i = 0; i < 256; i++) S[i] = i;
@@ -1544,13 +1460,9 @@ function chachaQR(s, a, b, c, d) {
   s[c] = (s[c] + s[d]) >>> 0; s[b] = rotr32(s[b] ^ s[c], 7);
 }
 
-/* 统一解析界面 IV 框：容忍空格/冒号/连字符分隔，长度不对就明确报错。
-   返回 null 表示没填（由算法自行随机生成）。此前每个算法各写一套，
-   有的静默截断、有的不校验长度，是「填了没生效」的主要来源。 */
 function _ivHex(v, nBytes, what) {
-  /* what 传的是「这是什么字段」的描述，调用方应传 i18n 键名（如 'desc.chacha20.nonce'）。
-     这里先过一道 _t：是键名就翻成当前语言，不是键名则原样返回（_t 未收录时回退 fb=what）。
-     不这么做的话，英文界面下会冒出「ChaCha20 的 Nonce needs 12 bytes…」这种中英混排。 */
+  
+
   what = _t(what, what);
   var t = String(v == null ? '' : v).replace(/[\s,:_-]/g, '');
   if (!t) return null;
@@ -1582,9 +1494,6 @@ function chacha20Process(keyBytes, nonce, counter, data) {
   return out;
 }
 
-/* ============================================================
- * 哈希：MD5 / SM3 / BLAKE2s
- * ============================================================ */
 var MD5_K = new Uint32Array([
 0xd76aa478,0xe8c7b756,0x242070db,0xc1bdceee,0xf57c0faf,0x4787c62a,0xa8304613,0xfd469501,0x698098d8,0x8b44f7af,0xffff5bb1,0x895cd7be,0x6b901122,0xfd987193,0xa679438e,0x49b40821,
 0xf61e2562,0xc040b340,0x265e5a51,0xe9b6c7aa,0xd62f105d,0x02441453,0xd8a1e681,0xe7d3fbc8,0x21e1cde6,0xc33707d6,0xf4d50d87,0x455a14ed,0xa9e3e905,0xfcefa3f8,0x676f02d9,0x8d2a4c8a,
@@ -1593,7 +1502,7 @@ var MD5_K = new Uint32Array([
 ]);
 var MD5_S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
 function md5Digest(input) {
-  var bytes = input instanceof Uint8Array ? input : strToBytes(String(input));
+  var bytes = isByteView(input) ? new Uint8Array(input) : strToBytes(String(input));
   var bitLen = bytes.length * 8;
   var withOne = bytes.length + 1;
   var padLen = ((56 - (withOne % 64)) + 64) % 64;
@@ -1631,7 +1540,7 @@ var SM3_T = new Uint32Array(64);
 for (var smi = 0; smi < 16; smi++) SM3_T[smi] = 0x79cc4519;
 for (var smj = 16; smj < 64; smj++) SM3_T[smj] = 0x7a879d8a;
 function sm3Digest(input) {
-  var bytes = input instanceof Uint8Array ? input : strToBytes(String(input));
+  var bytes = isByteView(input) ? new Uint8Array(input) : strToBytes(String(input));
   var bitLen = bytes.length * 8;
   var withOne = bytes.length + 1;
   var padLen = ((56 - (withOne % 64)) + 64) % 64;
@@ -1703,7 +1612,7 @@ function blake2sCompress(h, block, t, last) {
   for (var n = 0; n < 8; n++) h[n] = (h[n] ^ v[n] ^ v[n+8]) >>> 0;
 }
 function blake2sDigest(input, outLen) {
-  var bytes = input instanceof Uint8Array ? input : strToBytes(String(input));
+  var bytes = isByteView(input) ? new Uint8Array(input) : strToBytes(String(input));
   var os = outLen || 32;
   var h = new Uint32Array(BLAKE2S_IV);
   h[0] ^= 0x01010000 ^ os;
@@ -1730,9 +1639,6 @@ async function webCryptoHash(name, bytes) {
   return new Uint8Array(buf);
 }
 
-/* ============================================================
- * 编码类
- * ============================================================ */
 var B32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function base32Encode(bytes) {
   var bits = 0, value = 0, out = '';
@@ -1763,10 +1669,7 @@ var B58_IDX = (function () {
   for (var j = 0; j < B58_ALPHABET.length; j++) t[B58_ALPHABET.charCodeAt(j)] = j;
   return t;
 })();
-/* ⚠ 分块基数转换，每 pass 消化 3 字节（乘数 2^24）。
-   为什么是 3 而不是更大：进位上限 = 58 × 2^24 ≈ 9.73e8 < 2^31，
-   始终落在 V8 的 SMI 小整数快速路径上。取 4 会升到 2.49e11，
-   退化为双精度浮点取模/除法——实测反而比逐字节慢 3.8 倍。 */
+
 function base58Encode(bytes) {
   var n = bytes.length;
   if (n === 0) return '';
@@ -1795,7 +1698,7 @@ function base58Decode(str) {
   var zeros = 0;
   while (zeros < s.length && s[zeros] === '1') zeros++;
   if (zeros === s.length) return new Uint8Array(zeros);
-  var M3 = 195112; /* 58^3；上限 255×195112+195111 ≈ 5.0e7 < 2^31，保持 SMI */
+  var M3 = 195112; 
   var buf = new Uint8Array(Math.ceil((s.length - zeros) * 0.7326) + 2);
   var nb = 1, i = zeros, j, v, c, code, d, t;
   for (; i + 3 <= s.length; i += 3) {
@@ -1846,10 +1749,8 @@ function base85Decode(str) {
       if (c < 33 || c > 117) throw new Error(_tf('err.badchar', { codec: 'Base85', c: s[i] }, '非法的 Base85 字符: ' + s[i]));
       n = n * 85 + (c - 33); count++; i++;
     }
-    /* 末组不足 5 字符时必须按 'u'(84) 补齐到 5 位，不能按 0 补。
-       编码端是把不足 4 字节的块右侧补零、再取 5 位 85 进制的前 (len+1) 位，
-       被截掉的是【低位】；解码只有先还原成满 5 位、再丢弃同样的低位，
-       字节边界才对得上。按 0 补会让末组整体右移，长度非 4 倍数时解出乱码。 */
+    
+
     for (var p = count; p < 5; p++) n = n * 85 + 84;
     var bc = count - 1;
     var tmp = [0,0,0,0];
@@ -1917,17 +1818,12 @@ function morseDecode(str) {
   }).join(' ');
 }
 
-/* ============================================================
- * 非对称
- * ============================================================ */
 function pemToBuffer(pem) {
   var s = String(pem).trim();
   var b64 = s.replace(/-----BEGIN [^-]+-----/g, '').replace(/-----END [^-]+-----/g, '').replace(/\s+/g, '');
   return base64ToBytes(b64);
 }
 
-/* RSA-PSS：签名与验签。PSS 是概率性的——同一消息两次签名结果不同，这是正常的，
-   不要把「两次签名不一样」当成 bug。 */
 async function rsaPssSign(dataBytes, privPem) {
   if (!window.crypto || !crypto.subtle) throw new Error(_t('err.nowebcrypto', '当前环境不支持 Web Crypto'));
   var key = await crypto.subtle.importKey('pkcs8', pemToBuffer(privPem),
@@ -2010,23 +1906,26 @@ async function ecdhDerive(privPem, pubPem, curve) {
   return new Uint8Array(bits);
 }
 
-/* ============================================================
- * 算法注册表
- * ============================================================ */
 var ALGOS = [];
-/* ⚠ 历史 bug：index.html 曾把 crypto_extra6.js 引用了【两次】，
-   导致其中 11 个算法各注册两遍，下拉框里出现 11 个重名条目
-   （salsa20/x448/ff3/ed448/aes-gcm-siv/hctr2/cast5/rc2/gost28147/schnorr/bip32）。
-   压力测试只看 id→算法，不会发现；只有按列表遍历才暴露。
-   现在 reg 自带去重 + 控制台告警，杜绝这类问题再次静默发生。 */
+
+var _ALGO_MAP = Object.create(null), _ALGO_MAP_LEN = -1;
+function algoMap() {
+  if (_ALGO_MAP_LEN !== ALGOS.length) {
+    _ALGO_MAP = Object.create(null);
+    for (var i = 0; i < ALGOS.length; i++) _ALGO_MAP[ALGOS[i].id] = ALGOS[i];
+    _ALGO_MAP_LEN = ALGOS.length;
+  }
+  return _ALGO_MAP;
+}
 function reg(cfg) {
-  for (var i = 0; i < ALGOS.length; i++) {
-    if (ALGOS[i].id === cfg.id) {
-      if (typeof console !== 'undefined' && console.warn) console.warn('算法重复注册，已跳过：' + cfg.id);
-      return;
-    }
+  var M = algoMap();
+  if (M[cfg.id]) {
+    if (typeof console !== 'undefined' && console.warn) console.warn('算法重复注册，已跳过：' + cfg.id);
+    return;
   }
   ALGOS.push(cfg);
+  _ALGO_MAP[cfg.id] = cfg;
+  _ALGO_MAP_LEN = ALGOS.length;
 }
 function bytesOut(bytes, fmt) {
 if (typeof fmtEncode === 'function') return fmtEncode(bytes, fmt);
@@ -2038,10 +1937,6 @@ return fmt === 'hex' ? hexToBytes(str) : base64ToBytes(str);
 }
 var FMT_LIST = (typeof OUT_FORMATS === 'object') ? Object.keys(OUT_FORMATS) : ['base64', 'hex'];
 
-/* 加密：返回 { ciphertext, iv }
-   embedIV = true  → 把 IV 拼在密文头部（兼容旧格式）
-   embedIV = false → 密文里不含 IV，调用方负责把 iv 单独保存/回写到界面
-   ivProvided     → 区分 IV 是用户填的还是本次自动生成的 */
 function pemArmorCipher(b) {
   var b64 = bytesToBase64(b).replace(/(.{64})/g, '$1\n');
   return '-----BEGIN CIPHER-----\n' + b64 + '\n-----END CIPHER-----';
@@ -2052,11 +1947,8 @@ function pemDearchor(s) {
   return base64ToBytes(m[2].replace(/\s+/g, ''));
 }
 async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, aadStr, saltHex, tagLen) {
-  /* 32 字节标签只有 AEGIS 系列支持，而它们是独立算法条目、不走本函数。
-     其它算法标签上限 16 字节，收到 32 就收敛到 16，避免静默出错。
-     【第 106 批修正】原来的无条件收敛会把 CCM 的 M=32 悄悄变成 16，
-     于是 ccmTagLen() 的 RFC 3610 合法性校验被完全绕过——非法值既不报错
-     也不按用户输入走，属于"静默接受非法参数"。CCM 必须先校验再谈收敛。 */
+  
+
   if (mode === 'CCM') tagLen = ccmTagLen(tagLen);
   else if (tagLen > 16) tagLen = 16;
   var bs = algo.blockSize;
@@ -2070,15 +1962,15 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
   if ((evpM === 'sha256' || evpM === 'md5') && !saltB) {
     saltB = crypto.getRandomValues(new Uint8Array(8));
   }
-  /* salt 必须回传给调用方：容器要把同一个 salt 写进 Salted__ 头。
-     若外层再生成一个，密钥派生用的 salt 和容器里的 salt 就对不上了。 */
+  
+
   var saltUsed = saltB;
   var keyBytes = await deriveKeyBytes(key, mode === 'XTS' ? algo.keyLen * 2 : algo.keyLen, saltB, evpM);
   var bf = algo.makeBlockFn(keyBytes.subarray(0, algo.keyLen));
   var iv = null;
   var ivProvided = false;
   if (mode === 'XTS') {
-    /* XTS（IEEE 1619）只定义在 128 位块上，64 位块的算法用它会直接算错 */
+    
     if (bs !== 16) throw new Error(_tf('err.block128', { mode: 'XTS', algo: (algo.name || algo.id), n: bs }, 'XTS 模式仅支持 128 位（16 字节）块，' + (algo.name || algo.id) + ' 的块大小是 ' + bs + ' 字节'));
     var tweakFn = algo.makeBlockFn(keyBytes.subarray(algo.keyLen, algo.keyLen * 2));
     var tw = ivHex ? hexToBytes(ivHex) : crypto.getRandomValues(new Uint8Array(16));
@@ -2088,15 +1980,15 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
     return { ciphertext: xbody, iv: tw, ivProvided: ivProvided , salt: saltUsed };
   }
   if (mode === 'KW' || mode === 'KWP') {
-    /* 密钥包装（SP 800-38F / RFC 3394·5649）：不需要 IV，自带完整性校验，
-       填充由模式自己定义，所以既不能走 modeEnc 也不能套 PKCS7。 */
+    
+
     if (bs !== 16) throw new Error(_tf('err.block128', { mode: mode, algo: (algo.name || algo.id), n: bs }, mode + ' 模式仅支持 128 位（16 字节）块，' + (algo.name || algo.id) + ' 的块大小是 ' + bs + ' 字节'));
     var wbody = (mode === 'KW') ? kwWrap(bf, bytes) : kwpWrap(bf, bytes);
     return { ciphertext: wbody, iv: null, ivProvided: false, salt: saltUsed };
   }
   if (mode === 'XEX') {
-    /* XEX（Rogaway 的可调分组构造，XTS 的一般形式）：单密钥、不做密文窃取。
-       密钥只派生 algo.keyLen 一份——tweak 派生与数据块共用它，这正是与 XTS 的分界。 */
+    
+
     if (bs !== 16) throw new Error(_tf('err.block128', { mode: 'XEX', algo: (algo.name || algo.id), n: bs }, 'XEX 模式仅支持 128 位（16 字节）块，' + (algo.name || algo.id) + ' 的块大小是 ' + bs + ' 字节'));
     var xw = ivHex ? hexToBytes(ivHex) : crypto.getRandomValues(new Uint8Array(16));
     if (xw.length !== 16) throw new Error(_tf('err.tweak16', { mode: 'XEX' }, 'XEX 的 tweak 必须为 16 字节（32 位 Hex）'));
@@ -2105,8 +1997,8 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
     return { ciphertext: xbody, iv: xw, ivProvided: ivProvided, salt: saltUsed };
   }
   if (isAEAD(mode)) {
-    /* AEAD 只允许 AES：GCM/CCM/SIV 的认证部分（GHASH、CBC-MAC、S2V）都是围绕
-       AES 定义的，套到别的密码上没有标准依据，宁可报错也不静默算错。 */
+    
+
     if (!/^aes/.test(algo.id)) {
       throw new Error(_tf('err.aesonly', { mode: mode, algo: (algo.name || algo.id) }, mode + ' 模式仅支持 AES 系算法，' + (algo.name || algo.id) + ' 不适用'));
     }
@@ -2116,12 +2008,12 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
       var nonce = ivHex ? hexToBytes(ivHex) : crypto.getRandomValues(new Uint8Array(nLen));
       if (nonce.length !== nLen) throw new Error(_tf('err.nonce.len', { mode: 'GCM', n: nLen, h: nLen * 2 }, 'GCM 的 nonce 必须为 ' + nLen + ' 字节（' + (nLen * 2) + ' 位 Hex）'));
       if (ivHex) ivProvided = true;
-      /* nonce 复用检测：同一 (密钥,nonce) 第二次加密前拦下来 */
+      
       var nw = (typeof nonceGuard === 'function') ? nonceGuard('GCM', keyBytes, nonce) : null;
-      /* 单密钥使用次数上限（SP 800-38D §8.3）——与 nonce 复用检测互补：
-         随机 nonce 用得够多也会撞车，这条防的是那种情况。 */
+      
+
       var gu = (typeof gcmUseGuard === 'function') ? gcmUseGuard(keyBytes) : null;
-      /* 存到全局，由 runEncrypt 拼进最终状态栏——直接 setMsg 会被后面的“加密完成”覆盖 */
+      
       if (nw || gu) window._lastNonceWarning = [nw, gu].filter(Boolean).join('　⚠ ');
       var g = aesGcmEncrypt(bytes, keyBytes, nonce, aad);
       if (typeof nonceRemember === 'function') nonceRemember('GCM', keyBytes, nonce);
@@ -2163,8 +2055,8 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
       return { ciphertext: concatBytes(concatBytes(no, oo.ciphertext), oo.tag), iv: no, ivProvided: ivProvided, salt: saltUsed };
     }
     if (mode === 'GCMSIV') {
-      /* AES-GCM-SIV（RFC 8452）：抗 nonce 误用。nonce 复用时只泄露「两段明文是否相同」，
-         不像 GCM 那样泄露明文异或，所以这里不做 nonceGuard 拦截（拦了反而误导）。 */
+      
+
       if (keyBytes.length !== 16 && keyBytes.length !== 32)
         throw new Error(_tf('err.gcmsiv.key', { n: keyBytes.length }, 'GCM-SIV 只支持 AES-128 / AES-256（16 或 32 字节密钥），当前密钥 ' + keyBytes.length + ' 字节'));
       var nLenG = aeadNonceLen('GCMSIV');
@@ -2174,7 +2066,7 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
       var gs = sivCrypt(keyBytes, ng2, bytes, aad, true);
       return { ciphertext: concatBytes(ng2, gs), iv: ng2, ivProvided: ivProvided, salt: saltUsed };
     }
-    /* SIV：确定性 AEAD，不需要 nonce，抗 nonce 误用 */
+    
     var sivKey = await deriveKeyBytes(key, algo.keyLen * 2);
     var sv = aesSivEncrypt(bytes, sivKey, aad.length ? [aad] : []);
     return { ciphertext: concatBytes(sv.tag, sv.ciphertext), iv: null, ivProvided: false };
@@ -2240,8 +2132,8 @@ async function symEncryptInner(algo, bytes, key, mode, padMode, ivHex, embedIV, 
   return { ciphertext: out, iv: iv, ivProvided: ivProvided , salt: saltUsed };
 }
 async function symDecryptInner(algo, cipher, key, mode, padMode, ivHex, aadStr, saltHex, tagLen) {
-  /* 同上：32 字节标签仅 AEGIS 系列支持。CCM 同样要先做 RFC 3610 校验，
-     否则 M=32 会被静默收敛成 16，解密端拿到与加密端不同的标签长度却不报错。 */
+  
+
   if (mode === 'CCM') tagLen = ccmTagLen(tagLen);
   else if (tagLen > 16) tagLen = 16;
   var bs = algo.blockSize;
@@ -2254,8 +2146,8 @@ async function symDecryptInner(algo, cipher, key, mode, padMode, ivHex, aadStr, 
   }
   var iv = null;
   var body = cipher;
-  /* AEAD 分支也要用 keyBytes，所以派生要提到分支之前
-     （SIV 是双倍密钥，单独再派生一次） */
+  
+
   var keyBytes = await deriveKeyBytes(key, algo.keyLen, saltB, evpM);
   var bf0 = algo.makeBlockFn(keyBytes);
   if (mode === 'KW' || mode === 'KWP') {
@@ -2295,7 +2187,7 @@ async function symDecryptInner(algo, cipher, key, mode, padMode, ivHex, aadStr, 
     if (mode === 'GCMSIV') {
       var nlG = aeadNonceLen('GCMSIV');
       if (cipher.length < nlG + 16) throw new Error(_tf('err.ct.short', { mode: 'GCM-SIV', t: 16 }, 'GCM-SIV 密文长度不足（需 nonce + 密文 + 16 字节标签）'));
-      /* sivCrypt 解密侧的输入是「密文‖tag」整体，内部自己拆末 16 字节校验 */
+      
       return sivCrypt(keyBytes, cipher.subarray(0, nlG), cipher.subarray(nlG), aad2, false);
     }
     var sivKey2 = await deriveKeyBytes(key, algo.keyLen * 2);
@@ -2359,9 +2251,8 @@ async function symDecryptInner(algo, cipher, key, mode, padMode, ivHex, aadStr, 
     if (ivHex) {
       iv = hexToBytes(ivHex);
       if (iv.length !== bs) throw new Error(_tf('err.iv.len', { mode: 'IV', n: bs, h: bs * 2 }, 'IV 长度必须为 ' + bs + ' 字节（' + (bs * 2) + ' 位 Hex）'));
-      /* 现在默认格式是「密文不含 IV」，所以先按不带头部解密；
-         解不通再退回旧格式（IV 头 + 密文），这样之前产生的老密文仍能用。
-         注意：跳过头部后必须至少剩一个块，否则会把 1 块的密文误判成「只有 IV」而静默返回空。 */
+      
+
       try {
         return (cipher.length > CHUNK_THRESHOLD && BLOCK_MODES.indexOf(mode) >= 0)
           ? await modeDecAsync(cipher, bs, bf.dec, mode, padMode, iv, bf.enc)
@@ -2378,9 +2269,8 @@ async function symDecryptInner(algo, cipher, key, mode, padMode, ivHex, aadStr, 
         throw e1;
       }
     } else {
-      /* IV 框为空：只有旧格式（IV 头 + 密文）才能这样解。
-         若密文长度不足「IV + 1 个块」，说明它不可能是带头部的格式，
-         否则会把整个密文当 IV 而解出空内容，静默失败。 */
+      
+
       if (cipher.length < bs * 2) {
         throw new Error(_tf('err.noiv.head', null, '未提供 IV：当前密文不含 IV 头（长度不足），请把加密时生成的 IV 填入 IV 框'));
       }
@@ -2484,22 +2374,7 @@ function sha256Core(input, iv, outWords) {
 }
 function sha224Digest(input) { return sha256Core(input, SHA224_IV, 7); }
 
-/* ============================================================
- * Keccak-f[1600] —— hi/lo 双 32 位字实现
- *
- * 原实现用 BigInt 保存 25 个 64 位通道，24 轮置换全部是任意精度运算：
- * SHA3-256 哈希 1MB 要 1.1 秒、SHA3-512 要 2.1 秒，
- * SPHINCS+ 签名（海量调用 SHAKE256）更是长达 24 秒。
- *
- * 改为把每个通道拆成 (hi, lo) 两个 32 位字、全部用 JS 原生位运算后，
- * 置换内部不再出现任何 BigInt。
- *
- * 状态表示：扁平数组 S（长度 50）
- *   S[2*i]     = 第 i 个通道的低 32 位
- *   S[2*i + 1] = 第 i 个通道的高 32 位
- * 字节序为【小端】，与 Keccak 规范一致。
- * ============================================================ */
-var KEC_MASK = (1n << 64n) - 1n;   /* 保留：其它模块可能引用 */
+var KEC_MASK = (1n << 64n) - 1n;   
 function kecStateNew() { var s = new Array(50); for (var i = 0; i < 50; i++) s[i] = 0; return s; }
 
 var KEC_RC = [
@@ -2519,14 +2394,6 @@ var KEC_ROT = [
 [0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]
 ];
 
-/* ------------------------------------------------------------
- * 预计算表：把每轮内层循环里的 %5 取模与二维表访问全部消除。
- *   KEC_ROTF[i] = lane i 的 ρ 旋转位数（i = x + 5*y）
- *   KEC_PI[i]   = ρ+π 之后的落点 lane 索引 = y + 5*((2x+3y)%5)
- *   KEC_X1/X2[i]= χ 用到的 ((x+1)%5)+5y 与 ((x+2)%5)+5y
- *   KEC_TP1/TM4 = θ 里的 (x+1)%5 与 (x+4)%5
- * 全部由 KEC_ROT 在加载时一次算好，运行期只做查表。
- * ------------------------------------------------------------ */
 var KEC_ROTF = new Int32Array(25), KEC_PI = new Int32Array(25);
 var KEC_X1 = new Int32Array(25), KEC_X2 = new Int32Array(25);
 (function () {
@@ -2541,26 +2408,24 @@ var KEC_X1 = new Int32Array(25), KEC_X2 = new Int32Array(25);
 var KEC_TP1 = new Int32Array([1, 2, 3, 4, 0]);
 var KEC_TM4 = new Int32Array([4, 0, 1, 2, 3]);
 
-/* 复用临时数组：keccakF 是纯串行的（无重入、无并发），
-   提到模块级可避免每块 6 次数组分配 —— 64KB 输入下约 3000 次。 */
 var _kecCh = new Int32Array(5), _kecCl = new Int32Array(5);
 var _kecDh = new Int32Array(5), _kecDl = new Int32Array(5);
 var _kecBh = new Int32Array(25), _kecBl = new Int32Array(25);
 
 function keccakF(S, rounds) {
-  /* rounds 省略时为标准 24 轮；TurboSHAKE/KangarooTwelve 需要 12 轮，
-     此时从第 24-12=12 轮开始（Keccak-p[1600,n_r=12] 的定义），不是从 0 开始。 */
+  
+
   var start = (rounds === undefined || rounds === 24) ? 0 : (24 - rounds);
   var Ch = _kecCh, Cl = _kecCl, Dh = _kecDh, Dl = _kecDl, Bh = _kecBh, Bl = _kecBl;
   var x, y, r, hi, lo, t, m, n, i4, dst;
   for (r = start; r < 24; r++) {
-    /* θ 第一步：C[x] = 第 x 列五个 lane 的异或（索引按 10 步进，展开避免乘法） */
+    
     for (x = 0; x < 5; x++) {
       var a = 2 * x, b = a + 10, c = a + 20, d = a + 30, e = a + 40;
       Ch[x] = (S[a+1] ^ S[b+1] ^ S[c+1] ^ S[d+1] ^ S[e+1]) >>> 0;
       Cl[x] = (S[a]   ^ S[b]   ^ S[c]   ^ S[d]   ^ S[e]  ) >>> 0;
     }
-    /* D[x] = C[(x+4)%5] XOR rotl(C[(x+1)%5], 1) */
+    
     for (x = 0; x < 5; x++) {
       var p1 = KEC_TP1[x], m4 = KEC_TM4[x];
       var h1 = Ch[p1], l1 = Cl[p1];
@@ -2569,14 +2434,14 @@ function keccakF(S, rounds) {
       Dh[x] = (Ch[m4] ^ rh) >>> 0;
       Dl[x] = (Cl[m4] ^ rl) >>> 0;
     }
-    /* θ 第二步与 ρ+π 合并：直接读 S、异或 D、旋转、写入 B。
-       原实现先写回 S 再从 S 读，多出 25 次写 + 25 次读。 */
+    
+
     for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) {
       i4 = x + 5 * y;
       hi = (S[2*i4+1] ^ Dh[x]) >>> 0;
       lo = (S[2*i4]   ^ Dl[x]) >>> 0;
       n = KEC_ROTF[i4];
-      if (n === 0) { /* lane 0 不旋转 */ }
+      if (n === 0) {  }
       else if (n >= 32) {
         m = n - 32;
         if (m === 0) { t = hi; hi = lo; lo = t; }
@@ -2593,13 +2458,13 @@ function keccakF(S, rounds) {
       dst = KEC_PI[i4];
       Bh[dst] = hi; Bl[dst] = lo;
     }
-    /* χ：A[i] = B[i] XOR (~B[i+1] AND B[i+2]) */
+    
     for (i4 = 0; i4 < 25; i4++) {
       var i5 = KEC_X1[i4], i6 = KEC_X2[i4];
       S[2*i4+1] = (Bh[i4] ^ (~Bh[i5] & Bh[i6])) >>> 0;
       S[2*i4]   = (Bl[i4] ^ (~Bl[i5] & Bl[i6])) >>> 0;
     }
-    /* ι：只在 lane 0 上加轮常量 */
+    
     S[1] = (S[1] ^ KEC_RC_HI[r]) >>> 0;
     S[0] = (S[0] ^ KEC_RC_LO[r]) >>> 0;
   }
@@ -2635,7 +2500,7 @@ function keccakAbsorb(S, input, rateBytes, padByte) {
   var rem = input.length - off;
   var pad = new Uint8Array(rateBytes);
   pad.set(input.subarray(off));
-  pad[rem] = padByte;               /* SHAKE 用 0x1F，cSHAKE 用 0x04，SHA3 用 0x06 */
+  pad[rem] = padByte;               
   pad[rateBytes - 1] |= 0x80;
   for (var i = 0; i < lanes; i++) kecXorLane(S, i, pad, i * 8);
   keccakF(S);
@@ -2657,10 +2522,7 @@ function keccakDigest(input, rateBytes, outLen, padByte) {
   }
   return out;
 }
-/* FIPS-202 rate = (1600 - 2*容量)/8 = 200 - 2*outLen：
-   SHA3-224->144、256->136、384->104、512->72。
-   旧实现写作 (outLen===32 ? 136 : 72)，只覆盖 256/512，
-   224/384 会落到 72（SHA3-512 的 rate）而算错——这正是此前只开放 256/512 的原因。 */
+
 function sha3Digest(input, outLen) { return keccakDigest(input, 200 - 2 * outLen, outLen, 0x06); }
 
 function oneway(cfg) { cfg.oneway = true; cfg.dec = function () { throw new Error(_tf('err.nodec.hash', null, '单向哈希不支持解密')); }; reg(cfg); }
@@ -2732,13 +2594,13 @@ reg({ id:'chacha20', name:'ChaCha20', group:'对称加密', key:true, keyLabel:'
     return bytesOut(concatBytes(nonce,ct), fmt || 'base64');
   },
   dec:async function(s,k,p,fmt,k2,ivHex){
-    /* 解密要按密文格式还原：此前硬编码 base64，输出格式选 Hex 时整段解错。 */
+    
     var raw=(s instanceof Uint8Array||ArrayBuffer.isView(s))?new Uint8Array(s):bytesIn(String(s), fmt||'base64');
     var kb=await deriveKeyBytes(k,32);
     var nonce = _ivHex(ivHex, 12, 'desc.chacha20.nonce');
     if (nonce) {
-      /* 加密输出自带 12 字节 nonce 前缀；若前缀正是用户填的那个就剥掉，
-         否则整段当密文（用于对接别的实现产出的裸密文）。 */
+      
+
       var hit = raw.length >= 12;
       for (var i = 0; hit && i < 12; i++) if (raw[i] !== nonce[i]) hit = false;
       return chacha20Process(kb, nonce, 0, hit ? raw.subarray(12) : raw);
@@ -2781,11 +2643,6 @@ reg({ id:'ecdh-p256', name:'ECDH (P-256 密钥协商)', group:'非对称加密',
   enc:async function(b,k,p,f,k2){var pk=k2||p; if(!k||!pk)throw new Error(_tf('err.need.keypair', null, '需要己方私钥与对方公钥'));return bytesOut(await ecdhDerive(k,pk,'P-256'),f);},
   dec:async function(s,k,p,k2){var pk=k2||p; if(!k||!pk)throw new Error(_tf('err.need.keypair', null, '需要己方私钥与对方公钥'));return ecdhDerive(k,pk,'P-256');} });
 
-/* ============================================================
- * UI
- * ============================================================ */
-/* 无 DOM 环境（Web Worker / Node 测试）下返回 null，而不是抛 ReferenceError。
-   这样本文件可被 Worker 直接 importScripts 以复用全部算法实现。 */
 var $ = function (id) {
   return (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null;
 };
@@ -2802,6 +2659,7 @@ var els = {
   padStrict: $('padStrict'), saltField: $('saltField'),
   algoSearch: $('algoSearch'), secWarn: $('secWarn'), nonceGuard: $('nonceGuard'),
   btnSelftest: $('btnSelftest'), selftestBox: $('selftestBox'), selftestOut: $('selftestOut'), nonceGuardField: $('nonceGuardField'), btnClearNonce: $('btnClearNonce'),
+  timingBox: $('timingBox'), timingVal: $('timingVal'), btnTimingUnit: $('btnTimingUnit'),
   kdf: $('kdf'), kdfIter: $('kdfIter'), kdfField: $('kdfField'), kdfIterField: $('kdfIterField'),
   kdfHash: $('kdfHash'), kdfHashField: $('kdfHashField'), kdfIterLabel: $('kdfIterLabel'),
   aadField: $('aadField'), tagLenField: $('tagLenField'), etm: $('etm'), etmField: $('etmField'),
@@ -2810,6 +2668,168 @@ var els = {
 };
 var pendingFile = null;
 var busy = false;
+
+var PRO_MODE = true;
+var PRO_FIELDS = ['keyField', 'key2Field', 'paramField', 'cipherRow', 'modeField',
+  'padField', 'etmField', 'aadField', 'containerField', 'saltField', 'tagLenField',
+  'kdfField', 'kdfHashField', 'kdfIterField', 'nonceGuardField', 'ivField',
+  'keyMode', 'fmtField'];
+function applyProMode() {
+  if (!PRO_MODE) return;
+  for (var i = 0; i < PRO_FIELDS.length; i++) {
+    var n = PRO_FIELDS[i];
+    var el = els[n] || (typeof document !== 'undefined' ? document.getElementById(n) : null);
+    if (el && el.classList && typeof el.classList.remove === 'function') el.classList.remove('hidden');
+  }
+}
+function setProMode(on) {
+  PRO_MODE = !!on;
+  try { localStorage.setItem('LSCT_PRO_MODE', PRO_MODE ? '1' : '0'); } catch (e) {}
+  if (PRO_MODE) applyProMode();
+  else if (typeof updateAlgoUI === 'function') updateAlgoUI();
+}
+window.setProMode = setProMode;
+
+function restoreAlgoKeyLabel(a) {
+  if (els.keyLabel) _setDynLabel(els.keyLabel, a && a.keyLabel, 'label.key', '密钥');
+  if (els.key) { try { els.key.placeholder = ''; } catch (e) {} }
+}
+
+function keyModeCapable(a) { return !!(a && a.isSym && !a.rawKey); }
+var KDF_INPUT_ENC = /^(argon2id|argon2i|argon2d)$/;
+function keyInputEncoding(a) { return !!(a && a.key && !keyModeCapable(a)); }
+function keyArgon2Enc(a) { return !!(a && KDF_INPUT_ENC.test(a.id)); }
+function keyInputAsHex(a) {
+  var lab = String((a && a.keyLabel) || '');
+  return /Hex|HEX|十六进制|种子|seed|私钥|公钥|标量|承诺/i.test(lab) &&
+         !/任意字符串|口令（密码）|JSON|PEM|BIP-39 助记词/i.test(lab);
+}
+function keyBytesToAlgoKey(a, out) {
+  if (keyInputAsHex(a)) return bytesToHex(out);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(out); }
+  catch (e) {
+    var s = '';
+    for (var i = 0; i < out.length; i++) s += String.fromCharCode(out[i]);
+    return s;
+  }
+}
+function keyInputForAlgo(a, k) {
+  if (!keyInputEncoding(a) || !els.keyMode) return k;
+  var m = els.keyMode.value, s = String(k || '');
+  var out = null;
+  if (m === 'raw') {
+    var h = s.trim().replace(/^0x/i, '').replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(h)) throw new Error('口令（Hex）只能含 0-9 a-f');
+    if (h.length % 2) throw new Error('口令（Hex）长度须为偶数');
+    out = hexToBytes(h);
+  } else if (m === 'rawb64') {
+    out = base64ToBytes(s.trim());
+  } else if (m === 'rawdec') {
+    var nums = s.replace(/[^0-9,]/g, '').split(',').filter(function (x) { return x !== ''; }).map(Number);
+    if (nums.some(function (n) { return isNaN(n) || n < 0 || n > 255; })) throw new Error('十进制数组只能是 0~255 的整数');
+    out = new Uint8Array(nums);
+  }
+  if (out) {
+    if (!out.length) throw new Error('口令字节串不能为空');
+    return keyArgon2Enc(a) ? out : keyBytesToAlgoKey(a, out);
+  }
+  return k;
+}
+
+var KM_LABEL = {
+  raw: '密钥（Hex 原始密钥）', rawb64: '密钥（Base64 原始密钥）',
+  rawtext: '密钥（文本原始密钥，UTF-8）', rawdec: '密钥（十进制数组，如 12,34,56）',
+  rand: '密钥（留空则自动生成随机密钥）'
+};
+var KM_PH = {
+  raw: '例如 32 字节密钥 = 64 位 Hex', rawb64: 'Base64 字符串，解码后须等于算法要求的长度',
+  rawtext: '直接填文本，按 UTF-8 字节当密钥（弱，仅兼容旧系统）',
+  rawdec: '十进制数组，如 12,34,56，元素 0~255',
+  rand: '留空即可；加密后会把实际使用的密钥回写到本框'
+};
+var KM_KDF_LABEL = {
+  raw: '口令（Hex 字节串，仍经 Argon2 派生）',
+  rawb64: '口令（Base64 字节串，仍经 Argon2 派生）',
+  rawtext: '口令（文本 UTF-8 字节，仍经 Argon2 派生）',
+  rawdec: '口令（十进制数组字节，仍经 Argon2 派生）'
+};
+var KM_KDF_PH = {
+  raw: 'Hex 字节串作为口令输入（如 64 位 Hex = 32 字节），仍走 Argon2',
+  rawb64: 'Base64 解码后的字节作为口令输入，仍走 Argon2',
+  rawtext: '文本按 UTF-8 编码后作为口令输入，仍走 Argon2',
+  rawdec: '十进制数组 0~255 作为口令字节，仍走 Argon2'
+};
+var KM_OPT_KDF = {
+  raw: '口令字节 · Hex（仍经 Argon2 派生）',
+  rawb64: '口令字节 · Base64（仍经 Argon2 派生）',
+  rawtext: '口令字节 · 文本 UTF-8（仍经 Argon2 派生）',
+  rawdec: '口令字节 · 十进制数组（仍经 Argon2 派生）'
+};
+var KM_EXT_LABEL = {
+  raw: '密钥（Hex 字节串，按本算法语义输入）',
+  rawb64: '密钥（Base64 字节串，按本算法语义输入）',
+  rawtext: '密钥（文本 UTF-8 字节，按本算法语义输入）',
+  rawdec: '密钥（十进制数组字节，按本算法语义输入）'
+};
+var KM_EXT_PH = {
+  raw: 'Hex 字节串，解码后按本条目的密钥语义使用',
+  rawb64: 'Base64 字符串，解码后按本条目的密钥语义使用',
+  rawtext: '文本按 UTF-8 编码后按本条目的密钥语义使用',
+  rawdec: '十进制数组 0~255，解码后按本条目的密钥语义使用'
+};
+var KM_OPT_EXT = {
+  raw: '密钥字节 · Hex（按算法语义输入）',
+  rawb64: '密钥字节 · Base64（按算法语义输入）',
+  rawtext: '密钥字节 · 文本 UTF-8（按算法语义输入）',
+  rawdec: '密钥字节 · 十进制数组（按算法语义输入）'
+};
+function syncKeyModeOptions(argon2, ext) {
+  var sel = els.keyMode;
+  if (!sel || !sel.options) return;
+  var map = argon2 ? KM_OPT_KDF : (ext ? KM_OPT_EXT : null);
+  for (var i = 0; i < sel.options.length; i++) {
+    var o = sel.options[i];
+    if (o._lsctOrig === undefined) o._lsctOrig = o.textContent;
+    var txt = map ? map[o.value] : o._lsctOrig;
+    if (txt) o.textContent = txt;
+    try {
+      if (map) o.setAttribute('data-i18n-off', '1');
+      else o.removeAttribute('data-i18n-off');
+      if (o.value === 'rand') o.disabled = !!map;
+    } catch (e) {}
+  }
+}
+function syncKeyModeUI(onAlgoSwitch) {
+  var a = currentAlgo(), capable = keyModeCapable(a), kdfEnc = keyInputEncoding(a);
+  var argon2 = keyArgon2Enc(a), ext = kdfEnc && !argon2;
+  var allowed = capable || kdfEnc;
+  var m = els.keyMode ? els.keyMode.value : 'pw';
+  if (!allowed && els.keyMode) { els.keyMode.value = 'pw'; m = 'pw'; }
+  if ((onAlgoSwitch || m === 'rand') && els.keyMode) { els.keyMode.value = 'pw'; m = 'pw'; }
+  if (typeof setKeyMode === 'function') setKeyMode(capable ? m : 'pw');
+  var modes = kdfEnc ? ['raw', 'rawb64', 'rawtext', 'rawdec']
+                     : ['raw', 'rawb64', 'rawtext', 'rawdec', 'rand'];
+  var raw = allowed && modes.indexOf(m) >= 0;
+  if (raw) {
+    var lab, ph;
+    if (argon2) { lab = KM_KDF_LABEL[m] || '口令（字节串）'; ph = KM_KDF_PH[m] || '请输入口令字节串'; }
+    else if (ext) { lab = KM_EXT_LABEL[m] || '密钥（字节串）'; ph = KM_EXT_PH[m] || '请输入密钥字节串'; }
+    else { lab = KM_LABEL[m] || '密钥'; ph = KM_PH[m] || '请输入原始密钥'; }
+    if (els.keyLabel) { try { els.keyLabel.setAttribute('data-i18n-off', '1'); } catch (e) {} els.keyLabel.textContent = lab; }
+    if (els.key) els.key.placeholder = ph;
+  } else {
+    restoreAlgoKeyLabel(a);
+    if (capable && els.key) els.key.placeholder = '输入口令';
+  }
+  ['kdfField', 'kdfHashField', 'kdfIterField', 'saltField'].forEach(function (n) {
+    var el = els[n] || (typeof document !== 'undefined' ? document.getElementById(n) : null);
+    if (el) el.classList.toggle('hidden', raw);
+  });
+  syncKeyModeOptions(argon2, ext);
+  if (typeof refreshSecurity === 'function') refreshSecurity();
+  applyProMode();
+}
+
 var MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 function buildAlgoList() {
@@ -2843,8 +2863,8 @@ function rebuildAlgoList() {
   buildAlgoList();
   if (keep) els.algo.value = keep;
   if (!els.algo.value && els.algo.options.length) els.algo.selectedIndex = 0;
-  /* 原生 select 是分类选择器的唯一状态源，重建后必须让自定义面板同步重绘，
-     否则面板里显示的仍是旧列表（条目增删后会错位）。 */
+  
+
   if (typeof algoRenderPanel === 'function') algoRenderPanel();
   if (typeof algoSyncButton === 'function') algoSyncButton();
 }
@@ -2852,36 +2872,41 @@ window.rebuildAlgoList = rebuildAlgoList;
 
 function currentAlgo() {
   if (!els.algo) return null;
-  var id = els.algo.value;
-  for (var i = 0; i < ALGOS.length; i++) if (ALGOS[i].id === id) return ALGOS[i];
-  return ALGOS[0];
+  return algoMap()[els.algo.value] || ALGOS[0];
 }
 
+var _lastAlgoIdForReset = null;
 function updateAlgoUI() {
   var a = currentAlgo();
   if (!a) return;
+  
+
+  if (_lastAlgoIdForReset !== null && _lastAlgoIdForReset !== a.id) {
+    if (els.param) els.param.value = '';
+    if (els.output) els.output.value = '';
+    if (typeof setMsg === 'function') setMsg('');
+  }
+  _lastAlgoIdForReset = a.id;
   if (els.keyField) els.keyField.classList.toggle('hidden', !a.key);
   if (a.key && els.keyLabel) _setDynLabel(els.keyLabel, a.keyLabel, 'label.key', '密钥');
-  /* 第二密钥栏：给非对称条目一个独立的「公钥 / 对方公钥」输入框，
-     不再挤在 param 里与 nonce、路径等参数混用。 */
+  
+
   if (els.key2Field) els.key2Field.classList.toggle('hidden', !a.key2);
   if (a.key2 && els.key2Label) _setDynLabel(els.key2Label, a.key2Label, 'label.key2', '第二密钥');
-  /* 明确要求原始密钥（Hex/文本）的条目隐藏「密钥模式」下拉：
-     这类条目填的是私钥/公钥/种子本身，走口令 KDF 派生只会得到错误的密钥。 */
+  
+
   if (els.keyMode) els.keyMode.classList.toggle('hidden', !!a.rawKey);
   if (els.paramField) els.paramField.classList.toggle('hidden', !a.param);
   if (a.param && els.paramLabel) _setDynLabel(els.paramLabel, a.paramLabel, 'label.param', '参数');
-  /* 【第 129 批】算法说明走 i18n_algo.js 的增量翻译表：
-     未收录的条目原样返回中文原文，绝不会渲染成 undefined。语言切换时由下面
-     renderAlgoInfo(当前条目) 重新取一次，所以这里保留条目引用。 */
+  
+
   if (els.algoInfo) els.algoInfo.textContent = _algoInfoText(a);
   if (els.cipherRow) els.cipherRow.classList.toggle('hidden', !a.isSym);
   if (a.isSym) {
     updateModePadUI();
   } else {
-    /* 独立算法不走模式下拉，也就不会经过 updateModePadUI，IV 框此前会残留
-       上一个算法的显隐状态：选过 AES 就一直显示、选过 SIV/ECB 就一直隐藏。
-       这里按 ivNeed 显式设置，标签同时换成该算法自己的说法。 */
+    
+
     if (els.ivField) els.ivField.classList.toggle('hidden', !a.ivNeed);
     if (a.ivNeed) {
       var ivLab = document.querySelector('label[for="iv"]');
@@ -2889,8 +2914,8 @@ function updateAlgoUI() {
     }
     if (els.ivInfoBox) els.ivInfoBox.classList.add('hidden');
   }
-  /* 切换算法后，若当前模式不被该算法支持，自动回退到 CBC 并提示。
-     否则默认模式 GCM 会让非 AES 算法一加密就报错。 */
+  
+
   if (a.isSym && els.mode && !modeSupportedBy(els.mode.value, a)) {
     var oldMode = els.mode.value;
     setSelectValue(els.mode, fallbackModeFor(a));
@@ -2899,35 +2924,34 @@ function updateAlgoUI() {
         (a.name || a.id) + ' 不支持 ' + oldMode + '（该模式的认证部分以 AES 原语实现）。' +
         '如需认证加密，请改用 AES-256-GCM。', 'warn');
     }
-    /* b200：setSelectValue 不触发 change，必须显式重跑一次，
-       否则 EtM 还停在旧模式的值（UI 显示开着、实际却被 isAEAD 跳过）。 */
+    
+
     if (typeof updateModePadUI === 'function') updateModePadUI();
   }
-  /* 非对称/哈希算法不走 updateModePadUI，这里单独刷新安全提示 */
+  
   if (!a.isSym) refreshSecurity();
+  
+
+  if (typeof syncKeyModeUI === 'function') syncKeyModeUI(true);
+  applyProMode();
 }
 
-/* 统一安全提示：扫描当前所有选择，按 danger / warn / info 分级渲染。
-   任何相关控件变化都会调用它。 */
-/* label 存的是 i18n 键，不是字面中文 —— 切语言时这里必须跟着变。 */
 var SEC_LEVEL_STYLE = {
   danger: { label: 'sec.lv.danger', color: '#c62828', bg: '#fdecea' },
   warn:   { label: 'sec.lv.warn',   color: '#8d6e00', bg: '#fff8e1' },
   info:   { label: 'sec.lv.info',   color: '#1565c0', bg: '#e8f1fb' }
 };
-/* 安全提示里的文案全部来自内置常量（不含用户输入），但保险起见转义后再拼进 innerHTML */
+
 function _escHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-/* 当前选择是否真的会用口令派生（KDF）。
- * 三个条件缺一不可：是对称算法、条目不强制原始密钥、密钥来源下拉选的是「口令」。
- * 后量子 / 门限 / 非对称 / 哈希都不走 KDF，返回 false 让审计跳过那一整组提示。 */
+
 function _kdfActive(cur) {
   if (!cur || !cur.isSym) return false;
   if (cur.rawKey) return false;
-  if (!els.keyMode) return true;          /* 没有下拉（极端情况）时按「走 KDF」处理 */
+  if (!els.keyMode) return true;          
   return els.keyMode.value === 'pw';
 }
 function refreshSecurity() {
@@ -2940,11 +2964,8 @@ function refreshSecurity() {
     mode: (cur && cur.isSym && els.mode) ? els.mode.value : '',
     pad: els.pad ? els.pad.value : '',
     padStrict: els.padStrict ? els.padStrict.value : '',
-    /* ⚠【第 155 批】口令派生只对「对称算法 + 密钥来源为口令」有意义。
-     * 之前这里无条件读 els.kdf.value：先选 AES + Argon2id，再切到后量子或门限算法，
-     * 模式栏虽然隐藏了、但 kdf 下拉的值还留着 argon2id，于是 argon 的内存硬提示
-     * 会一直跟着显示 —— 看着就像「换了算法提示却不走」。
-     * 非对称/哈希/后量子根本不走 deriveKeyBytes，所以这里直接置空。 */
+    
+
     kdfMode: _kdfActive(cur) ? (els.kdf ? els.kdf.value : '') : '',
     kdfIter: _kdfActive(cur) ? (els.kdfIter ? els.kdfIter.value : '') : '',
     kdfHash: _kdfActive(cur) ? (els.kdfHash ? els.kdfHash.value : '') : '',
@@ -2955,15 +2976,15 @@ function refreshSecurity() {
     gcmKeyUse: _gcmUseUiN
   };
   var ws = securityAudit(cfg);
-  /* b200：非 AEAD 模式默认置开 EtM 属行为变更，必须明确告知，
-     否则用户只会看到密文莫名变长、解密旧密文莫名失败。 */
+  
+
   if (cur && cur.isSym && cfg.mode && !isAEAD(cfg.mode) &&
       els.etm && els.etm.value && els.etm.value !== 'none') {
     ws.push({ level: 'info',
       title: '已自动启用 EtM 附加认证',
       why: '当前模式本身不带认证，已默认追加 HMAC-SHA-256 标签；密文尾部会比旧版多 32 字节。',
       use: '解密时保持「附加认证」为同一选项；本工具旧版产出的无标签密文请手动改选「无（不附加认证）」。' });
-    /* b201：AAD 现在真正进 MAC，明确告知用户它已被绑定，不再是摆设。 */
+    
     if (els.aad && els.aad.value) {
       ws.push({ level: 'info',
         title: 'AAD 已参与 EtM 认证',
@@ -2990,13 +3011,11 @@ function refreshSecurity() {
   }
   els.secWarn.innerHTML = html;
   els.secWarn.classList.remove('hidden');
-  /* 当前密钥的 GCM 使用次数要按「派生后的密钥」算指纹，只能异步取——
-     取到后再刷新一次提示。_gcmUseBusy 保证不会来回递归。 */
+  
+
   refreshGcmUseAsync();
 }
 
-/* 异步算出当前界面密钥的 GCM 累计使用次数，写进 _gcmUseUiN 供 refreshSecurity 用。
-   只在 GCM 模式下有意义；拿不到（口令为空 / 容器用随机盐派生）时按 0 处理。 */
 var _gcmUseUiN = 0;
 var _gcmUseBusy = false;
 function refreshGcmUseAsync() {
@@ -3012,7 +3031,7 @@ function refreshGcmUseAsync() {
   }
   var sHex = els.salt ? String(els.salt.value || '').trim() : '';
   if (sHex) { try { saltB = hexToBytes(sHex); } catch (e) { saltB = null; } }
-  /* 这两种容器没给盐时会随机生成，派生密钥每次都不同 —— 计数无意义，直接跳过 */
+  
   if ((evpM === 'sha256' || evpM === 'md5') && !saltB) { _gcmUseUiN = 0; return; }
   _gcmUseBusy = true;
   deriveKeyBytes(els.key.value, a.keyLen, saltB, evpM).then(function (kb) {
@@ -3022,21 +3041,14 @@ function refreshGcmUseAsync() {
   }).catch(function () { _gcmUseBusy = false; });
 }
 
-/* b200：EtM 默认引导状态机（加密模式路线图第一节欠了很久的账）。
- * 19 个模式里只有 6 个自带认证，其余 13 个「改一个字节不报错、解出垃圾」。
- * 通用 EtM 早就实现了，缺的是用户不知道要开。现在：
- *   · 选中无认证模式 -> 默认置为 HMAC-SHA-256，并在安全提示里说明；
- *   · 选中 AEAD 模式 -> 强制清成 none（AEAD 自带标签，EtM 不适用）；
- *   · 用户一旦手动改过 EtM 下拉，之后一律尊重其选择，不再自动设置。
- * 注意：这是行为变更，非 AEAD 模式的加密输出会比旧版多 32 字节标签。 */
 var ETM_USER_OVERRIDE = false;
-var ETM_USER_CHOICE = null;   /* 用户显式选过的值，AEAD 临时清零后要能恢复 */
+var ETM_USER_CHOICE = null;   
 function syncEtmForMode(mode) {
   if (!els.etm) return;
   var aead = isAEAD(mode);
   if (aead) {
     if (els.etm.value !== 'none') {
-      /* 只记用户自己的选择，不记自动置上的默认值 */
+      
       if (ETM_USER_OVERRIDE) ETM_USER_CHOICE = els.etm.value;
       els.etm.value = 'none';
     }
@@ -3054,26 +3066,26 @@ function updateModePadUI() {
   var mode = els.mode ? els.mode.value : 'GCM';
   syncEtmForMode(mode);
   var cur = currentAlgo();
-  /* IV 框：XTS 装 tweak，GCM/CCM 装 nonce，SIV 不用（确定性），ECB 不用 */
+  
   var needIV = (mode === 'SIV' || mode === 'ECB') ? false : true;
-  /* AEAD 需要 AAD 输入框（复用 param 框），非 AEAD 时按算法本身的配置还原 */
+  
   if (els.paramField) {
     var needAad = isAEAD(mode);
     els.paramField.classList.toggle('hidden', needAad ? false : !(cur && cur.param));
     if (needAad && els.paramLabel) _setDynLabel(els.paramLabel, '', 'label.aad', 'AAD 附加认证数据（可选）');
     else if (cur && cur.paramLabel && els.paramLabel) _setDynLabel(els.paramLabel, cur.paramLabel, 'label.param', '参数');
   }
-  /* 安全提示统一由 refreshSecurity 渲染（覆盖算法/模式/填充/KDF/nonce/容器/格式） */
+  
   refreshSecurity();
-  /* AAD 字段：AEAD 模式要用；选了 EtM 附加认证的非 AEAD 模式同样要用 */
+  
   var _etmOn = els.etm && els.etm.value && els.etm.value !== 'none';
   if (els.aadField) els.aadField.classList.toggle('hidden', !(isAEAD(mode) || _etmOn));
-  /* nonce 复用检测只对 GCM/CCM 有意义（SIV 抗误用、其它模式无 nonce 语义） */
+  
   if (els.nonceGuardField) els.nonceGuardField.classList.toggle('hidden', !(mode === 'GCM' || mode === 'CCM' || mode === 'EAX' || mode === 'OCB'));
-  /* GCM-SIV / SIV 的标签长度是固定的（16 字节），给它们显示 tagLen 下拉会误导 */
+  
   if (els.tagLenField) els.tagLenField.classList.toggle('hidden', !isAEAD(mode) || mode === 'GCMSIV' || mode === 'SIV');
-  /* AEGIS 系列本身就是 AEAD（算法自带标签，不经过模式下拉），
-     标签长度由本下拉决定，所以选中它们时必须显示，否则无法选 256 位标签。 */
+  
+
   if (els.tagLenField && cur && /^aegis(mac)?(128|256)/.test(String(cur.id || ''))) {
     els.tagLenField.classList.remove('hidden');
   }
@@ -3084,18 +3096,19 @@ function updateModePadUI() {
     if (!hidePad && cur && cur.isSym === false) hidePad = true;
     els.padField.classList.toggle('hidden', hidePad);
   }
-  /* IV 框的提示语随模式变化，避免用户填错 */
+  
   var ivLabel = document.querySelector('label[for="iv"]');
   if (ivLabel) {
     if (mode === 'XTS') ivLabel.textContent = _t('label.iv.tweak', 'Tweak（留空则自动生成并回写）');
     else if (mode === 'GCM' || mode === 'CCM' || mode === 'GCMSIV') ivLabel.textContent = _t('label.iv.nonce', 'Nonce（留空则自动生成并回写）');
     else ivLabel.textContent = _t('label.iv.iv', 'IV（留空则自动生成并回写）');
   }
+  applyProMode();
 }
 
-/* 把底层（Web Crypto 等）抛出的原始英文错误翻译成用户能看懂的提示 */
 function friendlyError(e) {
   var m = (e && e.message) ? String(e.message) : String(e || '未知错误');
+  if (/重试次数过多/i.test(m)) return m.replace(/^keypair:\s*/i, '') + '。概率性失败：每次重试由上一轮 SHAKE 输出推进 seed，重抽 Goppa 多项式与排列，需同时满足「不可约」且「公钥矩阵可系统化」。换密钥/种子再点一次即可；同一固定种子会稳定复现。';
   if (/Invalid keyData|keyData/i.test(m)) return '密钥或密钥文件格式不正确：请检查是否粘贴完整（PEM 需包含 -----BEGIN / END----- 两行）。';
   if (/DataError|too large|too long/i.test(m)) return '数据过大或格式不对：非对称算法单次能处理的数据长度有限，长内容请改用对称加密。';
   if (/OperationError/i.test(m)) return '操作失败：密钥与算法不匹配，或数据已被篡改（校验未通过）。';
@@ -3106,6 +3119,45 @@ function setMsg(text, cls) {
   if (!els.msg) return;
   els.msg.textContent = text || '';
   els.msg.className = 'status' + (cls ? ' ' + cls : '');
+}
+var TIMING = { t0: 0, unit: 'ms', last: null, failed: false };
+function timingNow() {
+  return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+function timingStart() { TIMING.t0 = timingNow(); TIMING.failed = false; }
+function timingStop() { TIMING.last = { ms: timingNow() - TIMING.t0, ok: !TIMING.failed }; timingRender(); }
+function timingRender() {
+  if (!els.timingVal) return;
+  if (els.btnTimingUnit) els.btnTimingUnit.textContent = TIMING.unit;
+  if (!TIMING.last) { els.timingVal.textContent = '—'; return; }
+  var ms = TIMING.last.ms, s;
+  if (TIMING.unit === 's') {
+    s = (ms / 1000).toFixed(ms < 1000 ? 4 : 3).replace(/0+$/, '').replace(/\.$/, '') + ' s';
+  } else {
+    s = (ms < 10 ? ms.toFixed(2) : ms < 1000 ? ms.toFixed(1) : Math.round(ms).toString())
+      .replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + ' ms';
+  }
+  els.timingVal.textContent = s + (TIMING.last.ok ? '' : '（' + _t('timing.fail', '失败') + '）');
+}
+function timingInit() {
+  try {
+    var u = localStorage.getItem('LSCT_TIMING_UNIT');
+    if (u === 's' || u === 'ms') TIMING.unit = u;
+  } catch (e) {}
+  if (els.btnTimingUnit) els.btnTimingUnit.addEventListener('click', function () {
+    TIMING.unit = TIMING.unit === 'ms' ? 's' : 'ms';
+    try { localStorage.setItem('LSCT_TIMING_UNIT', TIMING.unit); } catch (e) {}
+    timingRender();
+  });
+  if (typeof window !== 'undefined' && window.I18N && window.I18N.onChange) {
+    try { window.I18N.onChange(timingRender); } catch (e) {}
+  }
+  timingRender();
+}
+if (typeof self !== 'undefined') {
+  self.__LSCT_PROGRESS = function (done, total) {
+    setMsg(done + '/' + total, 'busy');
+  };
 }
 
 function clearFile() {
@@ -3136,8 +3188,8 @@ function getInputBytes() {
 function renderOutput(result) {
   if (!els.output) return;
   if (typeof result === 'string') { els.output.value = result; return; }
-  /* 算法可以返回 { text, textInfo }：正文进输出框，说明部分追加在下方。
-     注意先判这个分支——普通字节（Uint8Array）也有 length，会被下面的分支吃掉。 */
+  
+
   if (result && typeof result === 'object' && result.length === undefined && typeof result.text === 'string') {
     els.output.value = result.text + (result.textInfo ? '\n\n' + result.textInfo : '');
     return;
@@ -3153,26 +3205,260 @@ function setBusy(on) {
   if (!on) { JOB.running = false; var b = document.getElementById('btnCancel'); if (b) b.classList.add('hidden'); }
 }
 
-/* IV 框里可能是「用户手填」也可能是「上次自动回写」的。
-   只有用户手填的才应参与下次加密——否则连点两次加密就会复用同一个 nonce，
-   这在 GCM/CCM 下是灾难性的。用户一改动输入框就置位。 */
 var _ivUserEdited = false;
 function markIvUserEdited() { _ivUserEdited = true; }
 function resetIvEdited() { _ivUserEdited = false; }
 
-/* ============================================================
- * Web Worker 封装（零依赖手写）
- *
- * 只有【无状态】运算适合丢给 Worker：单向哈希与 KDF。
- * 对称 / 非对称加解密会写 nonce 记录、回写 IV 等 UI 状态，
- * 放后台线程会导致两边状态不一致，故一律留在主线程。
- *
- * Worker 创建失败时（file:// 协议下多数浏览器会拦截、
- * 或环境不支持）自动回退到主线程同步执行 —— 结果完全一致，
- * 只是期间页面会短暂卡顿。
- * ============================================================ */
-var WW = { worker: null, ready: false, failed: false, seq: 0, pending: {} };
+var WW = { worker: null, ready: false, failed: false, warmDisabled: false, seq: 1, pending: {}, pool: {}, poolSeq: 0, caps: null, lastMeta: null, idleTimer: null, warm: null };
+var WARM_PLAN = [
+  { id: 'sha256', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'sha3-256', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'sha3-512', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'blake3', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'blake2b', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'blake2s', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'shake128', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'shake256', tier: 0, cost: 1, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'kmac128', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'kmac256', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'cmac', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'hmac', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'poly1305', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'hkdf', tier: 0, cost: 2, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'pbkdf2', tier: 0, cost: 3, who: 'both', bytes: [0, 1, 2, 3], fmt: 'hex' },
+  { id: 'argon2id', tier: 1, cost: 20, who: 'both', bytes: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], key: 'pw', param: '1,8,32', fmt: 'hex' },
+  { id: 'argon2i', tier: 1, cost: 20, who: 'both', bytes: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], key: 'pw', param: '1,8,32', fmt: 'hex' },
+  { id: 'argon2d', tier: 1, cost: 20, who: 'both', bytes: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], key: 'pw', param: '1,8,32', fmt: 'hex' },
+  { id: 'scrypt', tier: 1, cost: 20, who: 'both', bytes: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], key: 'pw', param: '2,8,32', fmt: 'hex' },
+  { id: 'verkle-commit', tier: 1, cost: 5, who: 'both', bytes: '1 2 3 4', fmt: 'hex' },
+  { id: 'verkle-hash64', tier: 1, cost: 5, who: 'both', bytes: '00'.repeat(64), fmt: 'hex' },
+  { id: 'verkle-root', tier: 1, cost: 20, who: 'both', bytes: '00'.repeat(32) + ':' + '11'.repeat(32), fmt: 'hex' },
+  { id: 'verkle-ipa-prove', tier: 2, cost: 200, who: 'both', bytes: '1 2 3 4', param: '2', fmt: 'hex' },
+  { id: 'verkle-ipa-verify', tier: 2, cost: 60, who: 'both', op: 'dec', bytesFrom: 'verkle-ipa-prove', key: '', param: '2', fmt: 'hex' },
+  { id: 'mceliece348864-keygen', tier: 2, cost: 350, who: 'both', param: 'sk', fmt: 'hex', warmup: 'elim' },
+  { id: 'mceliece348864-keygen', tier: 2, cost: 650, who: 'both', param: 'full', tag: 'pk-path', fmt: 'hex', warmup: 'elim' },
+  { id: 'mceliece460896-keygen', tier: 2, cost: 450, who: 'both', param: 'sk', fmt: 'hex', warmup: 'elim' },
+  { id: 'mceliece6688128-keygen', tier: 2, cost: 700, who: 'both', param: 'sk', fmt: 'hex', warmup: 'elim' },
+  { id: 'mceliece6960119-keygen', tier: 2, cost: 700, who: 'both', param: 'sk', fmt: 'hex', warmup: 'elim' },
+  { id: 'mceliece8192128-keygen', tier: 2, cost: 900, who: 'both', param: 'sk', fmt: 'hex', warmup: 'elim' },
+  { id: 'mlkem512', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mlkem768', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mlkem1024', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mldsa44', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mldsa65', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mldsa87', tier: 1, cost: 10, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'sphincs', tier: 2, cost: 200, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'frost', tier: 2, cost: 100, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'gg20', tier: 2, cost: 300, who: 'both', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'sm9-pairing', tier: 2, cost: 100, who: 'main', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'paillier-keygen', tier: 2, cost: 100, who: 'main', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'paillier-enc', tier: 1, cost: 20, who: 'main', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'falcon-keygen', tier: 2, cost: 100, who: 'main', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'mayo-keygen', tier: 2, cost: 100, who: 'main', bytes: [1,2,3,4], fmt: 'hex' },
+  { id: 'sntrup761-keygen', tier: 2, cost: 100, who: 'main', bytes: [1,2,3,4], fmt: 'hex' }
+];
+function warmElimSmall(ret) {
+  var N = 256, W = N >> 5, K = 8, a = new Uint32Array(N * W), T = new Uint32Array((1 << K) * W);
+  var i, j, p, t, r, s, pr, pc, bit, pat, lb, tt, pv, sh, pc0, pt, v;
+  for (i = 0; i < N; i++) {
+    for (j = 0; j < W; j++) a[i * W + j] = (i * 1103515245 + j * 12345) | 0;
+    a[i * W + (i >> 5)] |= (1 << (i & 31));
+  }
+  for (p = 0; p < N; p += K) {
+    if (p % 32 === 0 && typeof wwCancelPoint === 'function') wwCancelPoint();
+    for (t = 0; t < K; t++) {
+      pr = (p + t) * W; pc = (p + t) >> 5; bit = 1 << ((p + t) & 31);
+      if (!(a[pr + pc] & bit)) {
+        for (s = p + t + 1; s < N; s++) {
+          if (a[s * W + pc] & bit) {
+            for (j = 0; j < W; j++) { v = a[pr + j]; a[pr + j] = a[s * W + j]; a[s * W + j] = v; }
+            break;
+          }
+        }
+      }
+      if (!(a[pr + pc] & bit)) continue;
+      for (r = p; r < p + K; r++) {
+        if (r === p + t) continue;
+        if (a[r * W + pc] & bit) for (j = 0; j < W; j++) a[r * W + j] ^= a[pr + j];
+      }
+    }
+    T.fill(0);
+    for (pat = 1; pat < (1 << K); pat++) {
+      lb = pat & -pat; tt = 31 - Math.clz32(lb); pv = pat ^ lb;
+      for (j = 0; j < W; j++) T[pat * W + j] = T[pv * W + j] ^ a[(p + tt) * W + j];
+    }
+    pc0 = p >> 5; sh = p & 31;
+    for (r = p + K; r < N; r++) {
+      pt = (a[r * W + pc0] >> sh) & ((1 << K) - 1);
+      if (!pt) continue;
+      for (j = 0; j < W; j++) a[r * W + j] ^= T[pt * W + j];
+    }
+  }
+  var acc = 0;
+  for (i = 0; i < a.length; i += 7) acc ^= a[i];
+  if (ret) { ret.a = a; ret.N = N; ret.W = W; ret.K = K; }
+  return acc >>> 0;
+}
+
+function warmMainBudgetMs() {
+  try {
+    var d = (typeof navigator !== 'undefined' && navigator.deviceMemory) ? navigator.deviceMemory : 0;
+    if (d > 0 && d < 4) return 1200;
+  } catch (e) {}
+  return 4000;
+}
+function warmSampleBytes(item, encode, store) {
+  var raw = item.bytes;
+  if (item.bytesFrom && store) {
+    var src = store[item.bytesFrom];
+    raw = (src && typeof src === 'object') ? (src.text || '') : (typeof src === 'string' ? src : '');
+    if (!raw) return null;
+  }
+  if (typeof raw === 'string') return (typeof encode === 'function') ? encode(raw) : strToBytes(raw);
+  return new Uint8Array(raw || []);
+}
+function warmRunItem(item, lookup, encode, store) {
+  var a = lookup(item.id);
+  if (!a) return 'miss';
+  var fn = (item.op === 'dec') ? a.dec : a.enc;
+  if (typeof fn !== 'function') return 'miss';
+  var bs = warmSampleBytes(item, encode, store);
+  if (bs === null) return 'miss';
+  try {
+    var r = fn.call(a, bs, item.key || '', item.param || '', item.fmt || 'hex');
+    if (store) store[item.id] = r;
+    if (r && typeof r.then === 'function') {
+      try { r.catch(function () {}); } catch (e2) {}
+      return 'started';
+    }
+    return 'done';
+  } catch (e) { return 'probe'; }
+}
+var MAIN_WARM = { started: false, report: null };
+function mainWarmIdle() {
+  if (MAIN_WARM.started) return;
+  MAIN_WARM.started = true;
+  var budget = warmMainBudgetMs(), t0 = Date.now(), i = 0;
+  var done = [], started = [], probe = [], skipped = [], miss = [], store = {};
+  var lookup = function (id) {
+    for (var j = 0; j < ALGOS.length; j++) if (ALGOS[j].id === id) return ALGOS[j];
+    return null;
+  };
+  var savedProgress = null, hadProgress = false;
+  try {
+    hadProgress = (typeof self !== 'undefined' && typeof self.__LSCT_PROGRESS === 'function');
+    if (hadProgress) { savedProgress = self.__LSCT_PROGRESS; self.__LSCT_PROGRESS = function () {}; }
+  } catch (e) {}
+  function step() {
+    try {
+      if (i < WARM_PLAN.length) {
+        var it = WARM_PLAN[i++];
+        if (it.who === 'main' || it.who === 'both') {
+          if (Date.now() - t0 + (it.warmup === 'elim' ? 20 : it.cost) > budget) skipped.push(it.id);
+          else if (it.warmup === 'elim') { warmElimSmall(); done.push(it.id); }
+          else {
+            var st = warmRunItem(it, lookup, null, store);
+            if (st === 'done') done.push(it.id);
+            else if (st === 'started') started.push(it.id);
+            else if (st === 'miss') miss.push(it.id);
+            else probe.push(it.id);
+          }
+        }
+        MAIN_WARM.report = { done: done.slice(), started: started.slice(), probe: probe.slice(), skipped: skipped.slice(),
+                             miss: miss.slice(), ms: Date.now() - t0, budget: budget, running: true };
+        setTimeout(step, 0);
+        return;
+      }
+    } catch (e) {
+      if (hadProgress) { try { self.__LSCT_PROGRESS = savedProgress; } catch (e2) {} }
+      store = null;
+      MAIN_WARM.report = { done: done, started: started, probe: probe, skipped: skipped,
+                           miss: miss, ms: Date.now() - t0, budget: budget, running: false };
+      return;
+    }
+    if (hadProgress) { try { self.__LSCT_PROGRESS = savedProgress; } catch (e2) {} }
+    store = null;
+    MAIN_WARM.report = { done: done, started: started, probe: probe, skipped: skipped,
+                         miss: miss, ms: Date.now() - t0, budget: budget, running: false };
+  }
+  try {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(step, { timeout: 2000 });
+    else setTimeout(step, 300);
+  } catch (e) { setTimeout(step, 300); }
+}
+// Worker Scheduling: Eligibility, Budgets, Fallback And Cancellation.
 var WW_STATELESS = /^(md5|sha1|sha224|sha256|sha384|sha512|sha3-256|sha3-512|sha512-224|sha512-256|blake2b|blake2s|blake3|sm3|ripemd160|streebog256|streebog512|shake128|shake256|cshake128|cshake256|md4|crc32|crc32c|adler32|pbkdf2|hkdf|scrypt|argon2id|argon2i|argon2d|hmac|cmac|kmac128|kmac256|poly1305)$/;
+var WW_CME = /^mceliece\d+-keygen$/;
+function wwEligible(a) { return !!(a && a.oneway && (WW_STATELESS.test(a.id) || WW_CME.test(a.id))); }
+var WW_BOOT_MS = 8000;
+var WW_BUSY_MS = 1800000;
+var WW_IDLE_MS = 3000;
+function wwVersionOK(caps) {
+  if (!caps || !caps.version) return true;
+  try {
+    var mine = (typeof window !== 'undefined' && window.APP_VERSION) ? window.APP_VERSION.full : '';
+    return !mine || mine === caps.version;
+  } catch (e) { return true; }
+}
+function wwShouldFallback(code) { return code === 'timeout' || code === 'busy_timeout'; }
+function wwBudgetMs(a, param) {
+  try {
+    if (/^mceliece\d+-keygen$/.test(a.id)) return WW_BUSY_MS;
+    if (/^argon2/.test(a.id)) {
+      var q = String(param || '').split(',').map(function (x) { return parseInt(x, 10); });
+      var t = q[0] || 2, m = q[1] || 1024;
+      return Math.min(WW_BUSY_MS, Math.max(60000, t * m * 4));
+    }
+  } catch (e) {}
+  return Math.min(WW_BUSY_MS, 300000);
+}
+function wwMemCapKB() {
+  try {
+    var d = (typeof navigator !== 'undefined' && navigator.deviceMemory) ? navigator.deviceMemory : 0;
+    if (d > 0) return Math.max(8192, Math.floor(d * 1024 * 1024 * 0.5));
+  } catch (e) {}
+  return 262144;
+}
+function wwIdleReclaim() {
+  try { if (WW.worker) WW.worker.terminate(); } catch (e) {}
+  WW.worker = null; WW.ready = false; WW.caps = null;
+}
+function wwScheduleIdle() {
+  try {
+    if (WW.idleTimer) clearTimeout(WW.idleTimer);
+    WW.idleTimer = setTimeout(function () {
+      WW.idleTimer = null;
+      if (!WW.worker || WW.failed) return;
+      var busy = false;
+      for (var k in WW.pending) { busy = true; break; }
+      if (!busy) wwIdleReclaim();
+    }, WW_IDLE_MS);
+  } catch (e) {}
+}
+function wwCancel() {
+  wwCancelPool('__CANCELLED__');
+  if (!WW.worker) return;
+  try { WW.worker.postMessage({ kind: 'cancel' }); } catch (e) {}
+  try { WW.worker.terminate(); } catch (e) {}
+  WW.worker = null; WW.ready = false; WW.caps = null;
+  for (var k in WW.pending) {
+    var p = WW.pending[k];
+    wwClearTimers(p);
+    p.reject(new Error('__CANCELLED__'));
+    delete WW.pending[k];
+  }
+}
+
+function wwClearTimers(p) {
+  if (!p) return;
+  if (p.ackTimer) { clearTimeout(p.ackTimer); p.ackTimer = null; }
+  if (p.busyTimer) { clearTimeout(p.busyTimer); p.busyTimer = null; }
+}
+function wwKillWorker() {
+  WW.failed = true; WW.ready = false;
+  try { if (WW.worker) WW.worker.terminate(); } catch (e) {}
+  WW.worker = null;
+}
 
 function wwInit() {
   if (WW.worker || WW.failed) return WW.worker;
@@ -3181,19 +3467,80 @@ function wwInit() {
     WW.worker = new Worker('crypto_worker.js');
     WW.worker.onmessage = function (e) {
       var m = e.data || {};
+      if (m.kind === 'ready') { WW.ready = true; return; }
+      if (m.kind === 'caps') { WW.caps = m.caps; if (!wwVersionOK(m.caps)) wwKillWorker(); return; }
+      if (m.kind === 'meta') { WW.lastMeta = m.meta; return; }
+      if (m.kind === 'warm') { WW.warm = m.warm; return; }
+      if (m.kind === 'cancelled') {
+        if (m.taskId !== undefined && m.taskId !== null) {
+          var cp = WW.pending[m.taskId];
+          if (cp) { wwClearTimers(cp); delete WW.pending[m.taskId]; cp.reject(new Error('__CANCELLED__')); }
+          var cs = WW.pool[m.taskId];
+          if (cs) {
+            delete WW.pool[m.taskId];
+            try { if (cs.worker) cs.worker.terminate(); } catch (ct) {}
+            if (cs.reject) cs.reject(new Error('__CANCELLED__'));
+          }
+        }
+        return;
+      }
+      if (m.kind === 'batchItem') {
+        var bp = WW.pending[m.id];
+        if (bp) { if (!bp.batchAcc) bp.batchAcc = []; bp.batchAcc[m.index] = m.item; }
+        return;
+      }
+      if (m.kind === 'fatal') {
+        wwKillWorker();
+        for (var fk in WW.pending) {
+          var fp = WW.pending[fk];
+          wwClearTimers(fp);
+          delete WW.pending[fk];
+          if (!fp.algo) { fp.reject(new Error('批量任务加载失败')); continue; }
+          wwFallback(fp.algo, fp.bytes, fp.key, fp.param, fp.fmt, fp.resolve, fp.reject, fp.op);
+        }
+        return;
+      }
+      if (m.id === undefined || m.id === null) return;
       var p = WW.pending[m.id];
       if (!p) return;
+      if (m.progress) { setMsg(m.progress, 'busy'); return; }
+      if (m.ack) {
+        if (p.acked) return;
+        p.acked = true;
+        wwClearTimers(p);
+        p.busyTimer = setTimeout(function () {
+          delete WW.pending[m.id];
+          wwKillWorker();
+          wwFallback(p.algo, p.bytes, p.key, p.param, p.fmt, p.resolve, p.reject, p.op);
+        }, wwBudgetMs(p.algo, p.param));
+        return;
+      }
       delete WW.pending[m.id];
-      if (m.ok) p.resolve(new Uint8Array(m.out || []));
-      else p.reject(new Error(m.err || 'Worker 执行失败'));
+      wwClearTimers(p);
+      if (m.ok) p.resolve(m.batch ? m.batch.map(function (x, xi) {
+        var acc = p.batchAcc && p.batchAcc[xi];
+        if (acc && acc.ok && acc.outBuf) return { ok: true, out: new Uint8Array(acc.outBuf) };
+        if (x && x.ok && x.outBuf) return { ok: true, out: new Uint8Array(x.outBuf) };
+        return x;
+      }) : new Uint8Array(m.outBuf || m.out || []));
+      else {
+        var er = new Error(m.err || 'Worker 执行失败');
+        er.code = m.code || 'runtime';
+        if (wwShouldFallback(er.code)) wwFallback(p.algo, p.bytes, p.key, p.param, p.fmt, p.resolve, p.reject, p.op);
+        else p.reject(er);
+      }
     };
-    WW.worker.onerror = function (ev) {
-      WW.failed = true;
-      for (var k in WW.pending) { WW.pending[k].reject(new Error('Worker 异常')); delete WW.pending[k]; }
+    WW.worker.onerror = function () {
+      WW.failed = true; WW.ready = false;
+      for (var k in WW.pending) {
+        var p = WW.pending[k];
+        wwClearTimers(p);
+        p.reject(new Error('Worker 异常'));
+        delete WW.pending[k];
+      }
       try { WW.worker.terminate(); } catch (e2) {}
       WW.worker = null;
     };
-    WW.ready = true;
   } catch (e) {
     WW.failed = true; WW.worker = null;
   }
@@ -3204,35 +3551,112 @@ function wwAvailable() {
   if (WW.worker) return true;
   return !!wwInit();
 }
-async function wwRun(algo, bytes, key, param, fmt) {
-  if (!algo || !algo.oneway || !WW_STATELESS.test(algo.id)) {
-    return await algo.enc(bytes, key, param, fmt);
+
+function wwFallback(algo, bytes, key, param, fmt, resolve, reject, op) {
+  try {
+    var fn = (op === 'dec' && typeof algo.dec === 'function') ? algo.dec : algo.enc;
+    var arg = (op === 'dec' && isByteView(bytes)) ? bytesToStr(bytes) : bytes;
+    Promise.resolve(fn.call(algo, arg, key, param, fmt)).then(resolve, reject);
+  } catch (e) { reject(e); }
+}
+async function wwRun(algo, bytes, key, param, fmt, op) {
+  if (!wwEligible(algo) || !wwAvailable()) {
+    var fn0 = (op === 'dec' && typeof algo.dec === 'function') ? algo.dec : algo.enc;
+    var arg0 = (op === 'dec' && isByteView(bytes)) ? bytesToStr(bytes) : bytes;
+    return await fn0.call(algo, arg0, key, param, fmt);
   }
-  if (!wwAvailable()) return await algo.enc(bytes, key, param, fmt);
   var id = ++WW.seq;
   return await new Promise(function (resolve, reject) {
-    var timer = setTimeout(function () {
-      delete WW.pending[id];
-      WW.failed = true;                       /* 超时则本次与后续都回退主线程 */
-      algo.enc(bytes, key, param, fmt).then(resolve, reject);
-    }, 5000);
-    WW.pending[id] = {
-      resolve: function (v) { clearTimeout(timer); resolve(v); },
-      reject: function (e) { clearTimeout(timer); reject(e); }
+    var p = {
+      algo: algo, bytes: bytes, key: key, param: param, fmt: fmt, op: op,
+      acked: false, ackTimer: null, busyTimer: null,
+      resolve: function (v) { wwClearTimers(p); wwScheduleIdle(); resolve(v); },
+      reject: function (e) { wwClearTimers(p); wwScheduleIdle(); reject(e); }
     };
+    p.ackTimer = setTimeout(function () {
+      if (p.acked) return;
+      delete WW.pending[id];
+      wwKillWorker();
+      wwFallback(algo, bytes, key, param, fmt, p.resolve, p.reject, op);
+    }, WW_BOOT_MS);
+    WW.pending[id] = p;
     try {
+      var buf = isByteView(bytes) ? bytes.slice().buffer
+              : new Uint8Array(bytes || []).buffer;
       WW.worker.postMessage({
-        id: id, algoId: algo.id, op: 'enc',
-        bytes: Array.prototype.slice.call(bytes),
-        key: key || '', param: param || '', fmt: fmt || 'base64'
-      });
+        id: id, algoId: algo.id, op: op || 'enc', buf: buf,
+        key: key || '', param: param || '', fmt: fmt || 'base64',
+        asText: op === 'dec', budgetMs: wwBudgetMs(algo, param), memCapKB: wwMemCapKB(), warmBudgetMs: WW.warmDisabled ? 0 : warmMainBudgetMs()
+      }, [buf]);
     } catch (e) {
-      clearTimeout(timer); delete WW.pending[id];
-      algo.enc(bytes, key, param, fmt).then(resolve, reject);
+      wwClearTimers(p); delete WW.pending[id];
+      wwFallback(algo, bytes, key, param, fmt, p.resolve, p.reject, op);
     }
   });
 }
 
+function wwCancelPool(reason) {
+  for (var k in WW.pool) {
+    var slot = WW.pool[k];
+    try { if (slot.worker) slot.worker.terminate(); } catch (x) {}
+    if (slot.reject) slot.reject(new Error(reason));
+  }
+  WW.pool = {};
+}
+function wwPrepareBatchItem(seq, q) {
+  var item = {}, k;
+  for (k in q) if (k !== 'bytes' && k !== 'buf') item[k] = q[k];
+  var srcBuf = q.buf;
+  if (!(srcBuf instanceof ArrayBuffer)) {
+    srcBuf = srcBuf ? new Uint8Array(srcBuf).buffer
+           : isByteView(q.bytes) ? q.bytes.slice().buffer
+           : new Uint8Array(q.bytes || []).buffer;
+  }
+  item.buf = srcBuf;
+  return { id: seq, batch: [item], transfer: [srcBuf],
+           budgetMs: wwBudgetMs({ id: q.algoId }, q.param), memCapKB: wwMemCapKB() };
+}
+async function wwRunBatch(list) {
+  if (!wwAvailable()) return null;
+  var n = (list || []).length;
+  if (!n) return [];
+  var jobs = [], i;
+  for (i = 0; i < n; i++) {
+    jobs.push(new Promise(function (resolve, reject) {
+      var idx = jobs.length, seq = ++WW.poolSeq;
+      var slot = { worker: null, reject: reject };
+      WW.pool[seq] = slot;
+      var prepared;
+      try { prepared = wwPrepareBatchItem(seq, list[idx] || {}); }
+      catch (e) { delete WW.pool[seq]; reject(e); return; }
+      try {
+        var w = new Worker('crypto_worker.js');
+        slot.worker = w;
+        w.onmessage = function (e) {
+          var m = e.data || {};
+          if (m.kind === 'cancelled') { delete WW.pool[seq]; reject(new Error('__CANCELLED__')); return; }
+          if (m.id !== seq || !m.batch || !m.batch.length) return;
+          var x = m.batch[0];
+          delete WW.pool[seq];
+          try { w.terminate(); } catch (x2) {}
+          if (x && x.ok && x.outBuf) resolve({ ok: true, out: new Uint8Array(x.outBuf) });
+          else if (x && x.ok && Array.isArray(x.out)) resolve({ ok: true, out: new Uint8Array(x.out) });
+          else resolve({ ok: false, err: (x && x.err) || 'Worker 执行失败', code: (x && x.code) || 'runtime' });
+        };
+        w.onerror = function () {
+          delete WW.pool[seq];
+          try { w.terminate(); } catch (x3) {}
+          reject(new Error('批量子 Worker 加载失败'));
+        };
+        w.postMessage({ id: prepared.id, batch: prepared.batch,
+                        budgetMs: prepared.budgetMs, memCapKB: prepared.memCapKB }, prepared.transfer);
+      } catch (e2) { delete WW.pool[seq]; reject(e2); }
+    }));
+  }
+  return Promise.all(jobs);
+}
+
+// UI Entry Points: Encrypt, Decrypt And Timing Display.
 async function runEncrypt() {
   if (busy) return;
   var a = currentAlgo();
@@ -3240,15 +3664,15 @@ async function runEncrypt() {
   setMsg('');
   setBusy(true);
   jobStart();
+  timingStart();
   try {
     var key = els.key ? els.key.value : '';
+    key = keyInputForAlgo(a, key);
     var param = els.param ? els.param.value : '';
     var fmt = els.fmt ? els.fmt.value : 'base64';
     var key2 = els.key2 ? els.key2.value : '';
-    /* 【第 117 批修复】isSym 条目（77 个分组密码）本就没有 enc/dec，走下面
-       symEncrypt 统一引擎。第 68 批加这个检查时漏了豁免，于是点「加密」报
-       "只有解密，请点解密"、点「解密」又报"只有加密，请点加密"——两个按钮
-       互相踢皮球，分组密码整体不可用。ST 直连统一引擎所以一直测不到。 */
+    
+
     if (!a.isSym && typeof a.enc !== 'function') throw new Error(_tf('err.deconly', { algo: (a.name || a.id) }, '「' + (a.name || a.id) + '」只有解密操作，请点「解密」按钮'));
     if (a.isSym && typeof a.makeBlockFn !== 'function') throw new Error(_tf('err.kernel.miss', { algo: (a.name || a.id) }, '「' + (a.name || a.id) + '」分组密码内核缺失（makeBlockFn 不是函数）'));
     if (a.key && !key && !a.keyOptional) throw new Error(_tf('err.need.key', null, '请填写密钥'));
@@ -3257,10 +3681,11 @@ async function runEncrypt() {
     var bytes = getInputBytes();
     window._lastNonceWarning = null;
 
-    if (a.oneway && WW_STATELESS.test(a.id)) {
+    if (wwEligible(a)) {
       var res = await wwRun(a, bytes, key, param, fmt);
       renderOutput(bytesToStr(res));
-      setMsg('计算完成' + (wwAvailable() ? '（后台线程）' : ''), 'ok');
+      var mt = WW.lastMeta && WW.lastMeta.ms ? ' · ' + WW.lastMeta.ms + 'ms' : '';
+      setMsg('计算完成' + (wwAvailable() ? '（后台线程）' : '') + mt, 'ok');
       return;
     }
 
@@ -3275,17 +3700,13 @@ async function runEncrypt() {
       var tagLen = els.tagLen ? parseInt(els.tagLen.value, 10) : 16;
       var aad = els.aad ? els.aad.value : '';
       window.CURRENT_CONTAINER = cont;
-      /* IV 不再拼进密文头部：留空时自动生成并回写到 IV 输入框，由用户单独保存 */
-      /* b201：非 AEAD 模式开启 EtM 时，AAD 输入框是【显示】的（updateModePadUI），
-       * 但这里旧写法 `isAEAD(mode) ? (aad||param) : ''` 把用户填的 AAD 直接丢成
-       * 空串 —— 界面显示、底层 etmTag 也认 AAD，唯独 UI 层没传，等于摆设：
-       * 改 AAD 不影响标签，攻击者可任意替换上下文而认证照样通过（静默语义破坏）。
-       * 非 AEAD 分支只传 aad，不 fallback 到 param（param 是算法参数，语义不同，
-       * 掺进 MAC 会让改参数导致旧密文解不开）。EtM 关闭时 aadStr 不参与计算。 */
+      
+      
+
       var r = await symEncrypt(a, bytes, key, mode, padMode, ivHex, false,
         isAEAD(mode) ? (aad || param) : (aad || ''), saltHex, tagLen);
-      /* 「随机生成」密钥模式：把实际用到的密钥回写到密钥框并切到 Hex 原始密钥，
-         否则用户永远拿不到这次用的密钥，也无法解密。 */
+      
+
       if (window._lastRandKeyHex) {
         if (els.key) els.key.value = window._lastRandKeyHex;
         if (els.keyMode) els.keyMode.value = 'raw';
@@ -3293,7 +3714,7 @@ async function runEncrypt() {
       }
       var outBytes = r.ciphertext;
       if (cont === 'openssl') {
-        /* 必须用 symEncrypt 内部实际派生所用的 salt，不能另生成一个 */
+        
         var slt = (r.salt && r.salt.length === 8) ? r.salt : ((saltHex && hexToBytes(saltHex).length === 8) ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(8)));
         outBytes = opensslWrap(outBytes, slt);
         if (els.salt) els.salt.value = bytesToHex(slt);
@@ -3311,8 +3732,8 @@ async function runEncrypt() {
       } else if (cont === 'pgp') {
         if (els.salt) els.salt.value = '';
         renderOutput(pgpArmor(outBytes));
-        /* PGP Armor 只做 ASCII 装甲，不携带 IV——必须照常把 IV 回写到输入框，
-           否则解密时会误把密文头 16 字节当成 IV（旧格式回退），解出乱码。 */
+        
+
         if (r.iv && els.ivInfoBox) {
           if (!r.ivProvided && els.iv) els.iv.value = bytesToHex(r.iv);
           els.ivInfoBox.classList.remove('hidden');
@@ -3356,7 +3777,7 @@ async function runEncrypt() {
         var cek = await deriveKeyBytes(key, 32, null, null);
         var tok = await jweEncrypt(outBytes, cek, isAEAD(mode) ? (aad || param) : '', 'A256GCM');
         renderOutput(tok);
-        /* JWE 也要回写 IV：它的载荷是内层密文，解封后还要按原模式解密 */
+        
         if (r.iv && els.ivInfoBox) {
           if (!r.ivProvided && els.iv) els.iv.value = bytesToHex(r.iv);
           els.ivInfoBox.classList.remove('hidden');
@@ -3374,7 +3795,7 @@ async function runEncrypt() {
       if (r.iv && els.ivInfoBox) {
         if (!r.ivProvided && els.iv) {
           els.iv.value = bytesToHex(r.iv);
-          /* 这是自动填入的，下次加密不要复用它（见 _ivUserEdited 说明） */
+          
           resetIvEdited();
           els.ivInfoLabel.textContent = _t('iv.info.save', 'IV（Hex，已自动填入上方 IV 框，供保存；再次加密会自动换新的）：');
         } else {
@@ -3390,8 +3811,8 @@ async function runEncrypt() {
         (window._lastNonceWarning ? '　⚠ ' + window._lastNonceWarning : ''),
         window._lastNonceWarning ? 'err' : 'ok');
     } else {
-      /* 第 6 参：IV / Nonce / Tweak（Hex）。给独立算法一个与对称引擎同等的输入口，
-         否则凡是内部自动生成 nonce 的算法，加密完用户拿不到 nonce，解密就无从下手。 */
+      
+
       var ivUser = (els.iv && !els.ivField.classList.contains('hidden')) ? els.iv.value.trim() : '';
       var result = await a.enc(bytes, key, param, fmt, key2, ivUser);
       renderOutput(result);
@@ -3399,13 +3820,16 @@ async function runEncrypt() {
       setMsg('加密完成', 'ok');
     }
   } catch (e) {
-    /* 取消是用户主动行为，不应当成错误红字 */
+    TIMING.failed = true;
     if (e && e.message === '__CANCELLED__') {
       setMsg('已取消（未产生输出）', 'ok');
     } else {
       setMsg('错误：' + (typeof friendlyError === 'function' ? friendlyError(e) : (e && e.message ? e.message : e)), 'err');
     }
+    
+    if (els.output) els.output.value = '';
   } finally {
+    timingStop();
     setBusy(false);
     jobEnd();
   }
@@ -3417,16 +3841,35 @@ async function runDecrypt() {
   if (!a) return;
   setMsg('');
   setBusy(true);
+  timingStart();
   try {
-    if (a.oneway) throw new Error(_tf('err.nodec.hash', null, '单向哈希算法不支持解密'));
+    if (wwEligible(a) && WW_CME.test(a.id) && typeof a.dec === 'function') {
+      var t0 = els.input ? els.input.value : '';
+      var k0 = els.key ? els.key.value : '';
+      var p0 = els.param ? els.param.value : '';
+      var f0 = els.fmt ? els.fmt.value : 'base64';
+      var rd0 = await wwRun(a, strToBytes(t0), k0, p0, f0, 'dec');
+      renderOutput(bytesToStr(rd0));
+      if (els.ivInfoBox) els.ivInfoBox.classList.add('hidden');
+      setMsg('解密完成（后台线程）', 'ok');
+      return;
+    }
+    if (a.oneway) {
+      
+
+      var _m = '';
+      try { a.dec('', '', ''); } catch (ee) { _m = ee && ee.message ? ee.message : ''; }
+      throw new Error(_m || _tf('err.nodec.hash', null, '单向哈希不支持解密'));
+    }
     var key = els.key ? els.key.value : '';
+    key = keyInputForAlgo(a, key);
     var cont2 = els.container ? els.container.value : 'none';
     window.CURRENT_CONTAINER = cont2;
     window.CURRENT_ETM = els.etm ? els.etm.value : 'none';
     var param = els.param ? els.param.value : '';
     var fmt = els.fmt ? els.fmt.value : 'base64';
     var key2 = els.key2 ? els.key2.value : '';
-    /* 同上：isSym 豁免，见 runEncrypt 里的第 117 批说明 */
+    
     if (!a.isSym && typeof a.dec !== 'function') throw new Error(_tf('err.enconly', { algo: (a.name || a.id) }, '「' + (a.name || a.id) + '」只有加密操作，请点「加密」按钮'));
     if (a.isSym && typeof a.makeBlockFn !== 'function') throw new Error(_tf('err.kernel.miss', { algo: (a.name || a.id) }, '「' + (a.name || a.id) + '」分组密码内核缺失（makeBlockFn 不是函数）'));
     if (a.key && !key && !a.keyOptional) throw new Error(_tf('err.need.key', null, '请填写密钥'));
@@ -3439,22 +3882,19 @@ async function runDecrypt() {
       var mode = els.mode ? els.mode.value : 'GCM';
       var padMode = els.padding ? els.padding.value : 'PKCS7';
       var ivHex = (els.iv && !els.ivField.classList.contains('hidden')) ? els.iv.value : '';
-      /* Salt 框现在是 KDF 盐：无论哪种容器都要读，否则解密拿不到加密时的盐。
-         EVP 型容器会用密文头里的盐覆盖它。
-         框被清空时退回「本次会话最后一次加密用过的盐」——这样在同一页面里
-         加密完直接解密（忘了保存盐）也能正常解开。 */
+      
+
       var saltHex2 = (els.salt && els.salt.value.trim()) ? els.salt.value.trim()
         : (window._lastKdfSalt ? bytesToHex(window._lastKdfSalt) : '');
       var aad2 = els.aad ? els.aad.value : '';
       var cont3 = els.container ? els.container.value : 'none';
-      /* 文本型容器（PGP Armor / CryptoJS JSON / JWE）自带编码，
-         不能再按 fmt 做 base64/hex 解码，否则会把 ASCII 文本当成密文拆坏。
-         注意 cont3 必须先于 cipher 定义——var 提升会让它变成 undefined。 */
+      
+
       var cipher = (cont3 === 'pgp' || cont3 === 'cryptojs' || cont3 === 'jwe' || cont3 === 'json' || cont3 === 'pem')
         ? strToBytes(String(text))
         : bytesIn(text, fmt);
-      /* 解容器：openssl/cryptojs 要顺带取出 salt（密钥派生要用），
-         cryptojs 还会给出 iv，IV 框为空时自动填回 */
+      
+
       if (cont3 === 'openssl') {
         var u1 = opensslUnwrap(cipher);
         cipher = u1.ciphertext;
@@ -3468,7 +3908,7 @@ async function runDecrypt() {
       } else if (cont3 === 'pgp') {
         cipher = pgpDearchor(bytesToStr(cipher));
       } else if (cont3 === 'openssl-nosalt') {
-        /* 无盐 OpenSSL：密钥派生不得掺入任何盐，否则与加密端算出的密钥不一致 */
+        
         saltHex2 = '';
         if (els.salt) els.salt.value = '';
       } else if (cont3 === 'ivct') {
@@ -3491,8 +3931,8 @@ async function runDecrypt() {
       }
       var result;
       try {
-        /* b201：与加密侧对称，非 AEAD + EtM 时必须把用户填的 AAD 传进 MAC，
-           否则 AAD 绑定形同虚设。AEAD 分支保持原有的 param 回退不变。 */
+        
+
         result = await symDecrypt(a, cipher, key, mode, padMode, ivHex,
           isAEAD(mode) ? (aad2 || param) : (aad2 || ''), saltHex2);
       } catch (e) {
@@ -3512,8 +3952,12 @@ async function runDecrypt() {
       setMsg('解密完成', 'ok');
     }
   } catch (e) {
+    TIMING.failed = true;
+    if (e && e.message === '__CANCELLED__') { setMsg('已取消', 'err'); return; }
     setMsg('错误：' + (typeof friendlyError === 'function' ? friendlyError(e) : (e && e.message ? e.message : e)), 'err');
+    if (els.output) els.output.value = '';
   } finally {
+    timingStop();
     setBusy(false);
   }
 }
@@ -3574,8 +4018,8 @@ function doDownload() {
 function doClear() {
   if (els.input) els.input.value = '';
   if (els.output) els.output.value = '';
-  /* 安全收尾：清掉派生产物与口令残留。
-     _lastKdfSalt 要保留（同一会话内解密可能还需要），其余中间密钥一律丢弃。 */
+  
+
   try {
     if (typeof window !== 'undefined') {
       ['_lastDerivedKey', '_lastKeyBytes', '_lastKeyMaterial'].forEach(function (n) {
@@ -3583,7 +4027,7 @@ function doClear() {
         delete window[n];
       });
     }
-  } catch (e) { /* 清理失败不影响主流程 */ }
+  } catch (e) {  }
   if (els.key) els.key.value = '';
   if (els.key2) els.key2.value = '';
   if (els.param) els.param.value = '';
@@ -3609,25 +4053,22 @@ function init() {
     buildAlgoList();
     updateAlgoUI();
     if (els.algo) els.algo.addEventListener('change', updateAlgoUI);
-    /* 默认算法：AES-256（模式默认 GCM）。
-       下拉框选项按注册顺序填充，第一位是 Base64，若不显式设置就会默认停在
-       编码类算法上——用户打开页面第一个看到的不是加密，很反直觉。 */
+    
+
     if (els.algo) {
       setSelectValue(els.algo, DEFAULT_ALGO_ID);
       updateAlgoUI();
     }
-    /* 自定义选择器必须放在【默认算法设定之后】初始化：
-       它会读取 select 当前值来决定「默认展开哪个分类」和按钮显示的名称。
-       早于 setSelectValue 的话，读到的还是列表第一项（Base64），
-       于是默认展开的是「编码与古典密码」而非「对称加密」。 */
+    
+
     if (typeof initAlgoPicker === 'function') initAlgoPicker();
     if (els.mode) els.mode.addEventListener('change', updateModePadUI);
-    /* b201：AAD 现在真的参与 EtM 认证了，输入变化要即时刷新提示，
-       否则用户看不到「AAD 已绑定」的反馈，又会以为它是摆设。 */
+    
+
     if (els.aad) els.aad.addEventListener('input', function () {
       if (typeof refreshSecurity === 'function') refreshSecurity();
     });
-    /* 用户手动改过 EtM 之后就不再自动引导；同时立刻刷新 AAD 字段与安全提示 */
+    
     if (els.etm) els.etm.addEventListener('change', function () {
       ETM_USER_OVERRIDE = true;
       ETM_USER_CHOICE = els.etm.value;
@@ -3636,6 +4077,7 @@ function init() {
       if (els.aadField) els.aadField.classList.toggle('hidden',
         !(isAEAD(md) || (els.etm.value && els.etm.value !== 'none')));
       if (typeof refreshSecurity === 'function') refreshSecurity();
+      applyProMode();
     });
     if (els.file) els.file.addEventListener('change', function () {
       if (els.file.files && els.file.files[0]) loadFile(els.file.files[0]).then(function () { try { els.file.value = ''; } catch (e) {} });
@@ -3660,12 +4102,12 @@ function init() {
         }
       }
     });
-    /* 填充校验严格度：严格模式是防御 padding oracle 的正确姿势 */
+    
     if (els.padStrict) {
       var applyStrict = function () {
         var loose = els.padStrict.value === 'loose';
         if (typeof setPadStrict === 'function') setPadStrict(!loose);
-        /* 宽松模式本身就是 padding oracle 的攻击面，切换时明说 */
+        
         if (loose && typeof setMsg === 'function') {
           setMsg('已切到宽松模式：填充校验不过也照样返回，这会构成 Padding Oracle 攻击面。仅用于排查旧数据，生产环境请保持严格。', 'err');
         }
@@ -3673,7 +4115,7 @@ function init() {
       els.padStrict.addEventListener('change', applyStrict);
       applyStrict();
     }
-    /* nonce 复用检测开关 */
+    
     if (els.nonceGuard) {
       var applyGuard = function () {
         if (typeof setNonceGuardMode === 'function') setNonceGuardMode(els.nonceGuard.value);
@@ -3744,50 +4186,40 @@ function init() {
         set('verStress', (typeof BUILD_INFO !== 'undefined' ? BUILD_INFO.stress : 0));
         set('verSelf', (typeof BUILD_INFO !== 'undefined' ? BUILD_INFO.selfTest : 0));
       };
-      /* 注意：主逻辑加载时（readyState 已是 complete）会立刻执行 init，
-         而 crypto_core.js 尚未加载，此刻 ALGOS 还不完整（只有主逻辑自注册的那些）。
-         所以统计必须在「点开卡片时」才取——那时所有脚本都已就绪。 */
-      verCard.classList.add('hidden');      /* 确保初始收起 */
+      
+
+      verCard.classList.add('hidden');      
       verBadge.addEventListener('click', function () {
         var nowHidden = verCard.classList.toggle('hidden');
         if (!nowHidden) fillVer();
       });
     }
 
-    /* 容器 / 输出格式 / 标签长度 / nonce 档位 / 填充校验 变化后刷新安全提示 */
+    
+    var proChk = typeof document !== 'undefined' ? document.getElementById('proMode') : null;
+    if (proChk) {
+      try {
+        var saved = localStorage.getItem('LSCT_PRO_MODE');
+        if (saved !== null) { PRO_MODE = saved === '1'; proChk.checked = PRO_MODE; }
+      } catch (e) {}
+      if (proChk.addEventListener) proChk.addEventListener('change', function () {
+        setProMode(!!proChk.checked);
+      });
+      applyProMode();
+    }
+    
     ['container', 'fmt', 'tagLen', 'nonceGuard', 'padStrict', 'pad', 'mode', 'algo'].forEach(function (n) {
       var el = els[n] || (typeof document !== 'undefined' ? document.getElementById(n) : null);
       if (el) el.addEventListener('change', function () { refreshSecurity(); });
     });
     if (els.keyMode) {
-      var applyKeyMode = function () {
-        var m = els.keyMode.value;
-        if (typeof setKeyMode === 'function') setKeyMode(m);
-        var raw = (m === 'raw' || m === 'rawb64' || m === 'rawtext' || m === 'rawdec' || m === 'rand');
-        var KL = {
-          raw: '密钥（Hex 原始密钥）', rawb64: '密钥（Base64 原始密钥）',
-          rawtext: '密钥（文本原始密钥，UTF-8）', rawdec: '密钥（十进制数组，如 12,34,56）',
-          rand: '密钥（留空则自动生成随机密钥）'
-        };
-        var PH = {
-          raw: '例如 32 字节密钥 = 64 位 Hex', rawb64: 'Base64 字符串，解码后须等于算法要求的长度',
-          rawtext: '直接填文本，按 UTF-8 字节当密钥（弱，仅兼容旧系统）',
-          rawdec: '十进制数组，如 12,34,56，元素 0~255',
-          rand: '留空即可；加密后会把实际使用的密钥回写到本框'
-        };
-        if (els.keyLabel) els.keyLabel.textContent = raw ? (KL[m] || '密钥') : '密钥 / 口令';
-        if (els.key) els.key.placeholder = raw ? (PH[m] || '请输入原始密钥') : '输入口令';
-        ['kdfField', 'kdfHashField', 'kdfIterField', 'saltField'].forEach(function (n) {
-          var el = els[n] || (typeof document !== 'undefined' ? document.getElementById(n) : null);
-          if (el) el.classList.toggle('hidden', raw);
-        });
-        refreshSecurity();
-      };
+      
+      var applyKeyMode = function () { syncKeyModeUI(); };
       els.keyMode.addEventListener('change', applyKeyMode);
       applyKeyMode();
     }
     var KDF_COST_DEFAULT = { kdf2: '210000', argon2id: '2', argon2i: '2', argon2d: '2', scrypt: '14', bcrypt: '10', legacy: '', pbkdf1: '1000', bcryptpbkdf: '16', sp56a: '', sp56c: '', tls12: '', x942: '' };
-    var kdfCustom = {};      /* 记住用户在各档位手填过的参数，切换档位回来时保留 */
+    var kdfCustom = {};      
     var KDF_COST_LABEL = {
       kdf2: 'PBKDF2 迭代次数（建议 ≥ 210000）',
       argon2id: 'Argon2id 轮数 t（1~10，默认 2）',
@@ -3818,6 +4250,7 @@ function init() {
         if (legacy && typeof setMsg === 'function') {
           setMsg('注意：旧版派生（单次 SHA-256）抗不住暴力破解，仅用于解开历史密文。新数据请切回 Argon2id 或 PBKDF2。', 'err');
         }
+        applyProMode();
       };
       var applyHash = function () {
         if (typeof setKdfHash === 'function') setKdfHash(els.kdfHash.value);
@@ -3827,7 +4260,7 @@ function init() {
         if (fromUser && els.kdfIter.value !== '') kdfCustom['cost_' + m] = els.kdfIter.value;
         if (typeof setKdfIterations === 'function') setKdfIterations(els.kdfIter.value);
         if (typeof setKdfCost === 'function') setKdfCost(els.kdfIter.value);
-        /* 低迭代次数要明确警告：否则用户以为自己填的值生效了 */
+        
         if (typeof kdfIterWarning === 'function' && m === 'kdf2') {
           var w = kdfIterWarning();
           if (w && typeof setMsg === 'function') setMsg('警告：' + w, 'err');
@@ -3858,7 +4291,18 @@ function init() {
         setMsg('正在运行自检…', '');
         setBusy(true);
         try {
-          var r = await runSelfTest();
+          wwRunBatch([
+            { algoId: 'sha256', op: 'enc', bytes: [0, 1, 2, 3], fmt: 'hex' },
+            { algoId: 'md5', op: 'enc', bytes: [0, 1, 2, 3], fmt: 'hex' },
+            { algoId: 'sha1', op: 'enc', bytes: [0, 1, 2, 3], fmt: 'hex' }
+          ]);
+        } catch (e) {}
+        try {
+          var r = await runSelfTest(function (done, total, name) {
+            setMsg('正在自检… ' + done + '/' + total + '（' + name + '）', '');
+          });
+          if (!r || !Array.isArray(r.kat) || !Array.isArray(r.rt))
+            throw new Error('自检返回结构异常');
           var esc = function (s) { return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
           var html = '<b>汇总：通过 ' + r.passed + ' · 失败 ' + r.failed + ' · 跳过 ' + r.skipped + '</b><br><br>';
@@ -3873,7 +4317,7 @@ function init() {
           if (badRt.length === 0) {
             html += '✓ 全部 ' + r.rt.length + ' 个对称算法通过<br>';
           } else {
-            /* 把相同原因归并，避免 39 行刷屏；同因只列一次原因，其余标"同上" */
+            
             var seen = {};
             r.rt.forEach(function (x) {
               html += (x.ok ? '✓ ' : '✗ ') + esc(x.name);
@@ -3889,12 +4333,20 @@ function init() {
           setMsg(r.failed === 0 ? '自检完成：全部通过' : '自检完成：有 ' + r.failed + ' 项未通过',
             r.failed === 0 ? 'ok' : 'err');
         } catch (e) {
-          setMsg('自检出错：' + (e && e.message ? e.message : e), 'err');
+          var em = e && e.message ? e.message : String(e);
+          var esc2 = function (s) { return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+          if (els.selftestOut) {
+            els.selftestOut.innerHTML = '<b>自检异常</b><br>' + esc2(em);
+            els.selftestBox.classList.remove('hidden');
+          }
+          setMsg('自检出错：' + em, 'err');
         } finally {
           setBusy(false);
         }
       });
     }
+    timingInit();
     if (els.btnEnc) els.btnEnc.addEventListener('click', runEncrypt);
     if (els.btnDec) els.btnDec.addEventListener('click', runDecrypt);
     if (els.btnClear) els.btnClear.addEventListener('click', doClear);
@@ -3904,25 +4356,17 @@ function init() {
     if (!window.crypto || !crypto.subtle) setMsg('提示：当前环境不支持 Web Crypto，部分算法不可用。', 'err');
   } catch (e) { if (window.onerror) window.onerror(e.message, 'init', 0, 0, e); }
 }
-/* 仅在浏览器主线程里自动初始化；Worker / Node 环境没有 document，
-   只加载算法定义供 importScripts 后调用，不能执行 UI 初始化。
-   加这个守卫是为了让本文件能被 Web Worker 直接 importScripts。 */
+
 if (typeof document !== 'undefined' && document.readyState !== undefined) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  if (typeof mainWarmIdle === 'function') setTimeout(mainWarmIdle, 400);
 }
 
-/* ============================================================
- * A 组：Encrypt-then-MAC 包装层（RFC 7366）
- * 包在 symEncrypt/symDecrypt 外面，一次实现覆盖全部无认证模式
- * （CBC/CFB/OFB/CTR/ECB/PCBC/LRW/CTS×3/CFB8/CFB1/XTS/IGE/biIGE）。
- * AEAD 模式本身已有认证，不重复附加。
- * ============================================================ */
 function currentEtm() {
   return (typeof CURRENT_ETM !== 'undefined' && CURRENT_ETM) ? CURRENT_ETM : 'none';
 }
-/* EtM 的 MAC 密钥用「不带 salt/容器」的独立派生，保证加解密两侧一致
-   （与模式内部的密钥派生相互独立，不受 XTS/LRW 双倍密钥影响）。 */
+
 async function etmMacKey(key, algo) {
   return await deriveKeyBytes(key, algo.keyLen);
 }
@@ -3940,9 +4384,8 @@ async function symDecrypt(algo, cipher, key, mode, padMode, ivHex, aadStr, saltH
   var etm = currentEtm();
   if (etm !== 'none' && !isAEAD(mode)) {
     var mk2 = await etmMacKey(key, algo);
-    /* IV 必须与加密侧 r.iv 的语义严格一致：ECB 无 IV（加密侧给出 null），
-       这里若把用户填进 IV 框的值也算进去，MAC 就会对不上而误判为篡改。
-       XTS/LRW 的 tweak 和 IGE/biIGE 的长 IV 仍按用户填写的值参与。 */
+    
+
     var ivB = (mode === 'ECB') ? null : (ivHex ? hexToBytes(ivHex) : null);
     cipher = etmSplit(etm, mk2, ivB, strToBytes(aadStr || ''), cipher);
   }

@@ -1,3 +1,29 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo.js —— 算法说明（ALGOS[i].info）的多语言翻译（第一片：编码 / 校验和）
  *
  * 为什么单独一个文件：
@@ -19,10 +45,10 @@
 (function () {
   'use strict';
 
-  /* 每条 8 种语言，顺序见上面第 3 条。 */
+  
   var INFO = {
 
-    /* ========== 编码 ========== */
+    
     'base64': ['标准 Base64 编码，输入文本按 UTF-8 处理。',
       '標準 Base64 編碼，輸入文字以 UTF-8 處理。',
       'Standard Base64 encoding; input text is treated as UTF-8.',
@@ -257,7 +283,7 @@
       'Base58 mit zusätzlicher 4-Byte-Prüfsumme (die ersten 4 Bytes von SHA-256d), verwendet für Bitcoin-Adressen und WIF-Private-Keys.\n[Verifiziert] Offizielle Botan-Vektoren base58c.vec 4/4 (einschließlich leerer Eingabe → 3QJmnh).\n[Hinweis] Text im Eingabefeld wird als UTF-8-Bytes behandelt; um rohe Bytes zu kodieren, die Hex-Eingabe aktivieren.',
       'Base58 с добавленной 4-байтовой контрольной суммой (первые 4 байта SHA-256d), используется для адресов Bitcoin и приватных ключей WIF.\n[Проверено] Официальные векторы Botan base58c.vec 4/4 (включая пустой ввод → 3QJmnh).\n[Примечание] Текст в поле ввода берётся как байты UTF-8; для кодирования исходных байтов отметьте ввод Hex.'],
 
-    /* ========== 校验和 ========== */
+    
     'crc32': ['CRC32（IEEE 802.3）：循环冗余校验，用于检测传输/存储中的意外改动。不是密码学算法，不能防篡改——需要防篡改请改用 HMAC 或 AEAD。',
       'CRC32（IEEE 802.3）：循環冗餘檢查，用於偵測傳輸/儲存中的意外變更。不是密碼學演算法，不能防竄改——需要防竄改請改用 HMAC 或 AEAD。',
       'CRC32 (IEEE 802.3): a cyclic redundancy check for detecting accidental changes during transmission or storage. It is not a cryptographic algorithm and cannot prevent tampering — use HMAC or an AEAD if you need that.',
@@ -349,11 +375,11 @@
       '24-битовый CRC. OpenPGP (RFC 4880 §6.1) использует его для проверки данных Radix-64 в ASCII Armor; 3 байта затем кодируются в 4 символа Base64 (префикс "="). Полином 0x1864CFB, начальное значение 0xB704CE, без отражения и без финального XOR, поэтому пустой ввод даёт 0xB704CE. Все векторы Botan проходят. CRC лишь обнаруживает ошибки; он не является MAC.']
   };
 
-  /* ---- 挂载到 I18N（惰性：i18n.js 可能在本文件之后才定义） ---- */
+  
   var I18N = window.I18N || (window.I18N = {});
   var TABLES = I18N.__ALGO_TABLES || (I18N.__ALGO_TABLES = []);
   TABLES.push(INFO);
-  I18N.__ALGO_INFO_SELF = INFO;   /* 供测试逐片校验「译文原文 vs 运行期 info」是否漂移 */
+  I18N.__ALGO_INFO_SELF = INFO;   
 
   function langIndex() {
     if (!I18N.LANGS || typeof I18N.get !== 'function') return -1;
@@ -380,7 +406,7 @@
     return fallback;
   };
 
-  /* 已收录条目数（供覆盖率测试统计，不含测试里的重复计数） */
+  
   I18N.algoInfoCount = function () {
     var n = 0, seen = {};
     for (var t = 0; t < TABLES.length; t++) {

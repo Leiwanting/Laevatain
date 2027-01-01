@@ -23,22 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Feldman VSS 可验证秘密共享 + Pedersen DKG 分布式密钥生成
- * 在 secp256k1 上实现（复用项目已验证的 EC）。验证 24/24。
- * ⚠ 份额编号从【1】开始 —— 从 0 开始会让第 0 份等于 a_0 本身，直接泄露秘密。
- * ⚠ 重构需【至少 t+1】份，少于 t+1 会静默给出错误结果（不报错）。
- * ============================================================ */
-/* ========== Feldman VSS 可验证秘密共享 + Pedersen DKG 分布式密钥生成 ==========
-   全部运算在 secp256k1 上（复用项目已验证的 EC 实现），标量运算模群阶 n。
-   三处必须注意：
-   1) 份额编号从【1】开始，不能从 0 开始 —— i=0 会拿到 a_0 本身，
-      直接泄露秘密。这是实现里最常见的致命错误。
-   2) 验证等式是  share_i·G == Σ_j (i^j)·C_j  （j = 0..t），
-      注意 (i^0)=1，所以 C_0 = secret·G 也参与。
-   3) 重构用【Lagrange 插值在 x=0 处求值】，不是在任意点。
-      t+1 个份额才能唯一确定 t 次多项式；少于 t+1 个会得到错误结果
-      （且这个错不会报错，只会静默给出错的秘密）。 */
+
 function vssC() { return CURVES.k1; }
 function vssG() { var C = vssC(); return { x: C.gx, y: C.gy }; }
 function vssMod(a, m) { var r = a % m; return r < 0n ? r + m : r; }
@@ -63,9 +48,7 @@ function vssRand() {
   var x = v % C.n; if (x === 0n) x = 1n;
   return x;
 }
-/* 雅可比累加 —— VSS/DKG 原先用仿射 C.add 循环，每次加法 1 次模逆；
-   n 个参与者的 DKG 要做 n*(t+1) 次加法，模逆次数是瓶颈（实测 179 ms）。
-   改为全程雅可比累加，末尾只做 1 次模逆。 */
+
 function vssJacZero() { return { x: 0n, y: 0n, z: 0n }; }
 function vssJacAdd(C, acc, P) { return C.addJacobian(acc, P); }
 function vssJacToAff(C, R) {
@@ -73,7 +56,7 @@ function vssJacToAff(C, R) {
   var p = C.p, zi = vssInv(R.z, p), zi2 = vssMod(zi * zi, p), zi3 = vssMod(zi2 * zi, p);
   return { x: vssMod(R.x * zi2, p), y: vssMod(R.y * zi3, p) };
 }
-/* 生成 t 次多项式（a_0 = secret），返回 n 份份额（编号 1..n）与承诺 */
+
 function vssShare(secret, t, n) {
   var C = vssC(), i, j;
   if (t < 1) throw new Error('门限 t 至少为 1');
@@ -89,7 +72,7 @@ function vssShare(secret, t, n) {
   }
   return { shares: shares, commits: commits, poly: a };
 }
-/* 验证单份份额：share·G == Σ_j i^j · C_j */
+
 function vssVerifyShare(share, commits) {
   var C = vssC(), j;
   var lhs = C.mulJacobian(share.value, vssG());
@@ -101,7 +84,7 @@ function vssVerifyShare(share, commits) {
   var rhs = vssJacToAff(C, acc);
   return lhs.x === rhs.x && lhs.y === rhs.y;
 }
-/* Lagrange 插值在 x=0 求值 —— 需至少 t+1 = commits.length 份份额 */
+
 function vssRecover(shares, t) {
   var C = vssC(), i, j;
   if (shares.length <= t) throw new Error('至少需要 ' + (t + 1) + ' 份份额才能重构（当前 ' + shares.length + ' 份）');
@@ -119,7 +102,7 @@ function vssRecover(shares, t) {
   }
   return secret;
 }
-/* Pedersen DKG：每个参与者各自做一次 Feldman VSS，最终共享秘密 = 各家常数项之和 */
+
 function vssDkg(t, n) {
   var C = vssC(), i, j, p;
   var dealers = [], allShares = [], sumCommits = null;
@@ -181,7 +164,7 @@ reg({ id: 'vss', name: 'Feldman VSS 可验证秘密共享', group: '分布式与
     var re = /份额\s*#(\d+)\s*=\s*(\d+)/g, mm, shares = [];
     while ((mm = re.exec(txt)) !== null) shares.push({ index: parseInt(mm[1], 10), value: BigInt(mm[2]) });
     if (!shares.length) {
-      /* 也支持直接粘贴「序号:值」或「序号,值」多行 */
+      
       var re2 = /^\s*(\d+)\s*[:,]\s*(\d+)\s*$/gm;
       while ((mm = re2.exec(txt)) !== null) shares.push({ index: parseInt(mm[1], 10), value: BigInt(mm[2]) });
     }

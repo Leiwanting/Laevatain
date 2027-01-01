@@ -1,20 +1,29 @@
-/* i18n.js —— 界面多语言（十二门语言）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计原则（改动前请先读）：
- * 1. 只翻译「界面外壳」——标签、按钮、提示、侧边栏。
- *    算法名、模式缩写（GCM/CBC/PKCS7…）、版本号一律不翻译：它们是专有名词，
- *    翻译会让用户无法与官方文档和别的工具对上号。
- * 2. 缺译回退链：当前语言 → 英文(en) → 中文(zh-CN)，绝不渲染 undefined 或空串。
- *    es / pt-BR / it / id 为后加语言，算法说明的增量表仍是 8 列，越界时由
- *    I18N.algoInfo 回退英文，不机翻、不塞半通不通的译文。
- * 3. 语言选择存 localStorage（键名 CRYPTO_TOOLBOX_LANG）；读取失败时按 zh-CN 处理。
- *    只存语言代码，不存任何密钥、明文或运算结果。
- * 4. 三段 <details> 长说明与法律声明已收进 doc.* 键，提供
- *    zh / en / es / pt-BR / it / id 六语；其余语言缺译时回退英文，
- *    而不是退回中文墙。算法说明同理：后加语言一律回退英文。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 用法：I18N.t('btn.enc') / I18N.set('en') / I18N.apply()
- */
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -33,7 +42,7 @@
     { code: 'id',    native: 'Bahasa Indonesia', short: 'ID' }
   ];
 
-  /* 每个键 12 种语言，顺序与 LANGS 一致。缺语言就补在这里，别在别处打补丁。 */
+  
   var T = {
     'app.name': ['加密工具箱', '加密工具箱', 'Crypto Toolbox', '暗号ツールボックス', '암호 도구상자', 'Boîte à outils crypto', 'Krypto-Werkzeugkasten', 'Крипто-инструменты', 'Caja de herramientas criptográficas', 'Caixa de ferramentas criptográficas', 'Scatola degli strumenti crittografici', 'Kotak Alat Kriptografi'],
     'app.title': ['加密 / 解密工具', '加密 / 解密工具', 'Encrypt / Decrypt', '暗号化 / 復号ツール', '암호화 / 복호화', 'Chiffrer / Déchiffrer', 'Ver-/Entschlüsseln', 'Шифрование / Дешифрование', 'Cifrar / Descifrar', 'Criptografar / Descriptografar', 'Cifra / Decifra', 'Enkripsi / Dekripsi'],
@@ -43,6 +52,7 @@
     'splash.skip': ['点击跳过', '點擊跳過', 'Tap to skip', 'タップでスキップ', '탭하여 건너뛰기', 'Appuyez pour passer', 'Tippen zum Überspringen', 'Нажмите, чтобы пропустить', 'Toca para omitir', 'Toque para pular', 'Tocca per saltare', 'Ketuk untuk melewati'],
     'label.algo': ['算法', '演算法', 'Algorithm', 'アルゴリズム', '알고리즘', 'Algorithme', 'Algorithmus', 'Алгоритм', 'Algoritmo', 'Algoritmo', 'Algoritmo', 'Algoritma'],
     'label.key': ['密钥', '金鑰', 'Key', '鍵', '키', 'Clé', 'Schlüssel', 'Ключ', 'Clave', 'Chave', 'Chiave', 'Kunci'],
+    'label.promode': ['专业模式：显示全部参数框', '專業模式：顯示全部參數框', 'Pro mode: show all parameter fields', 'プロモード：全パラメータ欄を表示', '프로 모드: 모든 매개변수 필드 표시', 'Mode pro : afficher tous les champs', 'Profi-Modus: alle Parameterfelder anzeigen', 'Профи-режим: показать все поля параметров', 'Modo pro: mostrar todos los campos', 'Modo pro: mostrar todos os campos', 'Modalità pro: mostra tutti i campi', 'Mode pro: tampilkan semua kolom'],
     'label.key2': ['第二密钥', '第二金鑰', 'Second key', '第二鍵', '두 번째 키', 'Seconde clé', 'Zweiter Schlüssel', 'Второй ключ', 'Segunda clave', 'Segunda chave', 'Seconda chiave', 'Kunci kedua'],
     'label.param': ['参数', '參數', 'Parameters', 'パラメータ', '매개변수', 'Paramètres', 'Parameter', 'Параметры', 'Parámetros', 'Parâmetros', 'Parametri', 'Parameter'],
     'label.mode': ['加密模式', '加密模式', 'Cipher mode', '暗号モード', '암호 모드', 'Mode de chiffrement', 'Verschlüsselungsmodus', 'Режим шифрования', 'Modo de cifrado', 'Modo de cifra', 'Modalità di cifratura', 'Mode cipher'],
@@ -99,6 +109,9 @@
     'btn.clear': ['清空', '清空', 'Clear', 'クリア', '지우기', 'Effacer', 'Leeren', 'Очистить', 'Limpiar', 'Limpar', 'Pulisci', 'Bersihkan'],
     'btn.clearnonce': ['清空 nonce 记录', '清空 nonce 記錄', 'Clear nonce log', 'nonce 記録を消去', 'nonce 기록 삭제', 'Effacer nonce', 'Nonce-Log leeren', 'Очистить журнал nonce', 'Limpiar registro de nonce', 'Limpar registro de nonce', 'Pulisci registro nonce', 'Bersihkan catatan nonce'],
     'btn.selftest': ['内置自检', '內建自檢', 'Self-test', '自己診断', '자체 점검', 'Auto-test', 'Selbsttest', 'Самопроверка', 'Autoprueba', 'Autoteste', 'Autotest', 'Uji mandiri'],
+    'lbl.timing': ['生成耗时', '生成耗時', 'Elapsed', '処理時間', '소요 시간', 'Temps écoulé', 'Laufzeit', 'Затраченное время', 'Tiempo empleado', 'Tempo decorrido', 'Tempo impiegato', 'Waktu proses'],
+    'tip.timing': ['切换显示单位 ms / s', '切換顯示單位 ms / s', 'Toggle unit ms / s', '単位 ms / s を切替', '단위 ms / s 전환', 'Basculer unité ms / s', 'Einheit ms / s umschalten', 'Переключить единицы мс / с', 'Cambiar unidad ms / s', 'Alternar unidade ms / s', 'Cambia unità ms / s', 'Ganti satuan ms / s'],
+    'timing.fail': ['失败', '失敗', 'failed', '失敗', '실패', 'échec', 'fehlgeschlagen', 'ошибка', 'fallo', 'falha', 'fallito', 'gagal'],
     'btn.cancel': ['取消', '取消', 'Cancel', 'キャンセル', '취소', 'Annuler', 'Abbrechen', 'Отмена', 'Cancelar', 'Cancelar', 'Annulla', 'Batal'],
     'btn.copy': ['复制结果', '複製結果', 'Copy result', '結果をコピー', '결과 복사', 'Copier', 'Ergebnis kopieren', 'Копировать', 'Copiar resultado', 'Copiar resultado', 'Copia risultato', 'Salin hasil'],
     'btn.download': ['下载结果', '下載結果', 'Download', 'ダウンロード', '다운로드', 'Télécharger', 'Herunterladen', 'Скачать', 'Descargar', 'Baixar', 'Scarica', 'Unduh'],
@@ -319,15 +332,16 @@
   }
 
   function persist(c) {
-    try { localStorage.setItem(STORE_KEY, c); } catch (e) { /* 隐私模式下忽略 */ }
+    try { localStorage.setItem(STORE_KEY, c); } catch (e) {  }
   }
 
   function t(key) {
     var row = T[key];
-    if (!row) return key;                       /* 未收录的键：原样返回，不渲染 undefined */
+    if (!row) return key;                       
     var idx = indexOf(cur);
     if (idx < 0) idx = 0;
     var v = row[idx];
+    
     /* 缺译优先回退英文；英文也缺才回退中文（doc.* 的长文靠这条避免中文墙） */
     if (v === undefined || v === null || v === '') v = row[2];
     if (v === undefined || v === null || v === '') v = row[0];
@@ -339,12 +353,12 @@
     return -1;
   }
 
-  /* 应用到 DOM：只处理标了 data-i18n / data-i18n-ph / data-i18n-title 的元素 */
+  
   function apply(root) {
     var scope = root || document;
     each(scope, '[data-i18n]', function (el) {
       var v = t(el.getAttribute('data-i18n'));
-      if (el.tagName === 'OPTION' || el.tagName === 'INPUT') { /* value 不动 */ }
+      if (el.tagName === 'OPTION' || el.tagName === 'INPUT') {  }
       el.textContent = v;
     });
     each(scope, '[data-i18n-ph]', function (el) {
@@ -353,16 +367,15 @@
     each(scope, '[data-i18n-title]', function (el) {
       el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
     });
-    /* data-i18n-html：整段含内联标签（<b>/<code>）的静态文案。
-       值全部来自本文件内置常量，不含任何用户输入，故可安全写入 innerHTML。
-       注意：它替换后，段内带 id 的动态元素会被重建——页面须在 onChange 里重新填充。 */
+    
+
     each(scope, '[data-i18n-html]', function (el) {
       el.innerHTML = t(el.getAttribute('data-i18n-html'));
     });
     each(scope, '[data-i18n-aria]', function (el) {
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
     });
-    /* 侧边栏里的 tip 文本也要跟着换 */
+    
     each(scope, '[data-i18n-tip]', function (el) {
       el.setAttribute('data-tip', t(el.getAttribute('data-i18n-tip')));
     });
@@ -377,9 +390,8 @@
   function each(scope, sel, fn) {
     var list = scope.querySelectorAll ? scope.querySelectorAll(sel) : [];
     for (var i = 0; i < list.length; i++) {
-      /* data-i18n-off="1"：该元素已被「算法专属文案」接管（如 AES-256 的
-         「密钥（任意字符串，SHA-256 派生 32 字节）」），通用翻译不得覆盖它，
-         否则会把算法专属提示冲成泛泛的「密钥」（第 125 批踩过）。 */
+      
+
       var el = list[i];
       if (el && el.getAttribute && el.getAttribute('data-i18n-off') === '1') continue;
       fn(el);
@@ -393,7 +405,7 @@
     persist(code);
     apply(document);
     for (var i = 0; i < listeners.length; i++) {
-      try { listeners[i](code, changed); } catch (e) { /* 单个监听失败不影响其余 */ }
+      try { listeners[i](code, changed); } catch (e) {  }
     }
     return true;
   }
@@ -410,9 +422,8 @@
     get: function () { return cur; },
     apply: apply,
     init: init,
-    /* 【第 154 批】安全提示（securityAudit）的多语言查询。
-     * 增量表：查不到就返回中文原文 fallback，绝不渲染成 undefined。
-     * 表在 Multilingual/i18n_sec.js（window.__I18N_SEC），未加载时静默回退。 */
+    
+
     sec: function (key, field, fallback) {
       try {
         var T2 = (typeof window !== 'undefined') ? window.__I18N_SEC : null;
@@ -422,7 +433,7 @@
         var idx = indexOf(cur);
         if (idx < 0) idx = 0;
         var v = row[idx];
-        if (v === undefined || v === null || v === '') v = row[2];   /* 越界回退英文 */
+        if (v === undefined || v === null || v === '') v = row[2];   
         if (v === undefined || v === null || v === '') v = row[0];
         if (v === undefined || v === null || v === '') return fallback;
         return v;

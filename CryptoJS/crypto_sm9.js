@@ -23,41 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SM9 标识密码（GM/T 0044-2016）—— R-ate 配对，BN 曲线
- * ------------------------------------------------------------
- * 本文件为 SM9 专项实现文件（与 crypto_sphincs+.js 同样的组织形式）。
- *
- * 【常量来源】全部取自 gmalg（纯 Python 国密实现）的 SM9BNBP，
- *   并已做自洽性校验：a = 6t+2 与 t 吻合、G1/G2 在各自曲线上。
- *   曲线参数（GM/T 0044 标准的公开值）：
- *     t = 0x600000000058F98A
- *     p = 36t^4 + 36t^3 + 24t^2 + 6t + 1
- *     n = 36t^4 + 36t^3 + 18t^2 + 6t + 1
- *     b = 5（G1，在 F_p 上）；G2 的曲线常数 b' = 5·u（在 F_p2 上）
- *
- * 【与 BLS12-381 / BN254 的关键差异】
- *   1) ⚠ F_p2 = F_p[u]/(u^2 + 2)，即【u^2 = -2】，不是常见的 u^2 = -1。
- *      （gmalg 里 PrimeField2._ALPHA = -2；而 BLS12-381 / BN254 都是 u^2 = -1。）
- *      写错不会报错，只会让 G2 的点全部"不在曲线上"，且静默全错。
- *   2) ⚠ 元素字节序：gmalg 内部用 (c1, c0)（u 系数在前），
- *      本文件统一用标准的 (c0, c1)（常数项在前），常量导入时已做交换，
- *      并由 isvalid 校验确认。这也是混用时最常见的坑。
- *   3) 塔是 2-4-12（F_p4 = F_p2[v]/(v^2-u)，F_p12 = F_p4[w]/(w^3-v)），
- *      不是 BLS12-381 那样的 2-6-12。
- *   4) 用的是 R-ate 配对，循环参数 a = 6t+2（t 为正时）。
- *
- * 【⚠ 重要：本文件当前【未注册任何算法】，因为完整 SM9 还包含
- *   KGC 密钥生成、H1/H2 哈希到曲线、封装/解封等，需要逐项与 gmalg
- *   交叉验证。后续在此文件内继续实现，不占用 crypto_extraN。】
- * ============================================================ */
+
 var SM9_P = 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457dn;
 var SM9_N = 0xb640000002a3a6f1d603ab4ff58ec74449f2934b18ea8beee56ee19cd69ecf25n;
 var SM9_T = 0x600000000058f98an;
 var SM9_B = 5n;
-var SM9_A = 0x2400000000215d93en;            /* ate 循环参数 = 6t + 2 */
+var SM9_A = 0x2400000000215d93en;            
 var SM9_G1 = [0x93de051d62bf718ff5ed0704487d01d6e1e4086909dc3280e8c4e4817c66ddddn, 0x21fe8dda4f21e607631065125c395bbc1c1c00cbfa6024350c464cd70a3ea616n];
-/* 注意：gmalg 内部是 (c1, c0)，这里已交换成标准的 (c0, c1) */
+
 var SM9_G2 = [[0x3722755292130b08d2aab97fd34ec120ee265948d19c17abf9b7213baf82d65bn, 0x85aef3d078640c98597b6027b441a01ff1dd2c190f5e93c454806c11d8806141n], [0xa7cf28d519be3da65f3170153d278ff247efba98a71a08116215bba5c999a7c7n, 0x17509b092e845c1266ba0d262cbee6ed0736a96fa347c8bd856dc76b84ebeb96n]];
 var SM9_NEG2 = 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457bn;
 var SM9_INV_NEG2 = 0x5b2000000151d378eb01d5a7fac763a290f949a58d3d776df2b7cd93f1a8a2ben;
@@ -71,25 +44,24 @@ function sm9fqInv(a) {
   if (r !== 1n) throw new Error('FQ 求逆失败');
   return sm9fq(t);
 }
-/* FQ2 = FQ[u]/(u^2 + 1) */
+
 function sm9f2(a0, a1) { return [sm9fq(a0), sm9fq(a1)]; }
 var SM9_F2_ZERO = [0n, 0n];
 function sm9f2add(a, b) { return [sm9fq(a[0] + b[0]), sm9fq(a[1] + b[1])]; }
 function sm9f2sub(a, b) { return [sm9fq(a[0] - b[0]), sm9fq(a[1] - b[1])]; }
 function sm9f2eq(a, b) { return a[0] === b[0] && a[1] === b[1]; }
-/* (a0 + a1·u)(b0 + b1·u)，其中 u^2 = -2
-   ⇒ 常数项 a0b0 - 2·a1b1，u 系数 a0b1 + a1b0 */
+
 function sm9f2mul(a, b) {
   return [sm9fq(a[0] * b[0] - 2n * a[1] * b[1]), sm9fq(a[0] * b[1] + a[1] * b[0])];
 }
 function sm9f2mulScalar(a, k) { return [sm9fq(a[0] * k), sm9fq(a[1] * k)]; }
-/* 范数 N(a) = a0^2 + 2·a1^2（因为 u^2 = -2，共轭是 a0 - a1·u） */
+
 function sm9f2inv(a) {
   var d = sm9fqInv(sm9fq(a[0] * a[0] + 2n * a[1] * a[1]));
   return [sm9fq(a[0] * d), sm9fq(-a[1] * d)];
 }
 function sm9f2div(a, b) { return sm9f2mul(a, sm9f2inv(b)); }
-/* G1（FQ 上），y^2 = x^3 + 5 */
+
 function sm9g1Add(P, Q) {
   if (P === null) return Q;
   if (Q === null) return P;
@@ -113,7 +85,7 @@ function sm9g1IsOn(P) {
   if (P === null) return true;
   return sm9fq(P[1] * P[1] - P[0] * P[0] * P[0] - BigInt(SM9_B)) === 0n;
 }
-/* G2（FQ2 上），y^2 = x^3 + (5, 0) */
+
 function sm9g2Add(P, Q) {
   if (P === null) return Q;
   if (Q === null) return P;
@@ -133,11 +105,7 @@ function sm9g2Mul(P, k) {
   while (e > 0n) { if (e & 1n) res = sm9g2Add(res, base); base = sm9g2Add(base, base); e >>= 1n; }
   return res;
 }
-/* ⚠ G2 的曲线常数不是 b=5，而是 b' = 5·u（标准 (c0,c1) 记法下为 [0, 5]）。
-   推导与实测：gmalg 的 ec2.b = (5, 0)，但它的元组是【(c1, c0)】，
-   换成标准顺序就是 (0, 5)。我第一版直接沿用 [5, 0]，
-   结果 y^2 与 x^3+5 的差恰好是 (-5, +5) —— 差值恒定而非常数倍，
-   这种"差一点点"最容易让人以为是舍入或溢出，其实是常数写错了位置。 */
+
 function sm9g2IsOn(P) {
   if (P === null) return true;
   var l = sm9f2mul(P[1], P[1]);
@@ -145,50 +113,38 @@ function sm9g2IsOn(P) {
   return sm9f2eq(l, r);
 }
 
-/* ============================================================
- * 塔域：F_p4 = F_p2[v]/(v^2 - u)，F_p12 = F_p4[w]/(w^3 - v)
- * ------------------------------------------------------------
- * 统一约定：数组【索引 0 是常数项（最低次）】，与 gmalg 的元组顺序
- *   （最后一项才是常数项）【相反】。导入/比对参考向量时已做翻转。
- *   F_p2 元素 [c0, c1]  = c0 + c1·u，u^2 = -2
- *   F_p4 元素 [c0, c1]  = c0 + c1·v，v^2 = u
- *   F_p12 元素 [c0,c1,c2] = c0 + c1·w + c2·w^2，w^3 = v
- * ============================================================ */
-var SM9_F2_U = [0n, 1n];                 /* u */
-var SM9_F4_V = [SM9_F2_ZERO.slice(), [1n, 0n]];  /* v = (0) + (1)·v，其 F_p2 系数为 1 */
+var SM9_F2_U = [0n, 1n];                 
+var SM9_F4_V = [SM9_F2_ZERO.slice(), [1n, 0n]];  
 function sm9f2isZero(a) { return a[0] === 0n && a[1] === 0n; }
-/* ---- F_p4 ---- */
+
 function sm9f4zero() { return [[0n, 0n], [0n, 0n]]; }
 function sm9f4one() { return [[1n, 0n], [0n, 0n]]; }
 function sm9f4add(a, b) { return [sm9f2add(a[0], b[0]), sm9f2add(a[1], b[1])]; }
 function sm9f4sub(a, b) { return [sm9f2sub(a[0], b[0]), sm9f2sub(a[1], b[1])]; }
 function sm9f4neg(a) { return [sm9f2sub([0n, 0n], a[0]), sm9f2sub([0n, 0n], a[1])]; }
 function sm9f4eq(a, b) { return sm9f2eq(a[0], b[0]) && sm9f2eq(a[1], b[1]); }
-/* (a0 + a1 v)(b0 + b1 v) = (a0b0 + a1b1·u) + (a0b1 + a1b0) v   —— 因为 v^2 = u */
+
 function sm9f4mul(a, b) {
   var t = sm9f2mul(sm9f2mul(a[1], b[1]), SM9_F2_U);
   return [sm9f2add(sm9f2mul(a[0], b[0]), t),
           sm9f2add(sm9f2mul(a[0], b[1]), sm9f2mul(a[1], b[0]))];
 }
 function sm9f4sqr(a) { return sm9f4mul(a, a); }
-/* 范数 = a0^2 - u·a1^2；(a0 + a1 v)^-1 = (a0 - a1 v) / 范数 */
+
 function sm9f4inv(a) {
   var n = sm9f2sub(sm9f2mul(a[0], a[0]), sm9f2mul(sm9f2mul(a[1], a[1]), SM9_F2_U));
   var d = sm9f2inv(n);
   return [sm9f2mul(a[0], d), sm9f2mul(sm9f2sub([0n, 0n], a[1]), d)];
 }
 function sm9f4div(a, b) { return sm9f4mul(a, sm9f4inv(b)); }
-/* ---- F_p12 ---- */
+
 function sm9f12zero() { return [sm9f4zero(), sm9f4zero(), sm9f4zero()]; }
 function sm9f12one() { return [sm9f4one(), sm9f4zero(), sm9f4zero()]; }
 function sm9f12add(a, b) { return [sm9f4add(a[0], b[0]), sm9f4add(a[1], b[1]), sm9f4add(a[2], b[2])]; }
 function sm9f12sub(a, b) { return [sm9f4sub(a[0], b[0]), sm9f4sub(a[1], b[1]), sm9f4sub(a[2], b[2])]; }
 function sm9f12neg(a) { return [sm9f4neg(a[0]), sm9f4neg(a[1]), sm9f4neg(a[2])]; }
 function sm9f12eq(a, b) { return sm9f4eq(a[0], b[0]) && sm9f4eq(a[1], b[1]) && sm9f4eq(a[2], b[2]); }
-/* (a0+a1 w+a2 w^2)(b0+b1 w+b2 w^2)，w^3 = v、w^4 = v·w：
-     c0 = a0b0 + v(a1b2 + a2b1)
-     c1 = a0b1 + a1b0 + v(a2b2)
-     c2 = a0b2 + a1b1 + a2b0                                        */
+
 function sm9f12mul(a, b) {
   var vA2B1 = sm9f4mul(SM9_F4_V, sm9f4add(sm9f4mul(a[1], b[2]), sm9f4mul(a[2], b[1])));
   var vA2B2 = sm9f4mul(SM9_F4_V, sm9f4mul(a[2], b[2]));
@@ -197,7 +153,7 @@ function sm9f12mul(a, b) {
           sm9f4add(sm9f4add(sm9f4mul(a[0], b[2]), sm9f4mul(a[1], b[1])), sm9f4mul(a[2], b[0]))];
 }
 function sm9f12sqr(a) { return sm9f12mul(a, a); }
-/* 求逆用扩展欧几里得：把 F_p12 元素看成 F_p4 上的多项式，模 w^3 - v */
+
 function sm9PolyDeg(p) { for (var i = p.length - 1; i >= 0; i--) if (!sm9f4eq(p[i], sm9f4zero())) return i; return -1; }
 function sm9PolyTrim(p) { var d = sm9PolyDeg(p); return d < 0 ? [sm9f4zero()] : p.slice(0, d + 1); }
 function sm9PolyMul(a, b) {
@@ -231,7 +187,7 @@ function sm9PolyDivMod(a, bb) {
   return [sm9PolyTrim(q), sm9PolyTrim(r)];
 }
 function sm9f12inv(a) {
-  /* 模多项式：w^3 - v  ⇒ 系数数组（低位在前）为 [-v, 0, 0, 1] */
+  
   var mod = [sm9f4neg(SM9_F4_V), sm9f4zero(), sm9f4zero(), sm9f4one()];
   var r0 = mod.slice(), r1 = sm9PolyTrim(a.slice());
   var s0 = [sm9f4zero()], s1 = [sm9f4one()], qr, tr, ts;
@@ -255,22 +211,13 @@ function sm9f12pow(a, e) {
   return res;
 }
 
-/* ============================================================
- * 扭映射 phi / Frobenius / 最终指数 / R-ate 配对
- * ------------------------------------------------------------
- * Frobenius 因子是从 gmalg 导出的【常量】（非推导），因为它们依赖
- *   具体的塔构造；frob 运算就是"逐分量乘以因子"（gmalg 的 pmul）。
- * ============================================================ */
 var SM9_FROB1 = [[[0x1n, 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn], [0x6c648de5dc0a3f2cf55acc93ee0baf159f9d411806dc5177f5b21fd3da24d011n, 0x49db721a269967c4e0a8debc0783182f82555233139e9d63efbd7b54092c756cn]], [[0x3f23ea58e5720bdb843c6cfa9c08674947c5c86e0ddd04eda91d8354377b698bn, 0x771c15a71d319b1651c73e5559865ffbda2ccadd0c9de9ee3c5217d3abd5dbf2n], [0xf300000002a3a6f2780272354f8b78f4d5fc11967be65333n, 0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af24an]], [[0xf300000002a3a6f2780272354f8b78f4d5fc11967be65334n, 0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af249n], [0x2d40a38cf6983351711e5f99520347cc57d778a9f8ff4c8a4c949c7fa2a96686n, 0x88ff5c730c0b73a064e54bb6a38b7f78ca1b1aa1217ba25198dafea840a7def7n]]];
 var SM9_FROB2 = [[[0x1n, 0x1n], [0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn, 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn]], [[0xf300000002a3a6f2780272354f8b78f4d5fc11967be65334n, 0xf300000002a3a6f2780272354f8b78f4d5fc11967be65334n], [0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af249n, 0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af249n]], [[0xf300000002a3a6f2780272354f8b78f4d5fc11967be65333n, 0xf300000002a3a6f2780272354f8b78f4d5fc11967be65333n], [0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af24an, 0xb640000002a3a6f0e303ab4ff2eb2052a9f02115caef75e70f738991676af24an]]];
 var SM9_FROB3 = [[[0x1n, 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn], [0x49db721a269967c4e0a8debc0783182f82555233139e9d63efbd7b54092c756cn, 0x6c648de5dc0a3f2cf55acc93ee0baf159f9d411806dc5177f5b21fd3da24d011n]], [[0x6c648de5dc0a3f2cf55acc93ee0baf159f9d411806dc5177f5b21fd3da24d011n, 0x49db721a269967c4e0a8debc0783182f82555233139e9d63efbd7b54092c756cn], [0x1n, 0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn]], [[0xb640000002a3a6f1d603ab4ff58ec74521f2934b1a7aeedbe56f9b27e351457cn, 0x1n], [0x6c648de5dc0a3f2cf55acc93ee0baf159f9d411806dc5177f5b21fd3da24d011n, 0x49db721a269967c4e0a8debc0783182f82555233139e9d63efbd7b54092c756cn]]];
 var SM9_EA_BITS = "00100000000000000000000000000000000000010000101011101100100111110";
 function sm9f4conj(a) { return [a[0], sm9f4negSec(a[1])]; }
 function sm9f4negSec(a) { return sm9f2sub([0n, 0n], a); }
-/* ⚠ gmalg 的 fp12.pmul 是【逐 F_p 系数】相乘（12 个系数各自相乘，不做域归约），
-   【不是】F_p4 / F_p12 的域乘法。我第一版写成 sm9f4mul，
-   结果 12 个系数里混入了 u^2=-2 与 v^2=u 的归约项，全部对不上。
-   Frobenius 之所以能用"乘一个常量"实现，正是因为它作用在【展开后的系数】上。 */
+
 function sm9f12pmul(a, b) {
   var r = [], i, j, k, w, v;
   for (i = 0; i < 3; i++) {
@@ -287,41 +234,28 @@ function sm9f12pmul(a, b) {
 function sm9frob1(X) { return sm9f12pmul(X, SM9_FROB1); }
 function sm9frob2(X) { return sm9f12pmul(X, SM9_FROB2); }
 function sm9frob3(X) { return sm9f12pmul(X, SM9_FROB3); }
-/* frob6：共轭并交错取负（w -> -w 的 6 次 Frobenius） */
-/* gmalg: (conj(X2), neg(conj(X1)), conj(X0))，元组是 (W2,W1,W0)；
-   换成我的 [W0,W1,W2] 即 [conj(W0), neg(conj(W1)), conj(W2)]。
-   我第一版漏了 W1 上的 conj —— frob6 只差一个共轭，配对就会全错。 */
+
 function sm9frob6(X) { return [sm9f4conj(X[0]), sm9f4neg(sm9f4conj(X[1])), sm9f4conj(X[2])]; }
-/* phi：E'(F_p2) -> E(F_p12)，6 次扭。
-   推导自 gmalg 的 _phi：x 落在 w^1 分量、y 落在 w^2 分量，
-   且 F_p2 分量做了一次 [c0, c1] -> [c1, c0·inv(-2)] 的重映射。 */
+
 function sm9phi(Q) {
   if (Q === null) return null;
   var x = Q[0], y = Q[1];
   var i2 = SM9_INV_NEG2;
   var xPart = [x[1], sm9fq(x[0] * i2)];
   var yPart = [y[1], sm9fq(y[0] * i2)];
-  /* ⚠ 分量位置（我第一版两个都放错了，phi 与 phi_inv 双双错位）：
-       x 落在 w^1（索引 1），y 落在 w^0（索引 0）—— 不是直觉上的 (0,1)。
-     依据：gmalg 的元组是 (W2, W1, W0)，_phi 里 x 在第 2 项、y 在第 3 项，
-     而 _phi_inv 取的是 x_[1] 与 y_[2]，两条线索互相印证。
-     "放错格子"不会报错，只会让配对值全错，且自洽。 */
-  /* ⚠ F_p4 = [V0, V1]，其中 V0/V1 是【F_p2】元素。
-     我第一版在这里填了 sm9f4zero()（那是 F_p4），导致整个结构多出一层，
-     数值全对但 sm9f12eq 恒为 false —— 这种"值对、结构错"最难发现，
-     因为打印出来的十六进制完全相同。 */
+
   var z2 = [0n, 0n], z4 = [z2, z2];
-  return [[z4, [z2, xPart], z4],   /* x：索引 1 */
-          [[z2, yPart], z4, z4]];  /* y：索引 0 */
+  return [[z4, [z2, xPart], z4],   
+          [[z2, yPart], z4, z4]];  
 }
-/* phi 的逆：把 F_p12 点拉回 E'(F_p2) */
+
 function sm9phiInv(P) {
   if (P === null) return null;
   var neg2 = SM9_NEG2;
-  var x = P[0][1][1], y = P[1][0][1];   /* x 在索引 1、y 在索引 0，与 sm9phi 对应 */
+  var x = P[0][1][1], y = P[1][0][1];   
   return [[sm9fq(x[1] * neg2), x[0]], [sm9fq(y[1] * neg2), y[0]]];
 }
-/* 最终指数：easy part + hard part（指数用 t 的幂次，与 gmalg 完全一致） */
+
 function sm9FinalExp(f) {
   var t = SM9_T;
   f = sm9f12mul(sm9frob6(f), sm9f12inv(f));
@@ -340,7 +274,7 @@ function sm9FinalExp(f) {
   var den = sm9f12mul(y6, sm9f12mul(y5, sm9f12mul(y4, sm9f12mul(y3, y1))));
   return sm9f12mul(num, sm9f12inv(den));
 }
-/* g 函数（Miller 循环的直线/切线求值），在 E(F_p12) 上 */
+
 function sm9gFn(U, V, Q) {
   var one = sm9f12one();
   if (U === null || V === null || Q === null) return one;
@@ -357,7 +291,7 @@ function sm9gFn(U, V, Q) {
   }
   return sm9f12sub(sm9f12mul(lam, sm9f12sub(xQ, xV)), sm9f12sub(yQ, yV));
 }
-/* E(F_p12) 上的点加（仿射） */
+
 function sm9ec12Add(P, Q) {
   if (P === null) return Q;
   if (Q === null) return P;
@@ -373,7 +307,7 @@ function sm9ec12Add(P, Q) {
   return [nx, sm9f12sub(sm9f12mul(lam, sm9f12sub(x1, nx)), y1)];
 }
 function sm9f4smul(k, a) { return [sm9f2mulScalar(a[0], k), sm9f2mulScalar(a[1], k)]; }
-/* R-ate 配对 e(P in G1, Q in G2) */
+
 function sm9Pairing(P1, Q2) {
   if (!sm9g1IsOn(P1)) throw new Error('P 不在 SM9 的 G1 上');
   if (!sm9g2IsOn(Q2)) throw new Error('Q 不在 SM9 的 G2 上');
@@ -400,21 +334,11 @@ function sm9Pairing(P1, Q2) {
   f = sm9f12mul(f, g);
   return sm9FinalExp(f);
 }
-/* 把 F_p 元素嵌入 F_p12（常数项） */
+
 function sm9f12Embed(v) {
   return [[[sm9fq(v), 0n], [0n, 0n]], [[0n, 0n], [0n, 0n]], [[0n, 0n], [0n, 0n]]];
 }
 
-/* ============================================================
- * SM9 标识密码算法层：H1/H2、KGC 私钥生成、签名、验签
- * ------------------------------------------------------------
- * 规范：GM/T 0044-2016；实现对齐 gmalg。
- * ⚠ hash_len = ceil(5·log2(p)/32) = 40（p 是 256 位），
- *   SM3 输出 32 字节 ⇒ count=1、tail=8，即取两块 SM3 且第二块截断到 8 字节。
- *   h = int(Ha) mod (p-1) + 1 —— 是 mod (p-1) 再加 1，不是 mod p。
- * ⚠ etob 的序列化顺序是【高位在前】：W2‖W1‖W0，每层都是高位分量先出。
- *   本文件内部用低位在前的数组，所以 etob 要按 [2,1,0]×[1,0]×[1,0] 的顺序遍历。
- * ============================================================ */
 var SM9_HASH_LEN = 40;
 function sm9Etob(e) {
   var out = new Uint8Array(12 * 32), o = 0, i, j, k, v, t;
@@ -426,7 +350,7 @@ function sm9Etob(e) {
   }
   return out;
 }
-/* H1/H2：把任意长 Z 映射为 [1, p-1] 内的整数 */
+
 function sm9CipherFn(prefix, Z, hlen) {
   var v = 32, count = Math.floor(hlen / v), tail = hlen % v, ct, Ha = [], blk;
   var inp = new Uint8Array(1 + Z.length);
@@ -447,15 +371,14 @@ function sm9CipherFn(prefix, Z, hlen) {
   }
   var x = 0n;
   for (var i = 0; i < Ha.length; i++) x = (x << 8n) | BigInt(Ha[i]);
-  /* ⚠ 模数是【n - 1】（群阶），不是 p - 1（基域阶）。
-     两者都是 256 位且高位几乎相同（都以 B640000002A3A6F1 开头），
-     所以写错时结果"看起来接近"——前 8 字节只差 1，极难察觉。 */
+  
+
   return (x % (SM9_N - 1n)) + 1n;
 }
 function sm9H1(Z) { return sm9CipherFn(0x01, Z, SM9_HASH_LEN); }
 function sm9H2(Z) { return sm9CipherFn(0x02, Z, SM9_HASH_LEN); }
 function sm9ModN(a) { var r = a % SM9_N; return r < 0n ? r + SM9_N : r; }
-/* KGC：由主私钥与用户标识生成用户签名私钥（G1 上的点） */
+
 function sm9GenSkSign(hid, msk, uid) {
   var t1 = sm9ModN(sm9H1(concatBytes(uid, hid)) + msk);
   if (t1 === 0n) throw new Error('SM9：H1(ID)+msk 为零，需更换主密钥');
@@ -468,7 +391,7 @@ function sm9FqInvN(a) {
   if (r !== 1n) throw new Error('模逆失败');
   return t < 0n ? t + SM9_N : t;
 }
-/* 签名：返回 { h, S }，r 可指定（用于测试复现） */
+
 function sm9Sign(msg, mpk, sk, r) {
   var g = sm9Pairing(SM9_G1, mpk);
   var w = sm9f12pow(g, r);
@@ -490,9 +413,6 @@ function sm9Verify(msg, h, S, hid, mpk, uid) {
   return h2 === h;
 }
 
-/* ============================================================
- * 界面注册：SM9 签名 / 验签 / 配对
- * ============================================================ */
 function sm9G1ToHex(P) {
   if (P === null) return '';
   var s = P[0].toString(16); while (s.length < 64) s = '0' + s;
@@ -506,10 +426,8 @@ function sm9HexToG1(h) {
 }
 function sm9G2ToHex(Q) {
   var out = '', i, j, s;
-  /* ⚠ F_q2 元素的字节序是「高次在前」：c1‖c0，不是直觉上的 c0‖c1。
-     两个独立参照均如此：gmalg（本项目向量来源）与 GmSSL 3.1.1 的
-     sm9_fp2_to_bytes（src/sm9_alg.c:505 先写 a[1] 再写 a[0]）。
-     内部一律按 [c0, c1] 保存，只在序列化/反序列化时换位。 */
+  
+
   for (i = 0; i < 2; i++) for (j = 1; j >= 0; j--) {
     s = Q[i][j].toString(16); while (s.length < 64) s = '0' + s;
     out += s;
@@ -521,11 +439,9 @@ function sm9HexToG2(h) {
   if (h.length !== 256) throw new Error('G2 点需 256 位 Hex（四个 32 字节分量）');
   var v = [];
   for (var i = 0; i < 4; i++) v.push(BigInt('0x' + h.slice(i * 64, i * 64 + 64)));
-  return [[v[1], v[0]], [v[3], v[2]]];   /* 与 sm9G2ToHex 互逆：c1‖c0（GmSSL / gmalg 同） */
+  return [[v[1], v[0]], [v[3], v[2]]];   
 }
-/* 主私钥按【十六进制】解析（与本项目其它算法「密钥栏填 Hex」的约定一致）。
-   我第一版直接 BigInt(字符串)，等于按十进制解析，输入 '71afd498d' 直接抛
-   "Cannot convert to a BigInt" —— 密钥栏语义必须和界面说明一致。 */
+
 function sm9ParseMsk(k) {
   var t = String(k || '').trim().replace(/^0x/i, '');
   if (!/^[0-9a-fA-F]+$/.test(t)) throw new Error('主私钥需为十六进制整数');
@@ -585,19 +501,13 @@ reg({ id: 'sm9-sign', name: 'SM9 标识密码签名', group: '非对称加密', 
     return '验签通过：签名有效（UID = ' + parts[0] + '）';
   } });
 
-/* ============================================================
- * SM9 标识加密（GM/T 0004-2016 第 4 部分）
- * 结构 = KEM（封装共享密钥）+ DEM（K1 异或明文，C3 = SM3(C2 ‖ K2)）
- * 密文格式：C1(65, 04‖x‖y) ‖ C3(32) ‖ C2(明文长度)
- * 注意：加密主公钥在 G1、用户加密私钥在 G2，与签名方向恰好相反。
- * ============================================================ */
-var SM9_HID_E = new Uint8Array([0x03]);   /* 加密私钥生成函数识别符，标准为 3 */
+var SM9_HID_E = new Uint8Array([0x03]);   
 function sm9FpToB(x) {
   var o = new Uint8Array(32), v = x;
   for (var i = 31; i >= 0; i--) { o[i] = Number(v & 0xffn); v >>= 8n; }
   return o;
 }
-/* SM3-KDF：K = SM3(Z ‖ ct)，ct 为 4 字节大端，从 1 起 */
+
 function sm9Kdf(Z, klen) {
   var v = 32, count = Math.floor(klen / v), tail = klen % v, K = [], blk, h, i, ct;
   for (ct = 1; ct <= count; ct++) {
@@ -622,8 +532,7 @@ function sm9GenSkEnc(hid, msk, uid) {
   if (t1 === 0n) throw new Error('SM9：t1 为零，需更换主密钥');
   return sm9g2Mul(SM9_G2, sm9ModN(msk * sm9FqInvN(t1)));
 }
-/* 封装：Q = [H1(uid‖hid)]P1 + mpk_e；C = [r]Q；w = e(mpk_e, P2)^r
-   Z = C.x ‖ C.y ‖ etob(w) ‖ uid —— 用 C 的裸坐标，不含 04 前缀 */
+
 function sm9KemEnc(mpk_e, uid, hid, r, klen) {
   var Q = sm9g1Add(sm9g1Mul(SM9_G1, sm9H1(concatBytes(uid, hid))), mpk_e);
   var C = sm9g1Mul(Q, r);
@@ -659,7 +568,7 @@ function sm9DecryptBytes(ct, sk_e, uid) {
   for (var i = 0; i < mlen; i++) out[i] = C2[i] ^ K[i];
   return out;
 }
-/* 解析 04 前缀的点串（65 / 129 字节 hex），纯裸坐标（128 / 256）也接受 */
+
 function sm9ParseG1Hex(s) {
   s = String(s || '').trim();
   if (s.length === 130 && s.slice(0, 2) === '04') s = s.slice(2);
@@ -741,11 +650,6 @@ reg({ id: 'sm9-enc', name: 'SM9 标识公钥加密', group: '非对称加密', k
     return sm9DecryptBytes(ct, de, uid);
   } });
 
-
-/* ============================================================
- * b206 测试钩子：供 SM9 密钥交换条目与独立裁判复用内核。
- * ⚠ 只导出引用，不改动上面任何算法逻辑/常量。
- * ============================================================ */
 if (typeof window !== 'undefined') {
   window.__sm9Test = {
     pairing: sm9Pairing, etob: sm9Etob, kdf: sm9Kdf, sm3: (typeof sm3Digest !== 'undefined' ? sm3Digest : null),

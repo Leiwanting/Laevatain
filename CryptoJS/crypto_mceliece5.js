@@ -23,15 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* Classic McEliece 全参数集（348864/460896/6688128/6960119/8192128）
-   逐行移植自 PQClean clean 参考实现，支持 GFBITS 12 与 13（含 128 位 Benes、GF(2^13) 极小多项式）
-   官方 KAT: keygen pk/sk 5/5 MATCH；封装 ct/ss 5/5 PASS；解封装 5/5 PASS
-   348864 由 crypto_mceliece.js 提供，本文件提供其余 4 个参数集                        */
+
 (function () {
   'use strict';
 
-  /* ---------- SHAKE256（BigInt，浏览器环境） ---------- */
-  var M64 = 0xFFFFFFFFFFFFFFFFn;
+  
   var RCk = [
     0x0000000000000001n,0x0000000000008082n,0x800000000000808An,0x8000000080008000n,
     0x000000000000808Bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,
@@ -40,57 +36,80 @@
     0x8000000000008002n,0x8000000000000080n,0x000000000000800An,0x800000008000000An,
     0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
   var ROTk = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
-  function rotl64(x, n) { n = BigInt(n); if (n === 0n) return x; return ((x << n) | (x >> (64n - n))) & M64; }
-  function keccakF(A) {
-    var C = new Array(5), B = new Array(25), x, y, i, d, rnd;
+  var RC_LO = new Uint32Array(24), RC_HI = new Uint32Array(24);
+  for (var _ri = 0; _ri < 24; _ri++) {
+    RC_LO[_ri] = Number(RCk[_ri] & 0xFFFFFFFFn);
+    RC_HI[_ri] = Number(RCk[_ri] >> 32n);
+  }
+  function rotl32p(lo, hi, r) {
+    if (r === 0) return [lo, hi];
+    if (r >= 32) { var t = lo; lo = hi; hi = t; r -= 32; }
+    return [((lo << r) | (hi >>> (32 - r))) >>> 0, ((hi << r) | (lo >>> (32 - r))) >>> 0];
+  }
+  function keccakF(AL, AH) {
+    var CL = new Uint32Array(5), CH = new Uint32Array(5);
+    var BL = new Uint32Array(25), BH = new Uint32Array(25);
+    var rnd, x, y, i, l, h, a, b, c, rp, dl, dh, rr, ti;
     for (rnd = 0; rnd < 24; rnd++) {
-      for (x = 0; x < 5; x++) C[x] = A[x] ^ A[x+5] ^ A[x+10] ^ A[x+15] ^ A[x+20];
       for (x = 0; x < 5; x++) {
-        d = C[(x+4)%5] ^ rotl64(C[(x+1)%5], 1);
-        for (y = 0; y < 5; y++) A[x + 5*y] ^= d;
+        l = 0; h = 0;
+        for (y = 0; y < 5; y++) { l ^= AL[x + 5*y]; h ^= AH[x + 5*y]; }
+        CL[x] = l >>> 0; CH[x] = h >>> 0;
+      }
+      for (x = 0; x < 5; x++) {
+        rp = rotl32p(CL[(x+1)%5], CH[(x+1)%5], 1);
+        dl = (CL[(x+4)%5] ^ rp[0]) >>> 0; dh = (CH[(x+4)%5] ^ rp[1]) >>> 0;
+        for (y = 0; y < 5; y++) {
+          AL[x+5*y] = (AL[x+5*y] ^ dl) >>> 0;
+          AH[x+5*y] = (AH[x+5*y] ^ dh) >>> 0;
+        }
       }
       for (i = 0; i < 25; i++) {
-        x = i % 5; y = (i / 5) | 0;
-        B[y + 5 * ((2*x + 3*y) % 5)] = rotl64(A[i], ROTk[i]);
+        rr = rotl32p(AL[i], AH[i], ROTk[i]);
+        ti = ((i/5)|0) + 5 * ((2*(i%5) + 3*((i/5)|0)) % 5);
+        BL[ti] = rr[0]; BH[ti] = rr[1];
       }
       for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) {
-        A[x + 5*y] = B[x + 5*y] ^ ((~B[((x+1)%5) + 5*y] & M64) & B[((x+2)%5) + 5*y]);
+        a = x + 5*y; b = ((x+1)%5) + 5*y; c = ((x+2)%5) + 5*y;
+        AL[a] = (BL[a] ^ ((~BL[b]) & BL[c])) >>> 0;
+        AH[a] = (BH[a] ^ ((~BH[b]) & BH[c])) >>> 0;
       }
-      A[0] ^= RCk[rnd];
+      AL[0] = (AL[0] ^ RC_LO[rnd]) >>> 0;
+      AH[0] = (AH[0] ^ RC_HI[rnd]) >>> 0;
     }
   }
   function shake256Bytes(input, outLen) {
-    var rate = 136, A = new Array(25), i, j, lane, off;
-    for (i = 0; i < 25; i++) A[i] = 0n;
+    var rate = 136, AL = new Uint32Array(25), AH = new Uint32Array(25), i, off, p;
     var n = input.length;
     var padLen = rate - (n % rate);
     var padded = new Uint8Array(n + padLen);
     padded.set(input);
     padded[n] = 0x1F;
     padded[n + padLen - 1] ^= 0x80;
+    var pdv = new DataView(padded.buffer);
     for (off = 0; off < padded.length; off += rate) {
-      for (i = 0; i < rate / 8; i++) {
-        lane = 0n;
-        for (j = 0; j < 8; j++) lane |= BigInt(padded[off + i*8 + j]) << BigInt(8*j);
-        A[i] ^= lane;
+      for (i = 0; i < 17; i++) {
+        AL[i] = (AL[i] ^ pdv.getUint32(off + i*8, true)) >>> 0;
+        AH[i] = (AH[i] ^ pdv.getUint32(off + i*8 + 4, true)) >>> 0;
       }
-      keccakF(A);
+      keccakF(AL, AH);
     }
-    var out = new Uint8Array(outLen), p = 0;
-    var blk = new Uint8Array(rate);
+    var out = new Uint8Array(outLen); p = 0;
+    var blk = new Uint8Array(rate), bdv = new DataView(blk.buffer);
     while (p < outLen) {
-      for (i = 0; i < rate / 8; i++)
-        for (j = 0; j < 8; j++) blk[i*8 + j] = Number((A[i] >> BigInt(8*j)) & 0xFFn);
+      for (i = 0; i < 17; i++) {
+        bdv.setUint32(i*8, AL[i], true);
+        bdv.setUint32(i*8 + 4, AH[i], true);
+      }
       var take = outLen - p; if (take > rate) take = rate;
       for (i = 0; i < take; i++) out[p + i] = blk[i];
       p += take;
-      if (p < outLen) keccakF(A);
+      if (p < outLen) keccakF(AL, AH);
     }
     return out;
   }
 
-
-  /* ---------- 128 位 Benes（GFBITS=13 专用） ---------- */
+  
   var B128 = (function () {
 function load8(b,o){ var v=0n; for(var j=7;j>=0;j--) v=(v<<8n)|BigInt(b[o+j]); return v; }
 function store8(b,o,v){ for(var j=0;j<8;j++) b[o+j]=Number((v>>BigInt(8*j))&0xFFn); }
@@ -166,9 +185,9 @@ function applyBenes128(r,bits,rev){
     return { applyBenes128: applyBenes128 };
   })();
 
-  /* ---------- 参数化核心（mk / mkFull） ---------- */
+  
   var PM = (function () {
-/* Classic McEliece 参数化核心（GFBITS 12 / 13） */
+
 'use strict';
 
 var PARAMS = {
@@ -187,7 +206,7 @@ function mk(P) {
   var IRR_BYTES=SYS_T*2, COND_BYTES=(1<<(GFBITS-4))*(2*GFBITS-1);
   var SYSNB=SYS_N>>3;
 
-  /* GF(2^m) 乘法：通用多项式乘 + PQClean 约简常数 */
+  
   function gfMul(a,b){
     var i,tmp=a*(b&1),t;
     for(i=1;i<GFBITS;i++) tmp^=(a*(b&(1<<i)));
@@ -201,7 +220,7 @@ function mk(P) {
     return tmp&GFMASK;
   }
   function gfSq(a){ return gfMul(a,a); }
-  function gfInv(a){ /* a^(2^m - 2) 二进制幂 */
+  function gfInv(a){ 
     var e=(1<<GFBITS)-2, r=1, b=a;
     while(e>0){ if(e&1) r=gfMul(r,b); b=gfSq(b); e>>=1; }
     return r;
@@ -219,7 +238,7 @@ function mk(P) {
     return a>>P.BR;
   }
 
-  /* transpose64 (BigInt) */
+  
   function load8B(b,o){ var v=0n; for(var j=7;j>=0;j--) v=(v<<8n)|BigInt(b[o+j]); return v; }
   function store8B(b,o,v){ for(var j=0;j<8;j++) b[o+j]=Number((v>>BigInt(8*j))&0xFFn); }
   var MASKS=[0x5555555555555555n,0x3333333333333333n,0x0F0F0F0F0F0F0F0Fn,
@@ -269,7 +288,7 @@ function mk(P) {
   }
   function evalPoly(f,a){ var r=f[SYS_T],i; for(i=SYS_T-1;i>=0;i--){ r=gfMul(r,a); r^=f[i]; } return r; }
 
-  /* sk_gen: genpoly */
+  
   function gfPolyMul(out,in0,in1){
     var prod=new Int32Array(2*SYS_T-1),i,j;
     for(i=0;i<SYS_T;i++) for(j=0;j<SYS_T;j++) prod[i+j]^=gfMul(in0[i],in1[j]);
@@ -296,7 +315,7 @@ function mk(P) {
     }
     return idx;
   }
-  /* pk_gen */
+  
   function pkGen(irrBytes,perm){
     var i,j,k,row,c,b;
     var g=new Int32Array(SYS_T+1),L=new Int32Array(SYS_N),inv=new Int32Array(SYS_N);
@@ -309,9 +328,8 @@ function mk(P) {
     for(i=0;i<SYS_N;i++) L[i]=bitrev(pi[i]);
     for(i=0;i<SYS_N;i++) inv[i]=evalPoly(g,L[i]);
     for(i=0;i<SYS_N;i++) inv[i]=gfInv(inv[i]);
-    /* 【第 106 批优化】行跨距补到 4 的倍数，使每行都能落在 Uint32Array 的整数下标上，
-       从而把消元内层的「逐字节 XOR」换成「逐 32 位字 XOR」（一次 4 字节）。
-       原写法声明了 matU32 却从未使用（SYSNB 非 4 倍数时不对齐，所以放弃了）。 */
+    
+
     var SYSNBP=(SYSNB+3)&~3;
     var buf=new ArrayBuffer(PK_NROWS*SYSNBP);
     var matU8=new Uint8Array(buf),mask;
@@ -333,7 +351,7 @@ function mk(P) {
       }
       for(j=0;j<SYS_N;j++) inv[j]=gfMul(inv[j],L[j]);
     }
-    /* 高斯消元 */
+    
     for(i=0;i<(PK_NROWS+7)/8;i++){
       for(j=0;j<8;j++){
         row=i*8+j;
@@ -342,8 +360,8 @@ function mk(P) {
         for(k=row+1;k<PK_NROWS;k++){
           mask=matU8[row*SYSNBP+i]^matU8[k*SYSNBP+i];
           mask>>=j; mask&=1; mask=-mask;
-          /* mask 为 0 时整行无需改动：原写法仍跑满 SYSNB 次「XOR 0」。
-             消元中约有一半行的该位为 0，这一句省掉约一半内层循环。 */
+          
+
           if(mask===0) continue;
           kW=k*W;
           for(c=0;c<W;c++) matU32[rowW+c]^=matU32[kW+c];
@@ -380,7 +398,6 @@ function mk(P) {
            IRR_BYTES:IRR_BYTES, COND_BYTES:COND_BYTES, SYSNB:SYSNB, evalPoly:evalPoly };
 }
 
-/* ---------- 解密（decrypt.c）参数化 ---------- */
 function mkFull(tag){
   var C=mk(PARAMS[tag]); var P=PARAMS[tag];
   var GFBITS=P.GFBITS, SYS_N=P.SYS_N, SYS_T=P.SYS_T;
@@ -468,12 +485,6 @@ function mkFull(tag){
   })();
   var PARAMS = PM.PARAMS;
 
-  /* ---------- 密钥生成（keypair / genpoly / pk_gen / controlbits） ---------- */
-/* Classic McEliece 全参数集密钥生成 —— 逐行移植 PQClean clean 参考实现
-   参考: operations.c (keypair) / sk_gen.c (genpoly_gen) / pk_gen.c / controlbits.c
-*/
-
-/* 纯 JS SHAKE256（Node 的 crypto shake256 输出上限 32 字节，不足以生成 r） */
 function mkKeygen(tag) {
   var P = PARAMS[tag];
   var GFBITS = P.GFBITS, SYS_N = P.SYS_N, SYS_T = P.SYS_T;
@@ -486,7 +497,7 @@ function mkKeygen(tag) {
   var SYSNB = SYS_N >> 3;
   var BR = 16 - GFBITS;
 
-  /* ---------- GF(2^m) ---------- */
+  
   function gfMul(a, b) {
     var i, tmp = a * (b & 1), t;
     for (i = 1; i < GFBITS; i++) tmp ^= (a * (b & (1 << i)));
@@ -522,7 +533,7 @@ function mkKeygen(tag) {
     return r;
   }
 
-  /* ---------- GF((2^m)^t) 乘法（gf.c GF_mul） ---------- */
+  
   function GF_mul(out, outo, in0, in0o, in1, in1o) {
     var prod = new Int32Array(2 * SYS_T - 1), i, j, k, c;
     for (i = 0; i < SYS_T; i++) for (j = 0; j < SYS_T; j++) prod[i + j] ^= gfMul(in0[in0o + i], in1[in1o + j]);
@@ -536,7 +547,7 @@ function mkKeygen(tag) {
     for (i = 0; i < SYS_T; i++) out[outo + i] = prod[i];
   }
 
-  /* ---------- genpoly_gen（sk_gen.c） ---------- */
+  
   function genpolyGen(out, f) {
     var i, j, k, c, mask, inv, t;
     var mat = new Int32Array((SYS_T + 1) * SYS_T);
@@ -564,14 +575,8 @@ function mkKeygen(tag) {
     return 0;
   }
 
-  /* 浏览器安全的调试开关。注意：此处原写为 Node 专有全局 process 上的环境变量读取，
-     在浏览器中 process 未定义会直接抛 ReferenceError（密钥生成必崩），已改为普通布尔常量。 */
   var MCEDBG = false, MCEDBG2 = false;
 
-  /* ---------- controlbits（Nassimi-Sahni） ---------- */
-  /* 对 Int32Array 用 TypedArray 原生排序：数值升序、原地、无需 slice 拷贝。
-     注：官方 controlbits.c 用双调排序网络；此处输入为公开置换，非秘密，
-     变时排序不构成侧信道风险，故采用更快的原生实现（结果一致）。 */
   function int32sort(A, n) {
     A.subarray(0, n).sort();
   }
@@ -686,7 +691,7 @@ function mkKeygen(tag) {
     var pi_test = new Int16Array(n);
     out.fill(0);
     cbrecursion(out, 0, 1, pi, w, n);
-    /* 自检：应用控制位应还原 pi */
+    
     for (i = 0; i < n; i++) pi_test[i] = i;
     ptr = 0;
     for (i = 0; i < w; i++) { layer(pi_test, out, ptr, i, n); ptr += n >> 4; }
@@ -696,9 +701,20 @@ function mkKeygen(tag) {
     return diff === 0;
   }
 
-  /* ---------- pk_gen（pk_gen.c） ---------- */
-  function pkGen(irrBytes, perm) {
-    var i, j, k, row, c, mask, b;
+  
+  var PK_BLOCK = 128;
+  function xorRow(m, dst, src, W) {
+    var c = 0, end = W - 3;
+    for (; c < end; c += 4) {
+      m[dst + c] ^= m[src + c]; m[dst + c + 1] ^= m[src + c + 1];
+      m[dst + c + 2] ^= m[src + c + 2]; m[dst + c + 3] ^= m[src + c + 3];
+    }
+    for (; c < W; c++) m[dst + c] ^= m[src + c];
+  }
+  function pkGen(irrBytes, perm, opts) {
+    var wantPk = !opts || opts.wantPk !== false;
+    var onProgress = opts && opts.onProgress;
+    var i, j, k, kb, row, c, mask, b;
     var n2 = 1 << GFBITS;
     var g = new Int32Array(SYS_T + 1);
     var L = new Int32Array(SYS_N), inv = new Int32Array(SYS_N);
@@ -712,8 +728,7 @@ function mkKeygen(tag) {
     for (i = 0; i < SYS_N; i++) L[i] = bitrev(pi[i]);
     for (i = 0; i < SYS_N; i++) inv[i] = evalPoly(g, L[i]);
     for (i = 0; i < SYS_N; i++) inv[i] = gfInv(inv[i]);
-
-    var SYSNBP = (SYSNB + 3) & ~3;                 /* 同第 106 批：行跨距按 4 对齐 */
+    var SYSNBP = (SYSNB + 3) & ~3;
     var mbuf = new ArrayBuffer(PK_NROWS * SYSNBP);
     var mat = new Uint8Array(mbuf);
     var W = SYSNBP >> 2, matU32 = new Uint32Array(mbuf);
@@ -733,125 +748,113 @@ function mkKeygen(tag) {
       }
       for (j = 0; j < SYS_N; j++) inv[j] = gfMul(inv[j], L[j]);
     }
-
-    /* 高斯消元 */
     for (i = 0; i < (PK_NROWS + 7) / 8; i++) {
+      var lim = W, wi = i >> 2, sh = ((i & 3) << 3);
       for (j = 0; j < 8; j++) {
         row = i * 8 + j;
         if (row >= PK_NROWS) break;
-        var rowW = row * W, kW;
-        for (k = row + 1; k < PK_NROWS; k++) {
-          mask = mat[row * SYSNBP + i] ^ mat[k * SYSNBP + i];
-          mask >>= j; mask &= 1; mask = -mask;
-          if (mask === 0) continue;               /* 同第 106 批：整行无需改动 */
-          kW = k * W;
-          for (c = 0; c < W; c++) matU32[rowW + c] ^= matU32[kW + c];
+        if (onProgress && row % PK_BLOCK === 0) onProgress(row, PK_NROWS);
+        var rowW = row * W;
+        if (((matU32[rowW + wi] >> (sh + j)) & 1) === 0) {
+          var fnd = -1;
+          for (k = row + 1; k < PK_NROWS; k++) {
+            if ((matU32[k * W + wi] >> (sh + j)) & 1) { fnd = k; break; }
+          }
+          if (fnd < 0) return null;
+          xorRow(matU32, rowW, fnd * W, lim);
         }
-        if (gfIsZero((mat[row * SYSNBP + i] >> j) & 1)) return null;
-        for (k = 0; k < PK_NROWS; k++) {
-          if (k !== row) {
-            mask = mat[k * SYSNBP + i] >> j; mask &= 1; mask = -mask;
-            if (mask === 0) continue;
-            kW = k * W;
-            for (c = 0; c < W; c++) matU32[kW + c] ^= matU32[rowW + c];
+        if (((matU32[rowW + wi] >> (sh + j)) & 1) === 0) return null;
+        for (kb = 0; kb < PK_NROWS; kb += PK_BLOCK) {
+          var ke2 = kb + PK_BLOCK; if (ke2 > PK_NROWS) ke2 = PK_NROWS;
+          var kW2 = kb * W;
+          for (k = kb; k < ke2; k++, kW2 += W) {
+            if (k !== row && ((matU32[kW2 + wi] >> (sh + j)) & 1))
+              xorRow(matU32, kW2, rowW, lim);
           }
         }
       }
     }
-
-    if (MCEDBG2) {
-      var nzm = 0; for (var q = 0; q < mat.length; q++) if (mat[q]) nzm++;
-      console.error('DBG inv[0..5]', Array.prototype.slice.call(inv, 0, 6));
-      console.error('DBG L[0..5]', Array.prototype.slice.call(L, 0, 6));
-      console.error('DBG pi[0..5]', Array.prototype.slice.call(pi, 0, 6));
-      console.error('DBG g[0..5]', Array.prototype.slice.call(g, 0, 6), 'g[SYS_T]', g[SYS_T]);
-      console.error('DBG mat nonzero', nzm, '/', mat.length, 'tail', PK_NROWS % 8, 'SYSNB', SYSNB);
-    }
+    if (!wantPk) return { pk: null, pi: pi };
     var pk = new Uint8Array(P.PK), off = PK_NROWS >> 3, tail = PK_NROWS % 8, pkptr = 0;
     if (tail === 0) {
-      for (i = 0; i < PK_NROWS; i++) {
+      for (i = 0; i < PK_NROWS; i++)
         pk.set(mat.subarray(i * SYSNBP + off, i * SYSNBP + off + PK_ROW_BYTES), i * PK_ROW_BYTES);
-      }
     } else {
-      /* 6960119: PK_NROWS 不是 8 的倍数，官方逐字节右移 tail 位输出 */
-      /* 注意：C 的 (PK_NROWS-1)/8 是整数除法，JS 必须取整，否则下标为小数 -> undefined */
       for (i = 0; i < PK_NROWS; i++) {
-        for (j = off; j < SYSNB - 1; j++) {
+        for (j = off; j < SYSNB - 1; j++)
           pk[pkptr++] = ((mat[i * SYSNBP + j] >> tail) | (mat[i * SYSNBP + j + 1] << (8 - tail))) & 0xFF;
-        }
         pk[pkptr++] = (mat[i * SYSNBP + j] >> tail) & 0xFF;
       }
     }
     return { pk: pk, pi: pi };
   }
 
-  /* ---------- keypair（operations.c） ---------- */
-  function keypair(skPrf32) {
+  function keypair(skPrf32, opts) {
+    var wantPk = !opts || opts.wantPk !== false;
+    var onProgress = opts && opts.onProgress;
     var R = SYSNB + (1 << GFBITS) * 4 + SYS_T * 2 + 32;
     var seed = new Uint8Array(33);
     seed[0] = 64;
     seed.set(skPrf32.subarray(0, 32), 1);
     var i, rp, skp, r;
     var f = new Int32Array(SYS_T), irr = new Int32Array(SYS_T);
-    var pi; /* 由 pkGen 返回的 res.pi 赋值；此处不预分配（原为 new Int16Array(1<<GFBITS)，从未被读取即被覆盖） */
+    var pi;
     var sk = new Uint8Array(P.SK), pk = null;
     var tries = 0;
-
+    var lastReason = '无';
     while (true) {
       tries++;
-      if (tries > 8) throw new Error('keypair: 重试次数过多');
+      if (tries > 8) throw new Error('keypair: 重试次数过多（连续 8 次未通过，最后原因：' + lastReason + '）');
       r = shake256Bytes(seed, R);
       rp = R - 32;
       sk.set(seed.subarray(1, 33), 0);
       skp = 32 + 8;
       seed.set(r.subarray(R - 32, R), 1);
-
-      /* f */
       rp -= SYS_T * 2;
       for (i = 0; i < SYS_T; i++) f[i] = loadGf(r, rp + i * 2);
-      if (genpolyGen(irr, f) !== 0) { if (MCEDBG) console.error('  try' + tries + ' genpoly fail'); continue; }
+      if (genpolyGen(irr, f) !== 0) { lastReason = 'Goppa 多项式不可约生成失败'; continue; }
       for (i = 0; i < SYS_T; i++) storeGf(sk, skp + i * 2, irr[i]);
       skp += IRR_BYTES;
-
-      /* perm */
       rp -= (1 << GFBITS) * 4;
       var perm = new Uint32Array(1 << GFBITS);
       for (i = 0; i < (1 << GFBITS); i++) perm[i] = load4(r, rp + i * 4);
-
-      var res = pkGen(sk.subarray(skp - IRR_BYTES, skp), perm);
-      if (!res) { if (MCEDBG) console.error('  try' + tries + ' pk_gen fail'); continue; }
+      var res = pkGen(sk.subarray(skp - IRR_BYTES, skp), perm,
+                      { wantPk: wantPk, onProgress: onProgress });
+      if (!res) { lastReason = '系统形式公钥矩阵奇异或排列有重复'; continue; }
       pk = res.pk;
       pi = res.pi;
-
       var cond = new Uint8Array(COND_BYTES);
-      var ok = controlbitsfrompermutation(cond, pi, GFBITS, 1 << GFBITS);
-      if (!ok) throw new Error('controlbits 自检失败');
+      if (!controlbitsfrompermutation(cond, pi, GFBITS, 1 << GFBITS))
+        throw new Error('controlbits 自检失败');
       sk.set(cond, skp);
       skp += COND_BYTES;
-
-      /* s */
       rp -= SYSNB;
       sk.set(r.subarray(0, SYSNB), skp);
       skp += SYSNB;
-
-      /* pivots */
-      for (i = 32; i < 36; i++) sk[i] = 0xFF; /* store8(sk+32, 0xFFFFFFFF) 小端 */
+      for (i = 32; i < 36; i++) sk[i] = 0xFF;
       break;
     }
     return { pk: pk, sk: sk, tries: tries };
   }
+  function expandPk(skBytes, opts) {
+    var sk = new Uint8Array(skBytes);
+    if (sk.length !== P.SK) throw new Error('私钥长度应为 ' + P.SK + ' 字节');
+    var res = keypair(sk.subarray(0, 32), { wantPk: true, onProgress: opts && opts.onProgress });
+    var diff = 0;
+    for (var i = 0; i < P.SK; i++) diff |= res.sk[i] ^ sk[i];
+    if (diff) throw new Error('公钥展开失败：私钥与 seed 重放不一致');
+    return res.pk;
+  }
 
   return {
-    keypair: keypair, genpolyGen: genpolyGen, pkGen: pkGen,
+    keypair: keypair, genpolyGen: genpolyGen, pkGen: pkGen, expandPk: expandPk,
     controlbitsfrompermutation: controlbitsfrompermutation,
     P: P, PK_ROW_BYTES: PK_ROW_BYTES, SYND_BYTES: SYND_BYTES,
     IRR_BYTES: IRR_BYTES, COND_BYTES: COND_BYTES, SYSNB: SYSNB
   };
 }
 
-
-
-  /* ---------- 参数化封装 (encrypt.c: 随机错误向量 -> syndrome -> SHAKE256) ---------- */
+  
   function mkEnc(tag) {
     var P = PARAMS[tag];
     var GFBITS = P.GFBITS, SYS_N = P.SYS_N, SYS_T = P.SYS_T;
@@ -859,7 +862,7 @@ function mkKeygen(tag) {
     var PK_NROWS = SYS_T * GFBITS, PK_NCOLS = SYS_N - PK_NROWS;
     var PK_ROW_BYTES = (PK_NCOLS + 7) >> 3;
     var SYND_BYTES = (PK_NROWS + 7) >> 3, tail = PK_NROWS % 8;
-    var SIMPLE = (SYS_N >= (1 << GFBITS));   /* 8192128: SYS_N==2^GFBITS，官方不做过滤 */
+    var SIMPLE = (SYS_N >= (1 << GFBITS));   
     function genE(rnd) {
       for (;;) {
         var rb = rnd(SIMPLE ? SYS_T * 2 : SYS_T * 4), ind = [], i, j, count = 0, eq, n;
@@ -915,15 +918,10 @@ function mkKeygen(tag) {
   mceInit("6960119");
   mceInit("8192128");
 
-  /* ---------------- 注册到算法表 ---------------- */
+  
   if (typeof reg === "function") {
     function mceRnd(n) {
-      if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-        var a = new Uint8Array(n); crypto.getRandomValues(a); return a;
-      }
-      var b = new Uint8Array(n);
-      for (var i = 0; i < n; i++) b[i] = (Math.random() * 256) | 0;
-      return b;
+      return lsctRandomBytes(n);
     }
     var INFO_460896 = "Classic McEliece 460896：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。" +
       "公钥 524160 字节（约 512KB，建议【载入文件】导入）、私钥 13608 字节、密文 156 字节、密钥 32 字节。" +
@@ -948,27 +946,36 @@ function mkKeygen(tag) {
         if (c.length !== 156) throw new Error("密文长度应为 156 字节，实际 " + c.length);
         return bytesOut(MKD_460896.kemDec(sk, c), fmt);
       } });
-    var KG_460896 = "生成 Classic McEliece 460896 密钥对：公钥 524160 字节、私钥 13608 字节。" +
-      "流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。" +
-      "已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。" +
-      "注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。";
+    var KG_460896 = "Classic McEliece 460896 密钥生成：默认只产私钥（13608 字节），约 0.1 秒。" +
+      "流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。" +
+      "参数填 pk / full 或 64位Hex,pk 才展开公钥（524160 字节），可看进度；" +
+      "点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。";
     reg({ id: "mceliece460896-keygen", name: "Classic McEliece 460896 密钥生成（官方 KAT 验证）",
-      group: "后量子密码", key: false, param: true,
-      paramLabel: "留空=随机生成；填 64 位 Hex=用该种子确定性生成；填 sk=只输出私钥",
+      group: "后量子密码", key: false, param: true, oneway: true, paramOptional: true,
+      paramLabel: "留空或 sk=只产私钥；pk / full=展开公钥；64位Hex=确定性种子，可加 ,pk",
       info: KG_460896,
       enc: function (b, kk, pp, fmt) {
-        var seed = null, onlySk = false;
+        var seed = null, wantPk = false;
         if (pp) {
-          var s = String(pp).trim();
-          if (/^[0-9a-fA-F]{64}$/.test(s)) seed = hexToBytes(s);
-          else if (/sk/i.test(s)) onlySk = true;
+          var ps = String(pp).trim().split(/[,\s]+/);
+          for (var z = 0; z < ps.length; z++) {
+            if (/^[0-9a-fA-F]{64}$/.test(ps[z])) seed = hexToBytes(ps[z]);
+            else if (/^(pk|full)$/i.test(ps[z])) wantPk = true;
+          }
         }
         if (!seed) seed = mceRnd(32);
-        var res = MKG_460896.keypair(seed);
-        if (onlySk) return bytesOut(res.sk, fmt);
+        var opts = { wantPk: wantPk, onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        var res = MKG_460896.keypair(seed, opts);
+        if (!wantPk) return bytesOut(res.sk, fmt);
         return bytesOut(res.pk, fmt) + "\n::K::" + bytesOut(res.sk, fmt);
       },
-      dec: false });
+      dec: function (str, kk, pp, fmt) {
+        var h = String(kk || str || "").replace(/\s/g, "");
+        var sk = hexToBytes(h);
+        if (sk.length !== 13608) throw new Error("请在输入或密钥栏粘贴 13608 字节私钥 Hex");
+        var opts = { onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        return bytesOut(MKG_460896.expandPk(sk, opts), fmt);
+      } });
     var INFO_6688128 = "Classic McEliece 6688128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。" +
       "公钥 1044992 字节（约 1021KB，建议【载入文件】导入）、私钥 13932 字节、密文 208 字节、密钥 32 字节。" +
       "已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。";
@@ -992,27 +999,36 @@ function mkKeygen(tag) {
         if (c.length !== 208) throw new Error("密文长度应为 208 字节，实际 " + c.length);
         return bytesOut(MKD_6688128.kemDec(sk, c), fmt);
       } });
-    var KG_6688128 = "生成 Classic McEliece 6688128 密钥对：公钥 1044992 字节、私钥 13932 字节。" +
-      "流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。" +
-      "已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。" +
-      "注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。";
+    var KG_6688128 = "Classic McEliece 6688128 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。" +
+      "流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。" +
+      "参数填 pk / full 或 64位Hex,pk 才展开公钥（1044992 字节），可看进度；" +
+      "点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。";
     reg({ id: "mceliece6688128-keygen", name: "Classic McEliece 6688128 密钥生成（官方 KAT 验证）",
-      group: "后量子密码", key: false, param: true,
-      paramLabel: "留空=随机生成；填 64 位 Hex=用该种子确定性生成；填 sk=只输出私钥",
+      group: "后量子密码", key: false, param: true, oneway: true, paramOptional: true,
+      paramLabel: "留空或 sk=只产私钥；pk / full=展开公钥；64位Hex=确定性种子，可加 ,pk",
       info: KG_6688128,
       enc: function (b, kk, pp, fmt) {
-        var seed = null, onlySk = false;
+        var seed = null, wantPk = false;
         if (pp) {
-          var s = String(pp).trim();
-          if (/^[0-9a-fA-F]{64}$/.test(s)) seed = hexToBytes(s);
-          else if (/sk/i.test(s)) onlySk = true;
+          var ps = String(pp).trim().split(/[,\s]+/);
+          for (var z = 0; z < ps.length; z++) {
+            if (/^[0-9a-fA-F]{64}$/.test(ps[z])) seed = hexToBytes(ps[z]);
+            else if (/^(pk|full)$/i.test(ps[z])) wantPk = true;
+          }
         }
         if (!seed) seed = mceRnd(32);
-        var res = MKG_6688128.keypair(seed);
-        if (onlySk) return bytesOut(res.sk, fmt);
+        var opts = { wantPk: wantPk, onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        var res = MKG_6688128.keypair(seed, opts);
+        if (!wantPk) return bytesOut(res.sk, fmt);
         return bytesOut(res.pk, fmt) + "\n::K::" + bytesOut(res.sk, fmt);
       },
-      dec: false });
+      dec: function (str, kk, pp, fmt) {
+        var h = String(kk || str || "").replace(/\s/g, "");
+        var sk = hexToBytes(h);
+        if (sk.length !== 13932) throw new Error("请在输入或密钥栏粘贴 13932 字节私钥 Hex");
+        var opts = { onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        return bytesOut(MKG_6688128.expandPk(sk, opts), fmt);
+      } });
     var INFO_6960119 = "Classic McEliece 6960119：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。" +
       "公钥 1047319 字节（约 1023KB，建议【载入文件】导入）、私钥 13948 字节、密文 194 字节、密钥 32 字节。" +
       "已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。";
@@ -1036,27 +1052,36 @@ function mkKeygen(tag) {
         if (c.length !== 194) throw new Error("密文长度应为 194 字节，实际 " + c.length);
         return bytesOut(MKD_6960119.kemDec(sk, c), fmt);
       } });
-    var KG_6960119 = "生成 Classic McEliece 6960119 密钥对：公钥 1047319 字节、私钥 13948 字节。" +
-      "流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。" +
-      "已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。" +
-      "注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。";
+    var KG_6960119 = "Classic McEliece 6960119 密钥生成：默认只产私钥（13932 字节），约 0.1 秒。" +
+      "流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。" +
+      "参数填 pk / full 或 64位Hex,pk 才展开公钥（1047319 字节），可看进度；" +
+      "点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。";
     reg({ id: "mceliece6960119-keygen", name: "Classic McEliece 6960119 密钥生成（官方 KAT 验证）",
-      group: "后量子密码", key: false, param: true,
-      paramLabel: "留空=随机生成；填 64 位 Hex=用该种子确定性生成；填 sk=只输出私钥",
+      group: "后量子密码", key: false, param: true, oneway: true, paramOptional: true,
+      paramLabel: "留空或 sk=只产私钥；pk / full=展开公钥；64位Hex=确定性种子，可加 ,pk",
       info: KG_6960119,
       enc: function (b, kk, pp, fmt) {
-        var seed = null, onlySk = false;
+        var seed = null, wantPk = false;
         if (pp) {
-          var s = String(pp).trim();
-          if (/^[0-9a-fA-F]{64}$/.test(s)) seed = hexToBytes(s);
-          else if (/sk/i.test(s)) onlySk = true;
+          var ps = String(pp).trim().split(/[,\s]+/);
+          for (var z = 0; z < ps.length; z++) {
+            if (/^[0-9a-fA-F]{64}$/.test(ps[z])) seed = hexToBytes(ps[z]);
+            else if (/^(pk|full)$/i.test(ps[z])) wantPk = true;
+          }
         }
         if (!seed) seed = mceRnd(32);
-        var res = MKG_6960119.keypair(seed);
-        if (onlySk) return bytesOut(res.sk, fmt);
+        var opts = { wantPk: wantPk, onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        var res = MKG_6960119.keypair(seed, opts);
+        if (!wantPk) return bytesOut(res.sk, fmt);
         return bytesOut(res.pk, fmt) + "\n::K::" + bytesOut(res.sk, fmt);
       },
-      dec: false });
+      dec: function (str, kk, pp, fmt) {
+        var h = String(kk || str || "").replace(/\s/g, "");
+        var sk = hexToBytes(h);
+        if (sk.length !== 13932) throw new Error("请在输入或密钥栏粘贴 13932 字节私钥 Hex");
+        var opts = { onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        return bytesOut(MKG_6960119.expandPk(sk, opts), fmt);
+      } });
     var INFO_8192128 = "Classic McEliece 8192128：码基后量子 KEM（二元 Goppa 码，GFBITS=13）。" +
       "公钥 1357824 字节（约 1326KB，建议【载入文件】导入）、私钥 14120 字节、密文 208 字节、密钥 32 字节。" +
       "已过官方 NIST KAT（keygen pk/sk 逐字节一致，封装密文与密钥一致）。密钥生成见同组下一条。";
@@ -1080,26 +1105,35 @@ function mkKeygen(tag) {
         if (c.length !== 208) throw new Error("密文长度应为 208 字节，实际 " + c.length);
         return bytesOut(MKD_8192128.kemDec(sk, c), fmt);
       } });
-    var KG_8192128 = "生成 Classic McEliece 8192128 密钥对：公钥 1357824 字节、私钥 14120 字节。" +
-      "流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。" +
-      "已过官方 NIST KAT（pk/sk 逐字节一致）。公钥很大，建议参数栏填 sk 只输出私钥。" +
-      "注意：n=8192 参数集生成较慢（含 128 位 Benes 与高斯消元），请耐心等待。";
+    var KG_8192128 = "Classic McEliece 8192128 密钥生成：默认只产私钥（14120 字节），约 0.1 秒。" +
+      "流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。" +
+      "参数填 pk / full 或 64位Hex,pk 才展开公钥（1357824 字节），可看进度；" +
+      "点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。";
     reg({ id: "mceliece8192128-keygen", name: "Classic McEliece 8192128 密钥生成（官方 KAT 验证）",
-      group: "后量子密码", key: false, param: true,
-      paramLabel: "留空=随机生成；填 64 位 Hex=用该种子确定性生成；填 sk=只输出私钥",
+      group: "后量子密码", key: false, param: true, oneway: true, paramOptional: true,
+      paramLabel: "留空或 sk=只产私钥；pk / full=展开公钥；64位Hex=确定性种子，可加 ,pk",
       info: KG_8192128,
       enc: function (b, kk, pp, fmt) {
-        var seed = null, onlySk = false;
+        var seed = null, wantPk = false;
         if (pp) {
-          var s = String(pp).trim();
-          if (/^[0-9a-fA-F]{64}$/.test(s)) seed = hexToBytes(s);
-          else if (/sk/i.test(s)) onlySk = true;
+          var ps = String(pp).trim().split(/[,\s]+/);
+          for (var z = 0; z < ps.length; z++) {
+            if (/^[0-9a-fA-F]{64}$/.test(ps[z])) seed = hexToBytes(ps[z]);
+            else if (/^(pk|full)$/i.test(ps[z])) wantPk = true;
+          }
         }
         if (!seed) seed = mceRnd(32);
-        var res = MKG_8192128.keypair(seed);
-        if (onlySk) return bytesOut(res.sk, fmt);
+        var opts = { wantPk: wantPk, onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        var res = MKG_8192128.keypair(seed, opts);
+        if (!wantPk) return bytesOut(res.sk, fmt);
         return bytesOut(res.pk, fmt) + "\n::K::" + bytesOut(res.sk, fmt);
       },
-      dec: false });
+      dec: function (str, kk, pp, fmt) {
+        var h = String(kk || str || "").replace(/\s/g, "");
+        var sk = hexToBytes(h);
+        if (sk.length !== 14120) throw new Error("请在输入或密钥栏粘贴 14120 字节私钥 Hex");
+        var opts = { onProgress: (typeof self !== "undefined" && self.__LSCT_PROGRESS) || null };
+        return bytesOut(MKG_8192128.expandPk(sk, opts), fmt);
+      } });
   }
 })();

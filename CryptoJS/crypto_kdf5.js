@@ -23,24 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * bcrypt-pbkdf / Base58Check / Comb4P / RSA-KEM
- * ------------------------------------------------------------
- * 实现与向量均取自 Botan 2.19.5：
- *   pbkdf/bcrypt_pbkdf.vec      OpenSSH 用的 bcrypt-pbkdf
- *   base58c.vec                 Base58Check（比特币地址编码）
- *   hash/comp4p.vec             Comb4P 哈希组合器
- *   pubkey/rsa_kem.vec          ISO 18033-2 RSA-KEM
- * 语义逐行照官方 C++ 源码：
- *   src/lib/pbkdf/bcrypt_pbkdf/bcrypt_pbkdf.cpp（workfactor=6、
- *     salt_first=true、MAGIC="OxychromaticBlowfishSwatDynamite"、
- *     64 轮 blowfish、结果逐 4 字节 load_le→store_be 后异或累加）
- *   src/lib/hash/comb4p/comb4p.cpp（clear 时两哈希各 update(0)；
- *     h1^=h2；再两轮 comb4p_round；输出 h1||h2）
- *   src/lib/kdf/kdf1_iso18033（counter 从 0）；kdf2（counter 从 1）
- * RSA-KEM 的 KDF 输入是【明文 R】(ISO 18033-2)，不是密文 C0——
- *   这一点第一版写错过，靠官方向量才纠正。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -51,8 +34,8 @@
 
   function hexToB(s) { return G('hexToBytes')(String(s || '').replace(/\s/g, '')); }
   function out(b, fmt) { return G('bytesOut')(b, fmt); }
-  /* 框架给 enc 的第一个参数是已解码的字节（Uint8Array）；直接 String(b)
-     会得到 "72,101,108,..." 这类逗号数字串而不是原文，必须先判类型。 */
+  
+
   function inB(b) {
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) {
       return new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
@@ -71,7 +54,7 @@
   }
   function xor(a, b) { var o = new Uint8Array(a.length), i; for (i = 0; i < a.length; i++) o[i] = a[i] ^ b[i]; return o; }
 
-  /* ============ 1. bcrypt-pbkdf ============ */
+  
   var BF_MAGIC = hexToB('4F78796368726F6D61746963426C6F77666973685377617444796E616D697465');
   function bfFresh() {
     var fc = G('blowfishFreshConstants')();
@@ -104,7 +87,7 @@
   function bcryptRound(passHash, saltHash, out, tmp) {
     var f = bfFresh(), P = f[0], S = f[1], i, k, r, o, a, b;
     bfKeyExpand(passHash, passHash.length, saltHash, saltHash.length, P, S);
-    for (i = 0; i < 64; i++) {           /* workfactor = 6 → 2^6 = 64 轮 */
+    for (i = 0; i < 64; i++) {           
       bfKeyExpand(saltHash, saltHash.length, null, 0, P, S);
       bfKeyExpand(passHash, passHash.length, null, 0, P, S);
     }
@@ -120,7 +103,7 @@
       }
       tmp.set(o);
     }
-    for (i = 0; i < 8; i++) {            /* load_le → store_be */
+    for (i = 0; i < 8; i++) {            
       var w = ((tmp[i * 4]) | (tmp[i * 4 + 1] << 8) | (tmp[i * 4 + 2] << 16) | (tmp[i * 4 + 3] << 24)) >>> 0;
       tmp[i * 4] = (w >>> 24) & 255; tmp[i * 4 + 1] = (w >>> 16) & 255;
       tmp[i * 4 + 2] = (w >>> 8) & 255; tmp[i * 4 + 3] = w & 255;
@@ -147,7 +130,7 @@
     return res;
   }
 
-  /* ============ 2. Base58Check ============ */
+  
   function b58cEncode(payload) {
     var d1 = G('sha256Bytes')(payload), d2 = G('sha256Bytes')(d1);
     return G('bytesToBase58')(cat(payload, d2.subarray(0, 4)));
@@ -161,7 +144,7 @@
     return payload;
   }
 
-  /* ============ 3. Comb4P ============ */
+  
   function comb4p(h1, h2, data) {
     var pre = new Uint8Array(1), i;
     var A = h1(cat(pre, data)), B = h2(cat(pre, data));
@@ -180,7 +163,7 @@
     return cat(A, B);
   }
 
-  /* ============ 4. RSA-KEM ============ */
+  
   function hsh(name, b) {
     if (name === 'SHA-1') return G('OTP').sha1Bytes(b);
     if (name === 'SHA-256') return G('sha256Bytes')(b);
@@ -199,7 +182,7 @@
   function modPow(b, e, m) { var r = 1n; b = b % m; while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e = e >> 1n; } return r; }
   function hexToBig(s) { s = String(s || '').replace(/\s/g, ''); if (!/^[0-9a-fA-F]+$/.test(s)) throw new Error('需要十六进制：' + s); return BigInt('0x' + s); }
 
-  /* ============ 注册 ============ */
+  
   ALGOS.push({
     id: 'bcrypt-pbkdf', name: 'bcrypt-pbkdf（OpenSSH 口令派生）', group: '单向哈希',
     key: true, param: true,
@@ -223,12 +206,12 @@
     enc: function (b, k, p, fmt) {
       var payload;
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) {
-        /* 框架已按输入框（含 Hex 勾选）解码成字节，直接用 */
+        
         payload = new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       } else {
         var s = String(b === undefined || b === null ? '' : b);
         var t = s.replace(/\s/g, '');
-        /* 纯 hex 且长度为偶数 → 按字节；否则按 UTF-8 文本 */
+        
         payload = (/^[0-9a-fA-F]+$/.test(t) && t.length >= 2 && t.length % 2 === 0) ? hexToB(t) : G('strToBytes')(s);
       }
       return b58cEncode(payload);

@@ -23,16 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * KASUMI —— 64 位分组 / 128 位密钥（3GPP TS 35.202，基于 MISTY1）
- *
- * 常量与流程由脚本从 Botan 官方实现 src/lib/block/kasumi/kasumi.cpp 生成。
- * 向量来源：Botan src/tests/data/block/kasumi.vec（3GPP 官方测试集）
- *
- * 一处易写错的地方（官方源码原样）：
- *   R = B2 ^= R;   // 先 B2 = B2 ^ R，再令 R = B2（不是先算 R 再回写）
- *   解密里对应的是 R = B0 ^= R;
- * ============================================================ */
+
 (function (global) {
   'use strict';
   var S7 = new Uint16Array([
@@ -123,7 +114,7 @@
     return EK;
   }
 
-  /* 预计算版：EK 复用（只读），避免每块重算 8×8 轮子密钥 */
+  
   function kasumiEncKS(pt, EK) {
     var B0 = (pt[0]<<8)|pt[1], B1 = (pt[2]<<8)|pt[3], B2 = (pt[4]<<8)|pt[5], B3 = (pt[6]<<8)|pt[7];
     var j, R, L;

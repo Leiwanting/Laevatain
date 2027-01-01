@@ -23,69 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（五）：Π^fac —— RSA 模数「无小因子」证明
- * ------------------------------------------------------------
- * 证明目标（官方实现文件头的原文描述）：
- *   一方 P 持有 N = p·q，要向验证方 V 证明 p、q 都【足够大】而不泄露它们：
- *       p, q ≤ sqrt(N) · 2^ℓ     等价于      p, q ≥ sqrt(N) / 2^ℓ
- *   即 N 没有「小因子」。CGGMP21 里这条证明用在 Paillier 密钥生成之后——
- *   门限 ECDSA 的安全性依赖参与方无法用小因子去分解别人的模数。
- *
- * ⚠ 本文件不是凭记忆写的。CGGMP21 论文 PDF（ePrint 2021/060）在本环境
- *   robots 禁抓，改从【官方 Rust 实现 dfns/paillier-zk 的 src/no_small_factor.rs】
- *   逐行读取（该文件头第一行即写着 "Called Пfac or Rfac in the CGGMP21 paper"），
- *   并按其 commit / prove / verify 三段逐条转写。三段对照见下方协议正文。
- *   ⚠ 论文中的 Π^fac 是【交互式】协议（挑战 e ← ±q 由验证方给出）；
- *     本工具单机非交互化走标准 Fiat–Shamir，哈希输入格式属于实现选择，
- *     论文与 crate 都未规定（crate 用的是 udigest + rand_hash 的私有方案，
- *     与 JS 侧不可逐位对齐），已在条目说明中注明。
- *
- * 协议（全部运算在 Ring-Pedersen 模数 Ñ 的【指数】上，不需要 Paillier）：
- *   公共：Ñ, s, t（t = s^λ，λ 保密）、N、N_root = isqrt(N)、安全参数 ℓ, ε, q
- *   私有：p, q（N = p·q）
- *
- *   commit：
- *     α, β  ← ±(2^{ℓ+ε} · N_root)
- *     μ, ν  ← ±(2^ℓ · Ñ)
- *     σ     ← ±(2^ℓ · N · Ñ)
- *     r     ← ±(2^{ℓ+ε} · N · Ñ)
- *     x, y  ← ±(2^{ℓ+ε} · Ñ)
- *     P̂ = s^p·t^μ     Q̂ = s^q·t^ν     A = s^α·t^x     B = s^β·t^y
- *     T = Q̂^α · t^r                     （注意：是 Q̂^α，不是 s^q·t^ν 之外的东西）
- *     comm = (P̂, Q̂, A, B, T, σ)
- *
- *   prove（挑战 e ← ±q）：
- *     σ̂ = σ − ν·p        ← 这一项是 check3 能成立的关键，见下
- *     z1 = α + e·p        z2 = β + e·q
- *     w1 = x + e·μ        w2 = y + e·ν
- *     v  = r + e·σ̂
- *
- *   verify（R = s^N · t^σ）：
- *     ① s^{z1}·t^{w1} == A · P̂^e
- *     ② s^{z2}·t^{w2} == B · Q̂^e
- *     ③ Q̂^{z1}·t^{v}  == T · R^e
- *     ④ |z1| ≤ 2^{ℓ+ε}·N_root
- *     ⑤ |z2| ≤ 2^{ℓ+ε}·N_root
- *
- * ⚠ check ③ 的代数（我手推过一遍，确认 σ̂ 里那个 −ν·p 不是笔误）：
- *     LHS = Q̂^{α+ep}·t^{r+e(σ−νp)}
- *         = (s^q t^ν)^{α+ep} · t^{r+eσ−eνp}
- *         = s^{qα + epq} · t^{να + νep + r + eσ − eνp}
- *         = s^{qα + eN} · t^{να + r + eσ}          （epq = eN；νep − eνp = 0）
- *     RHS = T·R^e = (Q̂^α·t^r)·(s^N·t^σ)^e = s^{qα + Ne}·t^{να + r + σe}  ✔
- *   若把 σ̂ 写成 σ（漏掉 −ν·p），LHS 的 t 指数会多出 e·ν·p，等式立刻崩——
- *   而这个崩法【只在诚实时才暴露】，所以测试里必须放诚实 prover。
- *
- * ⚠ 范围界才是抓作弊者的那一道（与套件一二三同源）：
- *   ① ② ③ 对【任意】p、q（哪怕 p=2^128、q=2^384）都成立——作弊者同样能
- *   算出满足三个等式的 z1/z2/w1/w2/v。真正拒绝他的是 ④ ⑤：
- *   crate 自带的 failing 用例（p 128 位、q 384 位、ℓ=4、ε=128）正是被
- *   RangeCheck(2) 拦下的。本文件 t_gg18_fac.js 的 C 段复现了这一条。
- *
- * ⚠ 与 Π^enc 相同的「指数不取模」坑：所有 powS 都必须走完整整数指数，
- *   不能先 mod Ñ——指数周期是 ord(s) 而非 Ñ。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -96,7 +34,7 @@
 
   var FAC_DEF = { bits: 1024, l: 64, eps: 192, qbits: 128 };
 
-  /* ---- 同步 SHA-512（与套件（一）同源）---- */
+  
   function facSha512(bytes) {
     if (typeof sha512Digest === 'function') return sha512Digest(bytes);
     if (typeof GG18_SHA512_SYNC === 'function') return GG18_SHA512_SYNC(bytes);
@@ -108,7 +46,7 @@
     return v;
   }
 
-  /* 整数平方根（向下取整）。牛顿迭代，初值取不小于真值的 2 的幂。 */
+  
   function facIsqrt(n) {
     if (n < 0n) throw new Error('负数没有实平方根');
     if (n < 2n) return n;
@@ -121,10 +59,6 @@
     throw new Error('isqrt 未收敛');
   }
 
-  /* 有符号均匀采样：[-range, range-1]，与 crate 的
-     `range_twice.random_below(rng) - range` 一致。
-     ⚠ 多取 16 字节（128 位）再取模，把模偏差压到 2^-128 量级；
-        直接 randBits(bitlen) % m 的偏差会随 range 位数一起变大。 */
   function facRandPm(range) {
     if (range <= 0n) return 0n;
     var m = 2n * range;
@@ -135,9 +69,10 @@
     return (v % m) - range;
   }
 
-  /* ---- Fiat–Shamir 挑战：e ∈ [-q, q]，有符号 ---- */
-  function facChallenge(aux, N, Nroot, comm, sec) {
-    var h = 'gg18-pi-fac|' + aux.N.toString(16) + '|' + aux.s.toString(16) + '|' +
+  
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function facChallenge(aux, N, Nroot, comm, sec, sid) {
+    var h = fsPrefix(sid) + 'gg18-pi-fac|' + aux.N.toString(16) + '|' + aux.s.toString(16) + '|' +
       aux.t.toString(16) + '|' + N.toString(16) + '|' + Nroot.toString(16) + '|' +
       comm.P.toString(16) + '|' + comm.Q.toString(16) + '|' + comm.A.toString(16) + '|' +
       comm.B.toString(16) + '|' + comm.T.toString(16) + '|' + comm.sigma.toString(16) + '|' +
@@ -146,7 +81,7 @@
     return facDigestToBig(d) % (2n * sec.q + 1n) - sec.q;
   }
 
-  /* ---- commit ---- */
+  
   function facCommit(p, q, N, Nroot, aux, sec) {
     var Z = ZK();
     var Nah = aux.N;
@@ -171,10 +106,10 @@
     };
   }
 
-  /* ---- prove ---- */
-  function facProve(p, q, N, Nroot, aux, sec) {
+  
+  function facProve(p, q, N, Nroot, aux, sec, sid) {
     var C = facCommit(p, q, N, Nroot, aux, sec);
-    var e = facChallenge(aux, N, Nroot, C.comm, sec);
+    var e = facChallenge(aux, N, Nroot, C.comm, sec, sid);
     var sigmaCirc = C.comm.sigma - C.priv.nu * p;
     return {
       comm: C.comm,
@@ -187,13 +122,13 @@
     };
   }
 
-  /* ---- verify ---- */
-  function facVerify(N, Nroot, aux, sec, pf) {
+  
+  function facVerify(N, Nroot, aux, sec, pf, sid) {
     var Z = ZK();
     var Nah = aux.N;
     var out = { ok: false, why: [], checks: {} };
 
-    var eFresh = (pf.e === facChallenge(aux, N, Nroot, pf.comm, sec));
+    var eFresh = (pf.e === facChallenge(aux, N, Nroot, pf.comm, sec, sid));
     var eInRange = (pf.e >= -sec.q && pf.e <= sec.q);
     out.checks.challenge = eFresh && eInRange;
     if (!eInRange) out.why.push('挑战 e 不在 ±q 内');
@@ -250,9 +185,6 @@
     toObj: facToObj, parseBig: facParseBig
   };
 
-  /* ============================================================
-   * 条目注册（必须在 IIFE 内 —— facParseBig 等是本作用域的局部函数）
-   * ============================================================ */
   if (typeof reg === 'function') {
     reg({
       id: 'gg18-nosmallfactor',
@@ -278,7 +210,7 @@
         if (l < 4) throw new Error('ℓ 至少 4');
         if (eps < 8) throw new Error('ε 至少 8');
         if (qbits < 8 || qbits > 512) throw new Error('挑战位数应在 8~512 之间');
-        /* 诚实方被范围界误拒的概率 ≈ 2^{qbits}/2^{ℓ+ε+1}，必须可忽略 */
+        
         if (l + eps < qbits + 64)
           throw new Error('ℓ+ε 必须比挑战位数至少大 64，否则诚实方会被范围界误拒（当前 ℓ+ε=' +
             (l + eps) + '，挑战 ' + qbits + ' 位）');
@@ -372,8 +304,8 @@
         var pr = o.params;
         var l = pr.l, eps = pr.eps, qbits = pr.qbits;
         var N = facParseBig(o.N, 'N');
-        /* 验证方【自己】算 √N，不采信证明里带的 Nroot —— 否则证明方可以
-           用一个偏大的 √N 把越界的 z1/z2 塞进范围界内。 */
+        
+
         var Nroot = facIsqrt(N);
         var aux = {
           N: facParseBig(o.Nhat, 'Ñ'),

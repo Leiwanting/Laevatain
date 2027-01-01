@@ -23,27 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* LMS / HSS —— RFC 8554（Leighton-Micali Hash-Based Signatures），NIST SP 800-208 批准
- *
- * 官方向量：RFC 8554 Appendix F Test Case 2 顶层密钥
- *   I    = d08fabd4a2091ff0a8cb4ed834e74534
- *   SEED = 558b8966c48ae9cb898b423c83443aae014a72f1b1ab5cc85cf1d892903b5439
- *   参数 = LMS_SHA256_M32_H10 (0x00000006) / LMOTS_SHA256_N32_W4 (0x00000003)
- *   官方公钥 K = 32a58885cd9ba0431235466bff9651c6c92124404d45fa53cf161c28f1ad5a8e
- *   本实现由 SEED 生成整棵树得到的根与之【逐字节一致】。
- *
- * ⚠ 四个必须照官方、凭直觉会写错的点（本项目逐一核对过）：
- *   1. 域分离常量不是 0x0000/0xffff，而是
- *      D_PBLC=0x8080、D_MESG=0x8181、D_LEAF=0x8282、D_INTR=0x8383；
- *   2. LM-OTS 私钥 x_q[i] = H(I‖u32str(q)‖u16str(i)‖u8str(0xff)‖SEED)，
- *      SEED 在【最后】，与 XMSS 的 PRF(sk_seed,…) 结构完全不同；
- *   3. 校验和 Cksm 要【左移 ls 位】再拼进 S（w=4 时 ls=4，w=8 时 ls=0）；
- *   4. 叶子编号 r = i + 2^h（不是 i），内部节点编号从 2^(h-1) 起递增。
- */
+
 (function () {
   var D_PBLC = 0x8080, D_MESG = 0x8181, D_LEAF = 0x8282, D_INTR = 0x8383;
 
-  /* ---------- 参数表（RFC 8554 §8） ---------- */
+  
   var OTS = {
     1: { n: 32, w: 1 }, 2: { n: 32, w: 2 }, 3: { n: 32, w: 4 }, 4: { n: 32, w: 8 },
     5: { n: 24, w: 1 }, 6: { n: 24, w: 2 }, 7: { n: 24, w: 4 }, 8: { n: 24, w: 8 }
@@ -61,7 +45,7 @@
     9: 'LMS_SHA256_M24_H5', 10: 'LMS_SHA256_M24_H10', 11: 'LMS_SHA256_M24_H15', 12: 'LMS_SHA256_M24_H20'
   };
 
-  /* ---------- 基础工具 ---------- */
+  
   function u8(x) { var b = new Uint8Array(1); b[0] = x & 0xff; return b; }
   function u16(x) { var b = new Uint8Array(2); b[0] = (x >> 8) & 0xff; b[1] = x & 0xff; return b; }
   function u32(x) { var b = new Uint8Array(4); b[0] = (x >>> 24) & 0xff; b[1] = (x >>> 16) & 0xff; b[2] = (x >>> 8) & 0xff; b[3] = x & 0xff; return b; }
@@ -90,25 +74,25 @@
     return s;
   }
 
-  /* ---------- Winternitz 参数 ---------- */
+  
   function params(n, w) {
     var u = Math.ceil(8 * n / w), v, p, ls, lg = 0, t = (1 << w) - 1;
-    /* floor(lg(t*u)) —— 不用浮点，避免边界取整误差 */
+    
     var m = t * u; while (m > 1) { m = m >> 1; lg++; }
-    if (t * u !== (1 << lg)) lg = lg - 0; /* floor 已由循环保证 */
+    if (t * u !== (1 << lg)) lg = lg - 0; 
     v = Math.ceil((lg + 1) / w);
     ls = 16 - v * w; if (ls < 0) ls = 0;
     p = u + v;
     return { n: n, w: w, u: u, v: v, ls: ls, p: p };
   }
-  /* coef(S,i,w)：RFC 8554 §3.1.3 —— 索引是 floor(i*w/8)，不是 i */
+  
   function coef(S, i, w) {
     var idx = Math.floor(i * w / 8);
     var sh = 8 - (w * (i % Math.floor(8 / w)) + w);
     return (S[idx] >> sh) & ((1 << w) - 1);
   }
 
-  /* ---------- LM-OTS ---------- */
+  
   function lmotsPriv(I, q, i, SEED) {
     return sha256(cat(I, u32(q), u16(i), u8(0xff), SEED)).subarray(0, I.length === 16 ? 32 : 24);
   }
@@ -122,7 +106,7 @@
     }
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, ots.n);
   }
-  /* 签名：返回 {C, y} */
+  
   function lmotsSign(I, q, SEED, C, msg, ots) {
     var P = params(ots.n, ots.w), n = ots.n, i, j, a, t;
     var Q = sha256(cat(I, u32(q), u16(D_MESG), C, msg)).subarray(0, n);
@@ -138,7 +122,7 @@
     }
     return { C: C, y: y, S: S };
   }
-  /* 验签：从 y 继续走完链，返回 K_ots */
+  
   function lmotsPubFromSig(I, q, C, msg, y, ots) {
     var P = params(ots.n, ots.w), n = ots.n, i, j, a, t;
     var Q = sha256(cat(I, u32(q), u16(D_MESG), C, msg)).subarray(0, n);
@@ -155,7 +139,7 @@
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, n);
   }
 
-  /* ---------- LMS 树 ---------- */
+  
   function buildTree(I, SEED, lms, ots) {
     var h = lms.h, N = 1 << h, n = ots.n, i;
     var level = new Array(N);
@@ -172,7 +156,7 @@
     }
     return { root: level[0], levels: h };
   }
-  /* 取认证路径 */
+  
   function authPath(I, SEED, lms, ots, q) {
     var h = lms.h, N = 1 << h, n = ots.n, i, j;
     var level = new Array(N);
@@ -190,9 +174,9 @@
     }
     return path;
   }
-  /* 验签：由 K_ots + path 上溯到根 */
+  
   function computeRoot(I, q, Kots, path, h, n) {
-    /* 起点是【叶子哈希】H(I‖u32str(q+2^h)‖D_LEAF‖K_ots)，不能直接用 K_ots */
+    
     var r = q + (1 << h), t = sha256(cat(I, u32(r), u16(D_LEAF), Kots)).subarray(0, n), i;
     for (i = 0; i < h; i++) {
       t = sha256(cat(I, u32(r >> 1), u16(D_INTR), (r & 1) ? path[i] : t, (r & 1) ? t : path[i])).subarray(0, n);
@@ -201,7 +185,7 @@
     return t;
   }
 
-  /* ---------- 序列化 ---------- */
+  
   function pubBytes(lmsT, otsT, I, K) { return cat(u32(lmsT), u32(otsT), I, K); }
   function sigBytes(otsT, q, C, y, lmsT, path) {
     var parts = [u32(q), u32(otsT), C];
@@ -272,7 +256,7 @@
   if (typeof window !== 'undefined') window.LMS = LMSAPI;
   if (typeof module !== 'undefined' && module.exports) module.exports = LMSAPI;
 
-  /* ---------- 界面条目 ---------- */
+  
   if (typeof reg !== 'function') return;
   var GH = '后量子密码';
 

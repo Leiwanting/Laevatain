@@ -23,34 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SKIPJACK —— 64 位分组 / 80 位密钥
- *   设计：NSA，1987；1998 年 5 月解密公开，用于 Clipper 芯片
- *
- * 参照物（三个独立来源一致）：
- *   1. NIST《SKIPJACK and KEA Algorithm Specifications》(1998-05) 第 18 页
- *      —— 给出 key=00998877665544332211 / pt=33221100ddccbbaa 的
- *         32 轮全部中间状态 w1..w4，可把错误定位到具体某一轮
- *   2. Bouncy Castle SkipjackTest
- *   3. LibTomCrypt skipjack.c（含两块相同的用例）
- *
- * 字节序：按规范文档写法，w1 = 输入前两字节（大端）。
- *   NIST SP 800-17 的 KAT 表把 key/pt/ct 整体按小端反转印刷，
- *   若要用那张表需先反转，本实现不采用该写法。
- *
- * 实现要点（两个易错处）：
- *   · 密钥无编排：第 i 轮（0-based）直接用 key[4i], key[4i+1],
- *     key[4i+2], key[4i+3]（下标 mod 10），周期 5 轮
- *   · Rule B 的 w3' = w1 ^ w2 ^ counter 中，右端的 w1、w2 都是**旧值**
- *     （同时赋值），写成新的 G(w1) 会在第 9 轮就与官方值分岔
- *
- * 状态：已废弃。NIST 2015 年撤销批准；存在差分与相关密钥攻击。
- *       本项目保留仅作密码学史教学，禁止用于任何实际保护。
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
-  /* F 表：256 字节置换。校验点 F[0x00]=0xa3、F[0x22]=0x02、F[0xff]=0x46 */
+  
   var F = new Uint8Array([
     0xa3, 0xd7, 0x09, 0x83, 0xf8, 0x48, 0xf6, 0xf4, 0xb3, 0x21, 0x15, 0x78, 0x99, 0xb1, 0xaf, 0xf9,
     0xe7, 0x2d, 0x4d, 0x8a, 0xce, 0x4c, 0xca, 0x2e, 0x52, 0x95, 0xd9, 0x1e, 0x4e, 0x38, 0x44, 0x28,
@@ -70,7 +47,7 @@
     0x5e, 0x6c, 0xa9, 0x13, 0x57, 0x25, 0xb5, 0xe3, 0xbd, 0xa8, 0x3a, 0x01, 0x05, 0x59, 0x2a, 0x46
   ]);
 
-  /* G：4 步 Feistel，每步吃一个密钥字节 */
+  
   function G(w, k0, k1, k2, k3) {
     var g1 = (w >>> 8) & 0xFF, g2 = w & 0xFF;
     var g3 = g1 ^ F[g2 ^ k0];
@@ -80,7 +57,7 @@
     return ((g5 << 8) | g6) & 0xFFFF;
   }
 
-  /* G 的逆：由 (g5,g6) 反推 (g1,g2) */
+  
   function Ginv(w, k0, k1, k2, k3) {
     var g5 = (w >>> 8) & 0xFF, g6 = w & 0xFF;
     var g4 = g6 ^ F[g5 ^ k3];
@@ -90,7 +67,7 @@
     return ((g1 << 8) | g2) & 0xFFFF;
   }
 
-  /* Rule A 用于第 1–8、17–24 轮；其余为 Rule B（i 为 0-based） */
+  
   function ruleA(i) { return i < 8 || (i >= 16 && i < 24); }
 
   function encBlock(pt, key) {
@@ -114,14 +91,14 @@
     for (i = 31; i >= 0; i--) {
       var b = (4 * i) % 10, c = i + 1, o0, o1, o2, o3;
       if (ruleA(i)) {
-        /* 逆 A：w1=Ginv(w2')、w2=w3'、w3=w4'、w4=w1'^w2'^c */
+        
         o0 = Ginv(w[1], key[b], key[(b + 1) % 10], key[(b + 2) % 10], key[(b + 3) % 10]);
         o1 = w[2];
         o2 = w[3];
         o3 = w[0] ^ w[1] ^ c;
       } else {
-        /* 逆 B：w1=Ginv(w2')、w2=w3'^w1^c、w3=w4'、w4=w1'
-           ⚠ w2 要用 w[2]（w3'），写成 w[0] 会让第 32 轮还原出的 w2 变成 0x3f7b（应为 0x60ee） */
+        
+
         o0 = Ginv(w[1], key[b], key[(b + 1) % 10], key[(b + 2) % 10], key[(b + 3) % 10]);
         o1 = w[2] ^ o0 ^ c;
         o2 = w[3];

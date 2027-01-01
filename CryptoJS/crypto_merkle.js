@@ -23,23 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Merkle 树（RFC 6962 结构，Certificate Transparency 所用哈希树）
- *
- * 规则（RFC 6962 Section 2，与 Bitcoin/CT 一致）：
- *   叶子哈希  = SHA-256(0x00 || leafData)
- *   内部节点  = SHA-256(0x01 || left || right)
- *   奇数个节点时，最后一个节点「提升」到上一层（不复制）
- *
- * 两个前缀常量 0x00 / 0x01 是域分离关键：去掉它们会让「叶子数据」
- * 与「拼接后的内部节点」产生歧义，可被构造第二原像。
- *
- * 验证方式（无外部向量，靠结构自证）：
- *   1) 单叶子 root = SHA-256(0x00 || leaf)
- *   2) 双叶子 root = SHA-256(0x01 || LH || RH)
- *   3) 改变任一叶子，root 必变
- *   4) 包含证明沿路径重算必须回到同一个 root，且篡改后失败
- * ============================================================ */
+
 (function () {
   if (typeof ALGOS === 'undefined' || typeof reg !== 'function') {
     console.error('crypto_merkle.js 需要在 Encryption_and_decryption_logic.js 之后加载');
@@ -64,7 +48,7 @@
   }
   function h2b(h) {
     var c = String(h).replace(/[^0-9a-fA-F]/g, '');
-    if (c.length % 2) c = '0' + c;
+    if (c.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + c.length + ' 位）');
     var o = new Uint8Array(c.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(c.substr(i * 2, 2), 16);
     return o;
@@ -87,21 +71,21 @@
   function leafHash(d) { return H(cat(LEAF, d)); }
   function nodeHash(l, r) { return H(cat(NODE, l, r)); }
 
-  /* 自底向上建树，返回各层（level[0] = 叶子哈希层） */
+  
   function build(leaves) {
     if (!leaves.length) throw new Error('至少需要 1 个叶子');
     var levels = [leaves.map(leafHash)];
     while (levels[levels.length - 1].length > 1) {
       var cur = levels[levels.length - 1], nxt = [], i;
       for (i = 0; i + 1 < cur.length; i += 2) nxt.push(nodeHash(cur[i], cur[i + 1]));
-      /* 奇数个：最后一个提升（RFC 6962 规则） */
+      
       if (cur.length % 2 === 1) nxt.push(cur[cur.length - 1]);
       levels.push(nxt);
     }
     return levels;
   }
 
-  /* 生成第 idx 个叶子的包含证明：[(方向, 兄弟哈希), ...]，方向 0=兄弟在右，1=兄弟在左 */
+  
   function prove(levels, idx) {
     var p = [];
     for (var lv = 0; lv < levels.length - 1; lv++) {
@@ -125,7 +109,7 @@
     return true;
   }
 
-  /* 输入解析：每行一个叶子（先按 Hex 试，失败则按文本） */
+  
   function parseLeaves(text) {
     var lines = String(text).split(/[\r\n]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length; });
     if (!lines.length) throw new Error('请至少输入一行叶子数据');
@@ -172,6 +156,11 @@
       s += '沿路径重算: ' + b2h(root) + (okv ? '（与树根一致 ✓）' : '（不一致 ✗）');
       var claim = String(parts[1] || '').trim();
       if (claim) {
+        /* h2b pads odd-length hex; reject it here so a claimed root is never
+           silently shifted before the comparison. */
+        if (!/^[0-9a-fA-F]+$/.test(claim) || claim.length % 2) {
+          throw new Error('声称的树根须为偶数位 Hex（64 个十六进制字符）');
+        }
         var cr = h2b(claim);
         if (cr.length !== 32) throw new Error('声称的树根须为 32 字节 Hex（64 个十六进制字符）');
         s += '\n声称树根: ' + b2h(cr) + (verify(lv[idx], idx, pr, cr) ? '  ✓ 证明有效' : '  ✗ 证明无效（叶子或树根不符）');

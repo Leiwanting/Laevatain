@@ -23,18 +23,10 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * ML-DSA（FIPS 204，NIST 后量子数字签名，原 CRYSTALS-Dilithium）
- * 参考实现 dilithium_py 对齐
- * q = 8380417，原根 175，n = 256
- * ============================================================ */
-/* 注意：crypto_core.js 里已有全局 var DSA_Q（经典 DSA 的 1024 位大素数，BigInt 类型）。
-   ML-DSA 必须用带前缀的名字，否则会被那个 BigInt 覆盖，
-   在 NTT 里抛出 "Cannot mix BigInt and other types"。 */
+
 var MLDSA_Q = 8380417;
 function dq(v) { v = v % MLDSA_Q; return v < 0 ? v + MLDSA_Q : v; }
-/* 扩展欧几里得求模逆（标准形式）。
-   我第一版把迭代变量的更新顺序写错了，直接算出 undefined 导致整文件加载失败。 */
+
 function dsaModInv(a, m) {
   var oldR = a, r = m, oldS = 1, s = 0;
   while (r !== 0) {
@@ -75,7 +67,7 @@ function dsaToNTT(c) {
         var t = dq(zeta * c[j + l]), u = c[j];
         c[j + l] = dq(u - t); c[j] = dq(u + t);
       }
-      start = j + l;   /* JS 循环退出时 j=start+l；Python 是 start+l-1 故原文写 j+l+1 */
+      start = j + l;   
     }
     l >>= 1;
   }
@@ -114,7 +106,7 @@ function dsaUseHint(h, r, a) {
   if (h === 1) return d[1] > 0 ? (d[0] + 1) % m : (d[0] - 1 + m) % m;
   return d[0];
 }
-/* 范数界检查：注意 x>>31 在负数时是算术右移，与 Python 任意精度行为一致 */
+
 function dsaNormBad(n_, b) {
   var x = dq(n_);
   x = ((MLDSA_Q - 1) >> 1) - x;
@@ -182,7 +174,7 @@ function dsaBitUnpack(bytes, nBits) {
   for (var k = 0; k < 256; k++) out[k] = Number((r >> BigInt(nBits * k)) & mask);
   return out;
 }
-/* ---- 参数集（FIPS 204） ---- */
+
 var MLDSA_PARAMS = {
   44: { k: 4, l: 4, eta: 2, tau: 39, omega: 80, gamma1: 1 << 17, gamma2: 95232, beta: 78, d: 13, ct: 32 },
   65: { k: 6, l: 5, eta: 4, tau: 49, omega: 55, gamma1: 1 << 19, gamma2: 261888, beta: 196, d: 13, ct: 48 },
@@ -211,9 +203,6 @@ function dsaVecSub(a, b) { var r = new Float64Array(256); for (var i = 0; i < 25
 function dsaVecNeg(a) { var r = new Float64Array(256); for (var i = 0; i < 256; i++) r[i] = dq(-a[i]); return r; }
 function dsaScaleConst(a, s) { var r = new Float64Array(256); for (var i = 0; i < 256; i++) r[i] = dq(a[i] * s); return r; }
 
-/* FIPS 204 的消息域分离：M' = 0x00 || len(ctx) || ctx || msg
-   我一开始直接用原始 msg，导致自身自洽但与所有标准实现不互通——
-   这类「自己跑得通、一互操作就挂」的错误最危险。 */
 function mldsaMPrime(msg, ctx) {
   ctx = ctx || new Uint8Array(0);
   if (ctx.length > 255) throw new Error('ctx 不能超过 255 字节');
@@ -317,9 +306,8 @@ function mldsaSign(level, sk, msg, rnd) {
     }
     if (sum > P.omega) continue;
     var zBytes = [], zNB = P.gamma1 === (1 << 17) ? 18 : 20, zNBs = P.gamma1 === (1 << 17) ? 576 : 640;
-    /* z 的系数经 dq 规约在 [0, q)，负数会用 q-5 这样的形式表示。
-       直接写 gamma1 - x 会得到 -8249340 这种负数，BigInt 打包出来全是错值。
-       参考实现用的是【模 q 减法】_sub_mod_q(gamma_1, c)，必须照做。 */
+    
+
     for (var i = 0; i < l; i++) zBytes.push(dsaBitPack(z[i].map(function (x) { return dq(P.gamma1 - x); }), zNB, zNBs));
     var packed = [], offsets = [];
     for (var i = 0; i < k; i++) {

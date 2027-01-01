@@ -23,32 +23,12 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * age v1（age-encryption.org/v1）X25519 —— 密钥生成 / 加密 / 解密
- * ============================================================
- * 参照物：FiloSottile/age v1.2.1 官方仓库
- *   testdata/example.age + testdata/example_keys.txt
- *   age_test.go 明确：该私钥解密该文件应得到 "Black lives matter."
- *
- * ⚠ 本文件此前有 3 个 bug，都是「能自洽、一碰官方就错」的类型：
- *   1) header MAC 少算了 "---"
- *      官方 format.MarshalWithoutMAC 在末尾写入 footerPrefix = "---"，
- *      MAC 覆盖的是 [版本行 + 全部 stanza + "---"]，不含空格和 MAC 本身。
- *      少算这 3 个字节 → 任何官方文件都判为「被篡改」。
- *   2) STREAM 分块 nonce 的 final 标志位置错了
- *      官方 internal/stream/stream.go：
- *        setLastChunkFlag: nonce[len(nonce)-1] = 1   ← 最后 1 字节
- *        incNonce:         从 nonce[10] 往 nonce[0] 递增 ← 前 11 字节是 88 位大端计数器
- *      我原先写成 nonce[0]=1 + 计数器放 nonce[4..12]，自洽能过、官方全错。
- *   3) base64 有填充
- *      官方用 base64.RawStdEncoding.Strict()（无 '='）。带 '=' 官方直接拒绝。
- * ============================================================ */
+
 var AGE_V1 = 'age-encryption.org/v1';
 var AGE_X25519_LABEL = 'age-encryption.org/v1/X25519';
 var AGE_BASE_POINT = (function () { var b = new Uint8Array(32); b[0] = 9; return b; })();
 var AGE_CHUNK = 65536;
 
-/* ---- bech32（BIP-173 变体：age 私钥用大写 HRP + 大写串） ---- */
 var AGE_B32_CS = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 function ageBech32Polymod(v) {
   var GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
@@ -104,12 +84,12 @@ function ageBech32Decode(s) {
   }
   return { hrp: hrp, data: new Uint8Array(out) };
 }
-/* ---- base64：age 用 RawStdEncoding（无 '='） ---- */
+
 function ageB64(bytes) {
   return bytesToBase64(bytes).replace(/=+$/, '');
 }
 function ageB64Dec(s) { return base64ToBytes(String(s).trim()); }
-/* ---- armor（age -a）：把整个 .age 文件再 base64 一遍，64 列折行 ---- */
+
 function ageArmor(fileBytes) {
   var b = bytesToBase64(fileBytes), lines = [];
   for (var i = 0; i < b.length; i += 64) lines.push(b.slice(i, i + 64));
@@ -123,17 +103,15 @@ function ageDearmor(text) {
 async function ageIdentityToPublic(priv32) {
   return await x25519Derive(priv32, AGE_BASE_POINT);
 }
-/* ---- 解析 age 文件头 ----
-   MAC 覆盖范围 = [首行 … 最后一个 stanza 的换行] + "---"
-   逐字节 latin1 拼接（每字节一字符），索引与字节偏移 1:1。 */
+
 function ageParseHeader(buf) {
   var text = '', i;
   for (i = 0; i < buf.length; i++) text += String.fromCharCode(buf[i]);
   var idx = text.indexOf('\n--- ');
   if (idx < 0) throw new Error('不是 age v1 文件：找不到 "--- " MAC 行');
-  var head = text.slice(0, idx + 1);            /* 含 stanza 后的换行 */
-  var covered = head + '---';                    /* ← 官方 footerPrefix */
-  var rest = text.slice(idx + 1);                /* 从 "--- " 开始 */
+  var head = text.slice(0, idx + 1);            
+  var covered = head + '---';                    
+  var rest = text.slice(idx + 1);                
   var nl = rest.indexOf('\n');
   if (nl < 0) throw new Error('age 文件头格式错误：MAC 行后没有换行');
   var macB64 = rest.slice(4, nl).trim();
@@ -154,7 +132,7 @@ function ageParseHeader(buf) {
   }
   return { version: lines[0], covered: covered, macB64: macB64, stanzas: stanzas, body: buf.subarray(bodyStart) };
 }
-/* STREAM nonce：前 11 字节 = 88 位大端计数器，第 12 字节 = final 标志 */
+
 function ageChunkNonce(counter, isLast) {
   var n = new Uint8Array(12), c = counter, q;
   for (q = 10; q >= 0; q--) { n[q] = c % 256; c = Math.floor(c / 256); }
@@ -233,8 +211,8 @@ async function ageEncrypt(plain, recipient, armor) {
   var pNonce = crypto.getRandomValues(new Uint8Array(16));
   var streamKey = hkdfSha256(fileKey, pNonce, strToBytes('payload'), 32);
   var parts = [], counter = 0;
-  /* 官方 stream.Writer：只有「缓冲区满且还有数据」才刷非末块，
-     所以明文正好是 65536 的整数倍时不会多出一块空的末块。 */
+  
+
   for (var o = 0; o <= plain.length; o += AGE_CHUNK) {
     var take = Math.min(AGE_CHUNK, plain.length - o);
     var isLast = (o + take >= plain.length);
@@ -246,7 +224,7 @@ async function ageEncrypt(plain, recipient, armor) {
   var file = concatBytes(strToBytes(header), pNonce, concatBytes.apply(null, parts));
   return armor ? strToBytes(ageArmor(file)) : file;
 }
-/* ---------------- 注册 ---------------- */
+
 (function () {
   var INFO = 'age v1 文件加密（X25519 收件人）：临时 X25519 → HKDF-SHA256 得 wrap key → ChaCha20-Poly1305 封装 16 字节 file key → header MAC=HMAC-SHA256(头+"---") → 载荷=16 字节 nonce‖STREAM(64KiB 分块)。参照 age v1.2.1 官方 testdata。';
   reg({

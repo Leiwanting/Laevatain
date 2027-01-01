@@ -10,62 +10,62 @@
  * code may be included in an AGPL-3.0-only work without being relicensed.
  * It is distributed alongside, not as a replacement of, its original notice.
  * ============================================================ */
-/* luaparse.js —— Lua 5.1/5.2/5.3 解析器（第三方 vendor，MIT）
- * 来源：https://github.com/fstirlitz/luaparse  (v0.3.1, 82 KB 单文件 UMD)
- * 用途：LsCT Lua 混淆的 AST 层——控制流平坦化 / FSM / 局部提升 / 语句边界注入。
- * 只用来取语句 range 与节点类型，代码生成仍由 crypto_luaobf_adv.js 完成；
- * 语句片段一律从原始源码按 range 切出，不重建表达式，避免 printer 引入语义偏差。
- * 许可全文见 THIRD_PARTY_NOTICES.md。
- */
-/* global exports:true, module:true, require:true, define:true, global:true */
+
+
+
+
+
+
+
+
 
 (function (root, name, factory) {
   'use strict';
 
-  // Used to determine if values are of the language type `Object`
+  
   var objectTypes = {
         'function': true
       , 'object': true
     }
-    // Detect free variable `exports`
+    
     , freeExports = objectTypes[typeof exports] && exports && !exports.nodeType && exports
-    // Detect free variable `module`
+    
     , freeModule = objectTypes[typeof module] && module && !module.nodeType && module
-    // Detect free variable `global`, from Node.js or Browserified code, and
-    // use it as `window`
+    
+    
     , freeGlobal = freeExports && freeModule && typeof global === 'object' && global
-    // Detect the popular CommonJS extension `module.exports`
+    
     , moduleExports = freeModule && freeModule.exports === freeExports && freeExports;
 
-  /* istanbul ignore else */
+  
   if (freeGlobal && (freeGlobal.global === freeGlobal ||
-                     /* istanbul ignore next */ freeGlobal.window === freeGlobal ||
-                     /* istanbul ignore next */ freeGlobal.self === freeGlobal)) {
+                      freeGlobal.window === freeGlobal ||
+                      freeGlobal.self === freeGlobal)) {
     root = freeGlobal;
   }
 
-  // Some AMD build optimizers, like r.js, check for specific condition
-  // patterns like the following:
-  /* istanbul ignore if */
+  
+  
+  
   if (typeof define === 'function' &&
-      /* istanbul ignore next */ typeof define.amd === 'object' &&
-      /* istanbul ignore next */ define.amd) {
-    // defined as an anonymous module.
+       typeof define.amd === 'object' &&
+       define.amd) {
+    
     define(['exports'], factory);
-    // In case the source has been processed and wrapped in a define module use
-    // the supplied `exports` object.
+    
+    
     if (freeExports && moduleExports) factory(freeModule.exports);
   }
-  // check for `exports` after `define` in case a build optimizer adds an
-  // `exports` object
-  else /* istanbul ignore else */ if (freeExports && freeModule) {
-    // in Node.js or RingoJS v0.8.0+
-    /* istanbul ignore else */
+  
+  
+  else  if (freeExports && freeModule) {
+    
+    
     if (moduleExports) factory(freeModule.exports);
-    // in RingoJS v0.7.0-
+    
     else factory(freeExports);
   }
-  // in a browser or Rhino
+  
   else {
     factory((root[name] = {}));
   }
@@ -76,36 +76,36 @@
 
   var input, options, length, features, encodingMode;
 
-  // Options can be set either globally on the parser object through
-  // defaultOptions, or during the parse call.
+  
+  
   var defaultOptions = exports.defaultOptions = {
-    // Explicitly tell the parser when the input ends.
+    
       wait: false
-    // Store comments as an array in the chunk object.
+    
     , comments: true
-    // Track identifier scopes by adding an isLocal attribute to each
-    // identifier-node.
+    
+    
     , scope: false
-    // Store location information on each syntax node as
-    // `loc: { start: { line, column }, end: { line, column } }`.
+    
+    
     , locations: false
-    // Store the start and end character locations on each syntax node as
-    // `range: [start, end]`.
+    
+    
     , ranges: false
-    // A callback which will be invoked when a syntax node has been completed.
-    // The node which has been created will be passed as the only parameter.
+    
+    
     , onCreateNode: null
-    // A callback which will be invoked when a new scope is created.
+    
     , onCreateScope: null
-    // A callback which will be invoked when the current scope is destroyed.
+    
     , onDestroyScope: null
-    // A callback which will be invoked when a local variable is declared in the current scope.
-    // The variable's name will be passed as the only parameter
+    
+    
     , onLocalDeclaration: null
-    // The version of Lua targeted by the parser (string; allowed values are
-    // '5.1', '5.2', '5.3').
+    
+    
     , luaVersion: '5.1'
-    // Encoding mode: how to interpret code units higher than U+007F in input
+    
     , encodingMode: 'none'
   };
 
@@ -125,7 +125,7 @@
         highMask | 0x80 | ((codepoint >>  6) & 0x3f),
         highMask | 0x80 | ( codepoint        & 0x3f)
       );
-    } else /* istanbul ignore else */ if (codepoint < 0x110000) {
+    } else  if (codepoint < 0x110000) {
       return String.fromCharCode(
         highMask | 0xf0 |  (codepoint >> 18)        ,
         highMask | 0x80 | ((codepoint >> 12) & 0x3f),
@@ -133,7 +133,7 @@
         highMask | 0x80 | ( codepoint        & 0x3f)
       );
     } else {
-      // TODO: Lua 5.4 allows up to six-byte sequences, as in UTF-8:1993
+      
       return null;
     }
   }
@@ -155,9 +155,9 @@
   }
 
   var encodingModes = {
-    // `pseudo-latin1` encoding mode: assume the input was decoded with the latin1 encoding
-    // WARNING: latin1 does **NOT** mean cp1252 here like in the bone-headed WHATWG standard;
-    // it means true ISO/IEC 8859-1 identity-mapped to Basic Latin and Latin-1 Supplement blocks
+    
+    
+    
     'pseudo-latin1': {
       fixup: checkChars(/[^\x00-\xff]/),
       encodeByte: function (value) {
@@ -170,7 +170,7 @@
       },
     },
 
-    // `x-user-defined` encoding mode: assume the input was decoded with the WHATWG `x-user-defined` encoding
+    
     'x-user-defined': {
       fixup: checkChars(/[^\x00-\x7f\uf780-\uf7ff]/),
       encodeByte: function (value) {
@@ -185,7 +185,7 @@
       }
     },
 
-    // `none` encoding mode: disregard intrepretation of string literals, leave identifiers as-is
+    
     'none': {
       discardStrings: true,
       fixup: function (s) {
@@ -200,8 +200,8 @@
     }
   };
 
-  // The available tokens expressed as enum flags so they can be checked with
-  // bitwise operations.
+  
+  
 
   var EOF = 1, StringLiteral = 2, Keyword = 4, Identifier = 8
     , NumericLiteral = 16, Punctuator = 32, BooleanLiteral = 64
@@ -213,8 +213,8 @@
     , NilLiteral: NilLiteral, VarargLiteral: VarargLiteral
   };
 
-  // As this parser is a bit different from luas own, the error messages
-  // will be different in some situations.
+  
+  
 
   var errors = exports.errors = {
       unexpected: 'unexpected %1 \'%2\' near \'%3\''
@@ -239,10 +239,10 @@
     , invalidCodeUnit: 'code unit U+%1 is not allowed in the current encoding mode'
   };
 
-  // ### Abstract Syntax Tree
-  //
-  // The default AST structure is inspired by the Mozilla Parser API but can
-  // easily be customized by overriding these functions.
+  
+  
+  
+  
 
   var ast = exports.ast = {
       labelStatement: function(label) {
@@ -501,10 +501,10 @@
     }
   };
 
-  // Wrap up the node object.
+  
 
   function finishNode(node) {
-    // Pop a `Marker` off the location-array and attach its location data.
+    
     if (trackLocations) {
       var location = locations.pop();
       location.complete();
@@ -515,28 +515,28 @@
   }
 
 
-  // Helpers
-  // -------
+  
+  
 
   var slice = Array.prototype.slice
     , toString = Object.prototype.toString
     ;
 
-  var indexOf = /* istanbul ignore next */ function (array, element) {
+  var indexOf =  function (array, element) {
     for (var i = 0, length = array.length; i < length; ++i) {
       if (array[i] === element) return i;
     }
     return -1;
   };
 
-  /* istanbul ignore else */
+  
   if (Array.prototype.indexOf)
     indexOf = function (array, element) {
       return array.indexOf(element);
     };
 
-  // Iterate through an array of objects and return the index of an object
-  // with a matching property.
+  
+  
 
   function indexOfObject(array, property, element) {
     for (var i = 0, length = array.length; i < length; ++i) {
@@ -545,32 +545,32 @@
     return -1;
   }
 
-  // A sprintf implementation using %index (beginning at 1) to input
-  // arguments in the format string.
-  //
-  // Example:
-  //
-  //     // Unexpected function in token
-  //     sprintf('Unexpected %2 in %1.', 'token', 'function');
+  
+  
+  
+  
+  
+  
+  
 
   function sprintf(format) {
     var args = slice.call(arguments, 1);
     format = format.replace(/%(\d)/g, function (match, index) {
-      return '' + args[index - 1] || /* istanbul ignore next */ '';
+      return '' + args[index - 1] ||  '';
     });
     return format;
   }
 
-  // Polyfill for `Object.assign`.
+  
 
-  var assign = /* istanbul ignore next */ function (dest) {
+  var assign =  function (dest) {
     var args = slice.call(arguments, 1)
       , src, prop;
 
     for (var i = 0, length = args.length; i < length; ++i) {
       src = args[i];
       for (prop in src)
-        /* istanbul ignore else */
+        
         if (Object.prototype.hasOwnProperty.call(src, prop)) {
           dest[prop] = src[prop];
         }
@@ -579,21 +579,21 @@
     return dest;
   };
 
-  /* istanbul ignore else */
+  
   if (Object.assign)
     assign = Object.assign;
 
-  // ### Error functions
+  
 
   exports.SyntaxError = SyntaxError;
 
-  // XXX: Eliminate this function and change the error type to be different from SyntaxError.
-  // This will unfortunately be a breaking change, because some downstream users depend
-  // on the error thrown being an instance of SyntaxError. For example, the Ace editor:
-  // <https://github.com/ajaxorg/ace/blob/4c7e5eb3f5d5ca9434847be51834a4e41661b852/lib/ace/mode/lua_worker.js#L55>
+  
+  
+  
+  
 
   function fixupError(e) {
-    /* istanbul ignore if */
+    
     if (!Object.create)
       return e;
     return Object.create(e, {
@@ -603,18 +603,18 @@
     });
   }
 
-  // #### Raise an exception.
-  //
-  // Raise an exception by passing a token, a string format and its paramters.
-  //
-  // The passed tokens location will automatically be added to the error
-  // message if it exists, if not it will default to the lexers current
-  // position.
-  //
-  // Example:
-  //
-  //     // [1:0] expected [ near (
-  //     raise(token, "expected %1 near %2", '[', token.value);
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function raise(token) {
     var message = sprintf.apply(null, slice.call(arguments, 1))
@@ -643,29 +643,29 @@
     return token.value;
   }
 
-  // #### Raise an unexpected token error.
-  //
-  // Example:
-  //
-  //     // expected <name> near '0'
-  //     raiseUnexpectedToken('<name>', token);
+  
+  
+  
+  
+  
+  
 
   function raiseUnexpectedToken(type, token) {
     raise(token, errors.expectedToken, type, tokenValue(token));
   }
 
-  // #### Raise a general unexpected error
-  //
-  // Usage should pass either a token object or a symbol string which was
-  // expected. We can also specify a nearby token such as <eof>, this will
-  // default to the currently active token.
-  //
-  // Example:
-  //
-  //     // Unexpected symbol 'end' near '<eof>'
-  //     unexpected(token);
-  //
-  // If there's no token in the buffer it means we have reached <eof>.
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function unexpected(found) {
     var near = tokenValue(lookahead);
@@ -688,24 +688,24 @@
     return raise(found, errors.unexpected, 'symbol', found, near);
   }
 
-  // Lexer
-  // -----
-  //
-  // The lexer, or the tokenizer reads the input string character by character
-  // and derives a token left-right. To be as efficient as possible the lexer
-  // prioritizes the common cases such as identifiers. It also works with
-  // character codes instead of characters as string comparisons was the
-  // biggest bottleneck of the parser.
-  //
-  // If `options.comments` is enabled, all comments encountered will be stored
-  // in an array which later will be appended to the chunk object. If disabled,
-  // they will simply be disregarded.
-  //
-  // When the lexer has derived a valid token, it will be returned as an object
-  // containing its value and as well as its position in the input string (this
-  // is always enabled to provide proper debug messages).
-  //
-  // `lex()` starts lexing and returns the following token in the stream.
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   var index
     , token
@@ -721,7 +721,7 @@
   function lex() {
     skipWhiteSpace();
 
-    // Skip comments beginning with --
+    
     while (45 === input.charCodeAt(index) &&
            45 === input.charCodeAt(index + 1)) {
       scanComment();
@@ -738,7 +738,7 @@
     var charCode = input.charCodeAt(index)
       , next = input.charCodeAt(index + 1);
 
-    // Memorize the range index where the token begins.
+    
     tokenStart = index;
     if (isIdentifierStart(charCode)) return scanIdentifierOrKeyword();
 
@@ -751,7 +751,7 @@
         return scanNumericLiteral();
 
       case 46: // .
-        // If the dot is followed by a digit it's a float.
+        
         if (isDecDigit(next)) return scanNumericLiteral();
         if (46 === next) {
           if (46 === input.charCodeAt(index + 2)) return scanVarargLiteral();
@@ -787,12 +787,12 @@
         return scanPunctuator(':');
 
       case 91: // [
-        // Check for a multiline string, they begin with [= or [[
+        
         if (91 === next || 61 === next) return scanLongStringLiteral();
         return scanPunctuator('[');
 
       case 47: // /
-        // Check for integer division op (//)
+        
         if (features.integerDivision)
           if (47 === next) return scanPunctuator('//');
         return scanPunctuator('/');
@@ -801,7 +801,7 @@
         if (!features.bitwiseOperators)
           break;
 
-        /* fall through */
+        
       case 42: case 94: case 37: case 44: case 123: case 125:
       case 93: case 40: case 41: case 59: case 35: case 45:
       case 43: // * ^ % , { } ] ( ) ; # - +
@@ -811,16 +811,16 @@
     return unexpected(input.charAt(index));
   }
 
-  // Whitespace has no semantic meaning in lua so simply skip ahead while
-  // tracking the encounted newlines. Any kind of eol sequence is counted as a
-  // single line.
+  
+  
+  
 
   function consumeEOL() {
     var charCode = input.charCodeAt(index)
       , peekCharCode = input.charCodeAt(index + 1);
 
     if (isLineTerminator(charCode)) {
-      // Count \n\r and \r\n as one newline.
+      
       if (10 === charCode && 13 === peekCharCode) ++index;
       if (13 === charCode && 10 === peekCharCode) ++index;
       ++line;
@@ -842,19 +842,19 @@
     }
   }
 
-  // Identifiers, keywords, booleans and nil all look the same syntax wise. We
-  // simply go through them one by one and defaulting to an identifier if no
-  // previous case matched.
+  
+  
+  
 
   function scanIdentifierOrKeyword() {
     var value, type;
 
-    // Slicing the input string is prefered before string concatenation in a
-    // loop for performance reasons.
+    
+    
     while (isIdentifierPart(input.charCodeAt(++index)));
     value = encodingMode.fixup(input.slice(tokenStart, index));
 
-    // Decide on the token type and possibly cast the value.
+    
     if (isKeyword(value)) {
       type = Keyword;
     } else if ('true' === value || 'false' === value) {
@@ -876,8 +876,8 @@
     };
   }
 
-  // Once a punctuator reaches this function it should already have been
-  // validated so we simply return it as a token.
+  
+  
 
   function scanPunctuator(value) {
     index += value.length;
@@ -890,7 +890,7 @@
     };
   }
 
-  // A vararg literal consists of three dots.
+  
 
   function scanVarargLiteral() {
     index += 3;
@@ -903,7 +903,7 @@
     };
   }
 
-  // Find the string literal by matching the delimiter marks used.
+  
 
   function scanStringLiteral() {
     var delimiter = input.charCodeAt(index++)
@@ -916,8 +916,8 @@
     for (;;) {
       charCode = input.charCodeAt(index++);
       if (delimiter === charCode) break;
-      // EOF or `\n` terminates a string literal. If we haven't found the
-      // ending delimiter by now, raise an exception.
+      
+      
       if (index > length || isLineTerminator(charCode)) {
         string += input.slice(stringStart, index - 1);
         raise(null, errors.unfinishedString, input.slice(tokenStart, index - 1));
@@ -949,15 +949,15 @@
     };
   }
 
-  // Expect a multiline string literal and return it as a regular string
-  // literal, if it doesn't validate into a valid multiline string, throw an
-  // exception.
+  
+  
+  
 
   function scanLongStringLiteral() {
     var beginLine = line
       , beginLineStart = lineStart
       , string = readLongString(false);
-    // Fail if it's not a multiline literal.
+    
     if (false === string) raise(token, errors.expected, '[', tokenValue(token));
 
     return {
@@ -971,11 +971,11 @@
     };
   }
 
-  // Numeric literals will be returned as floating-point numbers instead of
-  // strings. The raw value should be retrieved from slicing the input string
-  // later on in the process.
-  //
-  // If a hexadecimal number is encountered, it will be converted.
+  
+  
+  
+  
+  
 
   function scanNumericLiteral() {
     var character = input.charAt(index)
@@ -1003,8 +1003,8 @@
   function readImaginaryUnitSuffix() {
     if (!features.imaginaryNumbers) return;
 
-    // Imaginary unit number suffix is optional.
-    // See http://luajit.org/ext_ffi_api.html#literals
+    
+    
     if ('iI'.indexOf(input.charAt(index) || null) >= 0) {
       ++index;
       return true;
@@ -1016,8 +1016,8 @@
   function readInt64Suffix() {
     if (!features.integerSuffixes) return;
 
-    // Int64/uint64 number suffix is optional.
-    // See http://luajit.org/ext_ffi_api.html#literals
+    
+    
 
     if ('uU'.indexOf(input.charAt(index) || null) >= 0) {
       ++index;
@@ -1027,11 +1027,11 @@
           ++index;
           return 'ULL';
         } else {
-          // UL but no L
+          
           raise(null, errors.malformedNumber, input.slice(tokenStart, index));
         }
       } else {
-        // U but no L
+        
         raise(null, errors.malformedNumber, input.slice(tokenStart, index));
       }
     } else if ('lL'.indexOf(input.charAt(index) || null) >= 0) {
@@ -1040,21 +1040,21 @@
           ++index;
           return 'LL';
         } else {
-          // First L but no second L
+          
           raise(null, errors.malformedNumber, input.slice(tokenStart, index));
         }
     }
   }
 
-  // Lua hexadecimals have an optional fraction part and an optional binary
-  // exoponent part. These are not included in JavaScript so we will compute
-  // all three parts separately and then sum them up at the end of the function
-  // with the following algorithm.
-  //
-  //     Digit := toDec(digit)
-  //     Fraction := toDec(fraction) / 16 ^ fractionCount
-  //     BinaryExp := 2 ^ binaryExp
-  //     Number := ( Digit + Fraction ) * BinaryExp
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function readHexLiteral() {
     var fraction = 0 // defaults to 0 as it gets summed
@@ -1064,15 +1064,15 @@
 
     digitStart = index += 2; // Skip 0x part
 
-    // A minimum of one hex digit is required.
+    
     if (!isHexDigit(input.charCodeAt(index)))
       raise(null, errors.malformedNumber, input.slice(tokenStart, index));
 
     while (isHexDigit(input.charCodeAt(index))) ++index;
-    // Convert the hexadecimal digit to base 10.
+    
     digit = parseInt(input.slice(digitStart, index), 16);
 
-    // Fraction part is optional.
+    
     var foundFraction = false;
     if ('.' === input.charAt(index)) {
       foundFraction = true;
@@ -1081,32 +1081,32 @@
       while (isHexDigit(input.charCodeAt(index))) ++index;
       fraction = input.slice(fractionStart, index);
 
-      // Empty fraction parts should default to 0, others should be converted
-      // 0.x form so we can use summation at the end.
+      
+      
       fraction = (fractionStart === index) ? 0
         : parseInt(fraction, 16) / Math.pow(16, index - fractionStart);
     }
 
-    // Binary exponents are optional
+    
     var foundBinaryExponent = false;
     if ('pP'.indexOf(input.charAt(index) || null) >= 0) {
       foundBinaryExponent = true;
       ++index;
 
-      // Sign part is optional and defaults to 1 (positive).
+      
       if ('+-'.indexOf(input.charAt(index) || null) >= 0)
         binarySign = ('+' === input.charAt(index++)) ? 1 : -1;
 
       exponentStart = index;
 
-      // The binary exponent sign requires a decimal digit.
+      
       if (!isDecDigit(input.charCodeAt(index)))
         raise(null, errors.malformedNumber, input.slice(tokenStart, index));
 
       while (isDecDigit(input.charCodeAt(index))) ++index;
       binaryExponent = input.slice(exponentStart, index);
 
-      // Calculate the binary exponent of the number.
+      
       binaryExponent = Math.pow(2, binaryExponent * binarySign);
     }
 
@@ -1116,29 +1116,29 @@
     };
   }
 
-  // Decimal numbers are exactly the same in Lua and in JavaScript, because of
-  // this we check where the token ends and then parse it with native
-  // functions.
+  
+  
+  
 
   function readDecLiteral() {
     while (isDecDigit(input.charCodeAt(index))) ++index;
-    // Fraction part is optional
+    
     var foundFraction = false;
     if ('.' === input.charAt(index)) {
       foundFraction = true;
       ++index;
-      // Fraction part defaults to 0
+      
       while (isDecDigit(input.charCodeAt(index))) ++index;
     }
 
-    // Exponent part is optional.
+    
     var foundExponent = false;
     if ('eE'.indexOf(input.charAt(index) || null) >= 0) {
       foundExponent = true;
       ++index;
-      // Sign part is optional.
+      
       if ('+-'.indexOf(input.charAt(index) || null) >= 0) ++index;
-      // An exponent is required to contain at least one decimal digit.
+      
       if (!isDecDigit(input.charCodeAt(index)))
         raise(null, errors.malformedNumber, input.slice(tokenStart, index));
 
@@ -1186,11 +1186,11 @@
     return encodingMode.encodeUTF8(codepoint, frag);
   }
 
-  // Translate escape sequences to the actual characters.
+  
   function readEscapeSequence() {
     var sequenceStart = index;
     switch (input.charAt(index)) {
-      // Lua allow the following escape sequences.
+      
       case 'a': ++index; return '\x07';
       case 'n': ++index; return '\n';
       case 'r': ++index; return '\r';
@@ -1199,9 +1199,9 @@
       case 'b': ++index; return '\b';
       case 'f': ++index; return '\f';
 
-      // Backslash at the end of the line. We treat all line endings as equivalent,
-      // and as representing the [LF] character (code 10). Lua 5.1 through 5.3
-      // have been verified to behave the same way.
+      
+      
+      
       case '\r':
       case '\n':
         consumeEOL();
@@ -1209,7 +1209,7 @@
 
       case '0': case '1': case '2': case '3': case '4':
       case '5': case '6': case '7': case '8': case '9':
-        // \ddd, where ddd is a sequence of up to three decimal digits.
+        
         while (isDecDigit(input.charCodeAt(index)) && index - sequenceStart < 3) ++index;
 
         var frag = input.slice(sequenceStart, index);
@@ -1229,7 +1229,7 @@
 
       case 'x':
         if (features.hexEscapes) {
-          // \xXX, where XX is a sequence of exactly two hexadecimal digits
+          
           if (isHexDigit(input.charCodeAt(index + 1)) &&
               isHexDigit(input.charCodeAt(index + 2))) {
             index += 3;
@@ -1253,11 +1253,11 @@
     return input.charAt(index++);
   }
 
-  // Comments begin with -- after which it will be decided if they are
-  // multiline comments or not.
-  //
-  // The multiline functionality works the exact same way as with string
-  // literals so we reuse the functionality.
+  
+  
+  
+  
+  
 
   function scanComment() {
     tokenStart = index;
@@ -1272,11 +1272,11 @@
 
     if ('[' === character) {
       content = readLongString(true);
-      // This wasn't a multiline comment after all.
+      
       if (false === content) content = character;
       else isLong = true;
     }
-    // Scan until next line as long as it's not a multiline comment.
+    
     if (!isLong) {
       while (index < length) {
         if (isLineTerminator(input.charCodeAt(index))) break;
@@ -1288,8 +1288,8 @@
     if (options.comments) {
       var node = ast.comment(content, input.slice(tokenStart, index));
 
-      // `Marker`s depend on tokens available in the parser and as comments are
-      // intercepted in the lexer all location data is set manually.
+      
+      
       if (options.locations) {
         node.loc = {
             start: { line: lineComment, column: tokenStart - lineStartComment }
@@ -1304,8 +1304,8 @@
     }
   }
 
-  // Read a multiline string by calculating the depth of `=` characters and
-  // then appending until an equal depth is found.
+  
+  
 
   function readLongString(isComment) {
     var level = 0
@@ -1315,26 +1315,26 @@
 
     ++index; // [
 
-    // Calculate the depth of the comment.
+    
     while ('=' === input.charAt(index + level)) ++level;
-    // Exit, this is not a long string afterall.
+    
     if ('[' !== input.charAt(index + level)) return false;
 
     index += level + 1;
 
-    // If the first character is a newline, ignore it and begin on next line.
+    
     if (isLineTerminator(input.charCodeAt(index))) consumeEOL();
 
     stringStart = index;
     while (index < length) {
-      // To keep track of line numbers run the `consumeEOL()` which increments
-      // its counter.
+      
+      
       while (isLineTerminator(input.charCodeAt(index))) consumeEOL();
 
       character = input.charAt(index++);
 
-      // Once the delimiter is found, iterate through the depth count and see
-      // if it matches.
+      
+      
       if (']' === character) {
         terminator = true;
         for (var i = 0; i < level; ++i) {
@@ -1343,7 +1343,7 @@
         if (']' !== input.charAt(index + level)) terminator = false;
       }
 
-      // We reached the end of the multiline string. Get out now.
+      
       if (terminator) {
         content += input.slice(stringStart, index - 1);
         index += level + 1;
@@ -1357,12 +1357,12 @@
           firstLine, '<eof>');
   }
 
-  // ## Lex functions and helpers.
+  
 
-  // Read the next token.
-  //
-  // This is actually done by setting the current token to the lookahead and
-  // reading in the new lookahead token.
+  
+  
+  
+  
 
   function next() {
     previousToken = token;
@@ -1370,8 +1370,8 @@
     lookahead = lex();
   }
 
-  // Consume a token if its value matches. Once consumed or not, return the
-  // success of the operation.
+  
+  
 
   function consume(value) {
     if (value === token.value) {
@@ -1381,14 +1381,14 @@
     return false;
   }
 
-  // Expect the next token value to match. If not, throw an exception.
+  
 
   function expect(value) {
     if (value === token.value) next();
     else raise(token, errors.expected, value, tokenValue(token));
   }
 
-  // ### Validation functions
+  
 
   function isWhiteSpace(charCode) {
     return 9 === charCode || 32 === charCode || 0xB === charCode || 0xC === charCode;
@@ -1406,9 +1406,9 @@
     return (charCode >= 48 && charCode <= 57) || (charCode >= 97 && charCode <= 102) || (charCode >= 65 && charCode <= 70);
   }
 
-  // From [Lua 5.2](http://www.lua.org/manual/5.2/manual.html#8.1) onwards
-  // identifiers cannot use 'locale-dependent' letters (i.e. dependent on the C locale).
-  // On the other hand, LuaJIT allows arbitrary octets ≥ 128 in identifiers.
+  
+  
+  
 
   function isIdentifierStart(charCode) {
     if ((charCode >= 65 && charCode <= 90) || (charCode >= 97 && charCode <= 122) || 95 === charCode)
@@ -1426,9 +1426,9 @@
     return false;
   }
 
-  // [3.1 Lexical Conventions](http://www.lua.org/manual/5.2/manual.html#3.1)
-  //
-  // `true`, `false` and `nil` will not be considered keywords, but literals.
+  
+  
+  
 
   function isKeyword(id) {
     switch (id.length) {
@@ -1458,7 +1458,7 @@
     return false;
   }
 
-  // Check if the token syntactically closes a block.
+  
 
   function isBlockFollow(token) {
     if (EOF === token.type) return true;
@@ -1472,46 +1472,46 @@
     }
   }
 
-  // Scope
-  // -----
+  
+  
 
-  // Store each block scope as a an array of identifier names. Each scope is
-  // stored in an FILO-array.
+  
+  
   var scopes
-    // The current scope index
+    
     , scopeDepth
-    // A list of all global identifier nodes.
+    
     , globals;
 
-  // Create a new scope inheriting all declarations from the previous scope.
+  
   function createScope() {
     var scope = scopes[scopeDepth++].slice();
     scopes.push(scope);
     if (options.onCreateScope) options.onCreateScope();
   }
 
-  // Exit and remove the current scope.
+  
   function destroyScope() {
     var scope = scopes.pop();
     --scopeDepth;
     if (options.onDestroyScope) options.onDestroyScope();
   }
 
-  // Add identifier name to the current scope if it doesnt already exist.
+  
   function scopeIdentifierName(name) {
     if (options.onLocalDeclaration) options.onLocalDeclaration(name);
     if (-1 !== indexOf(scopes[scopeDepth], name)) return;
     scopes[scopeDepth].push(name);
   }
 
-  // Add identifier to the current scope
+  
   function scopeIdentifier(node) {
     scopeIdentifierName(node.name);
     attachScope(node, true);
   }
 
-  // Attach scope information to node. If the node is global, store it in the
-  // globals array so we can return the information to the user.
+  
+  
   function attachScope(node, isLocal) {
     if (!isLocal && -1 === indexOfObject(globals, 'name', node.name))
       globals.push(node);
@@ -1519,17 +1519,17 @@
     node.isLocal = isLocal;
   }
 
-  // Is the identifier name available in this scope.
+  
   function scopeHasName(name) {
     return (-1 !== indexOf(scopes[scopeDepth], name));
   }
 
-  // Location tracking
-  // -----------------
-  //
-  // Locations are stored in FILO-array as a `Marker` object consisting of both
-  // `loc` and `range` data. Once a `Marker` is popped off the list an end
-  // location is added and the data is attached to a syntax node.
+  
+  
+  
+  
+  
+  
 
   var locations = []
     , trackLocations;
@@ -1554,8 +1554,8 @@
     if (options.ranges) this.range = [token.range[0], 0];
   }
 
-  // Complete the location data stored in the `Marker` by adding the location
-  // of the *previous token* as an end location.
+  
+  
   Marker.prototype.complete = function() {
     if (options.locations) {
       this.loc.end.line = previousToken.lastLine || previousToken.line;
@@ -1588,19 +1588,19 @@
     }
   };
 
-  // Create a new `Marker` and add it to the FILO-array.
+  
   function markLocation() {
     if (trackLocations) locations.push(createLocationMarker());
   }
 
-  // Push an arbitrary `Marker` object onto the FILO-array.
+  
   function pushLocation(marker) {
     if (trackLocations) locations.push(marker);
   }
 
-  // Control flow tracking
-  // ---------------------
-  // A context object that validates loop breaks and `goto`-based control flow.
+  
+  
+  
 
   function FullFlowContext() {
     this.scopes = [];
@@ -1703,12 +1703,12 @@
       var theGoto = bads[i];
       raise(theGoto.token, errors.gotoJumpInLocalScope, theGoto.target, scope.locals[theGoto.localCounts[this.scopes.length - 1]].name);
     }
-    // Would be dead code currently, but may be useful later
-    // if (bads.length)
-    //   scope.deferredGotos = [];
+    
+    
+    
   };
 
-  // Simplified context that only checks the validity of loop breaks.
+  
 
   function LoopFlowContext() {
     this.level = 0;
@@ -1737,7 +1737,7 @@
 
   LoopFlowContext.prototype.addGoto =
   LoopFlowContext.prototype.addLabel =
-  /* istanbul ignore next */
+  
   function () { throw new Error('This should never happen'); };
 
   LoopFlowContext.prototype.addLocal =
@@ -1748,12 +1748,12 @@
     return features.labels ? new FullFlowContext() : new LoopFlowContext();
   }
 
-  // Parse functions
-  // ---------------
+  
+  
 
-  // Chunk is the main program object. Syntactically it's the same as a block.
-  //
-  //     chunk ::= block
+  
+  
+  
 
   function parseChunk() {
     next();
@@ -1766,43 +1766,43 @@
     flowContext.popScope();
     if (options.scope) destroyScope();
     if (EOF !== token.type) unexpected(token);
-    // If the body is empty no previousToken exists when finishNode runs.
+    
     if (trackLocations && !body.length) previousToken = token;
     return finishNode(ast.chunk(body));
   }
 
-  // A block contains a list of statements with an optional return statement
-  // as its last statement.
-  //
-  //     block ::= {stat} [retstat]
+  
+  
+  
+  
 
   function parseBlock(flowContext) {
     var block = []
       , statement;
 
     while (!isBlockFollow(token)) {
-      // Return has to be the last statement in a block.
-      // Likewise 'break' in Lua older than 5.2
+      
+      
       if ('return' === token.value || (!features.relaxedBreak && 'break' === token.value)) {
         block.push(parseStatement(flowContext));
         break;
       }
       statement = parseStatement(flowContext);
       consume(';');
-      // Statements are only added if they are returned, this allows us to
-      // ignore some statements, such as EmptyStatement.
+      
+      
       if (statement) block.push(statement);
     }
 
-    // Doesn't really need an ast node
+    
     return block;
   }
 
-  // There are two types of statements, simple and compound.
-  //
-  //     statement ::= break | goto | do | while | repeat | return
-  //          | if | for | function | local | label | assignment
-  //          | functioncall | ';'
+  
+  
+  
+  
+  
 
   function parseStatement(flowContext) {
     markLocation();
@@ -1811,7 +1811,7 @@
       if (consume('::')) return parseLabelStatement(flowContext);
     }
 
-    // When a `;` is encounted, simply eat it without storing it.
+    
     if (features.emptyStatement) {
       if (consume(';')) {
         if (trackLocations) locations.pop();
@@ -1847,15 +1847,15 @@
       next(); return parseGotoStatement(flowContext);
     }
 
-    // Assignments memorizes the location and pushes it manually for wrapper nodes.
+    
     if (trackLocations) locations.pop();
 
     return parseAssignmentOrCallStatement(flowContext);
   }
 
-  // ## Statements
+  
 
-  //     label ::= '::' Name '::'
+  
 
   function parseLabelStatement(flowContext) {
     var nameToken = token
@@ -1872,14 +1872,14 @@
     return finishNode(ast.labelStatement(label));
   }
 
-  //     break ::= 'break'
+  
 
   function parseBreakStatement() {
     consume(';');
     return finishNode(ast.breakStatement());
   }
 
-  //     goto ::= 'goto' Name
+  
 
   function parseGotoStatement(flowContext) {
     var name = token.value
@@ -1890,7 +1890,7 @@
     return finishNode(ast.gotoStatement(label));
   }
 
-  //     do ::= 'do' block 'end'
+  
 
   function parseDoStatement(flowContext) {
     if (options.scope) createScope();
@@ -1902,7 +1902,7 @@
     return finishNode(ast.doStatement(body));
   }
 
-  //     while ::= 'while' exp 'do' block 'end'
+  
 
   function parseWhileStatement(flowContext) {
     var condition = parseExpectedExpression(flowContext);
@@ -1916,7 +1916,7 @@
     return finishNode(ast.whileStatement(condition, body));
   }
 
-  //     repeat ::= 'repeat' block 'until' exp
+  
 
   function parseRepeatStatement(flowContext) {
     if (options.scope) createScope();
@@ -1930,7 +1930,7 @@
     return finishNode(ast.repeatStatement(condition, body));
   }
 
-  //     retstat ::= 'return' [exp {',' exp}] [';']
+  
 
   function parseReturnStatement(flowContext) {
     var expressions = [];
@@ -1949,8 +1949,8 @@
     return finishNode(ast.returnStatement(expressions));
   }
 
-  //     if ::= 'if' exp 'then' block {elif} ['else' block] 'end'
-  //     elif ::= 'elseif' exp 'then' block
+  
+  
 
   function parseIfStatement(flowContext) {
     var clauses = []
@@ -1958,8 +1958,8 @@
       , body
       , marker;
 
-    // IfClauses begin at the same location as the parent IfStatement.
-    // It ends at the start of `end`, `else`, or `elseif`.
+    
+    
     if (trackLocations) {
       marker = locations[locations.length - 1];
       locations.push(marker);
@@ -1988,7 +1988,7 @@
     }
 
     if (consume('else')) {
-      // Include the `else` in the location of ElseClause.
+      
       if (trackLocations) {
         marker = new Marker(previousToken);
         locations.push(marker);
@@ -2005,33 +2005,33 @@
     return finishNode(ast.ifStatement(clauses));
   }
 
-  // There are two types of for statements, generic and numeric.
-  //
-  //     for ::= Name '=' exp ',' exp [',' exp] 'do' block 'end'
-  //     for ::= namelist 'in' explist 'do' block 'end'
-  //     namelist ::= Name {',' Name}
-  //     explist ::= exp {',' exp}
+  
+  
+  
+  
+  
+  
 
   function parseForStatement(flowContext) {
     var variable = parseIdentifier()
       , body;
 
-    // The start-identifier is local.
+    
 
     if (options.scope) {
       createScope();
       scopeIdentifier(variable);
     }
 
-    // If the first expression is followed by a `=` punctuator, this is a
-    // Numeric For Statement.
+    
+    
     if (consume('=')) {
-      // Start expression
+      
       var start = parseExpectedExpression(flowContext);
       expect(',');
-      // End expression
+      
       var end = parseExpectedExpression(flowContext);
-      // Optional step expression
+      
       var step = consume(',') ? parseExpectedExpression(flowContext) : null;
 
       expect('do');
@@ -2043,20 +2043,20 @@
 
       return finishNode(ast.forNumericStatement(variable, start, end, step, body));
     }
-    // If not, it's a Generic For Statement
+    
     else {
-      // The namelist can contain one or more identifiers.
+      
       var variables = [variable];
       while (consume(',')) {
         variable = parseIdentifier();
-        // Each variable in the namelist is locally scoped.
+        
         if (options.scope) scopeIdentifier(variable);
         variables.push(variable);
       }
       expect('in');
       var iterators = [];
 
-      // One or more expressions in the explist.
+      
       do {
         var expression = parseExpectedExpression(flowContext);
         iterators.push(expression);
@@ -2073,15 +2073,15 @@
     }
   }
 
-  // Local statements can either be variable assignments or function
-  // definitions. If a function definition is found, it will be delegated to
-  // `parseFunctionDeclaration()` with the isLocal flag.
-  //
-  // This AST structure might change into a local assignment with a function
-  // child.
-  //
-  //     local ::= 'local' 'function' Name funcdecl
-  //        | 'local' Name {',' Name} ['=' exp {',' exp}]
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function parseLocalStatement(flowContext) {
     var name
@@ -2105,9 +2105,9 @@
         } while (consume(','));
       }
 
-      // Declarations doesn't exist before the statement has been evaluated.
-      // Therefore assignments can't use their declarator. And the identifiers
-      // shouldn't be added to the scope until the statement is complete.
+      
+      
+      
       if (options.scope) {
         for (var i = 0, l = variables.length; i < l; ++i) {
           scopeIdentifier(variables[i]);
@@ -2125,24 +2125,24 @@
         createScope();
       }
 
-      // MemberExpressions are not allowed in local function statements.
+      
       return parseFunctionDeclaration(name, true);
     } else {
       raiseUnexpectedToken('<name>', token);
     }
   }
 
-  //     assignment ::= varlist '=' explist
-  //     var ::= Name | prefixexp '[' exp ']' | prefixexp '.' Name
-  //     varlist ::= var {',' var}
-  //     explist ::= exp {',' exp}
-  //
-  //     call ::= callexp
-  //     callexp ::= prefixexp args | prefixexp ':' Name args
+  
+  
+  
+  
+  
+  
+  
 
   function parseAssignmentOrCallStatement(flowContext) {
-    // Keep a reference to the previous token for better error messages in case
-    // of invalid statement
+    
+    
     var previous = token
       , marker, startMarker;
     var lvalue, base, name;
@@ -2157,7 +2157,7 @@
       if (Identifier === token.type) {
         name = token.value;
         base = parseIdentifier();
-        // Set the parent scope.
+        
         if (options.scope) attachScope(base, scopeHasName(name));
         lvalue = true;
       } else if ('(' === token.value) {
@@ -2221,9 +2221,9 @@
     return finishNode(ast.assignmentStatement(targets, values));
   }
 
-  // ### Non-statements
+  
 
-  //     Identifier ::= Name
+  
 
   function parseIdentifier() {
     markLocation();
@@ -2233,15 +2233,15 @@
     return finishNode(ast.identifier(identifier));
   }
 
-  // Parse the functions parameters and body block. The name should already
-  // have been parsed and passed to this declaration function. By separating
-  // this we allow for anonymous functions in expressions.
-  //
-  // For local functions there's a boolean parameter which needs to be set
-  // when parsing the declaration.
-  //
-  //     funcdecl ::= '(' [parlist] ')' block 'end'
-  //     parlist ::= Name {',' Name} | [',' '...'] | '...'
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function parseFunctionDeclaration(name, isLocal) {
     var flowContext = makeFlowContext();
@@ -2250,21 +2250,21 @@
     var parameters = [];
     expect('(');
 
-    // The declaration has arguments
+    
     if (!consume(')')) {
-      // Arguments are a comma separated list of identifiers, optionally ending
-      // with a vararg.
+      
+      
       while (true) {
         if (Identifier === token.type) {
           var parameter = parseIdentifier();
-          // Function parameters are local.
+          
           if (options.scope) scopeIdentifier(parameter);
 
           parameters.push(parameter);
 
           if (consume(',')) continue;
         }
-        // No arguments are allowed after a vararg.
+        
         else if (VarargLiteral === token.type) {
           flowContext.allowVararg = true;
           parameters.push(parsePrimaryExpression(flowContext));
@@ -2285,9 +2285,9 @@
     return finishNode(ast.functionStatement(name, parameters, isLocal, body));
   }
 
-  // Parse the function name as identifiers and member expressions.
-  //
-  //     Name {'.' Name} [':' Name]
+  
+  
+  
 
   function parseFunctionName() {
     var base, name, marker;
@@ -2316,11 +2316,11 @@
     return base;
   }
 
-  //     tableconstructor ::= '{' [fieldlist] '}'
-  //     fieldlist ::= field {fieldsep field} fieldsep
-  //     field ::= '[' exp ']' '=' exp | Name = 'exp' | exp
-  //
-  //     fieldsep ::= ',' | ';'
+  
+  
+  
+  
+  
 
   function parseTableConstructor(flowContext) {
     var fields = []
@@ -2361,27 +2361,27 @@
     return finishNode(ast.tableConstructorExpression(fields));
   }
 
-  // Expression parser
-  // -----------------
-  //
-  // Expressions are evaluated and always return a value. If nothing is
-  // matched null will be returned.
-  //
-  //     exp ::= (unop exp | primary | prefixexp ) { binop exp }
-  //
-  //     primary ::= nil | false | true | Number | String | '...'
-  //          | functiondef | tableconstructor
-  //
-  //     prefixexp ::= (Name | '(' exp ')' ) { '[' exp ']'
-  //          | '.' Name | ':' Name args | args }
-  //
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   function parseExpression(flowContext) {
     var expression = parseSubExpression(0, flowContext);
     return expression;
   }
 
-  // Parse an expression expecting it to be valid.
+  
 
   function parseExpectedExpression(flowContext) {
     var expression = parseExpression(flowContext);
@@ -2390,13 +2390,13 @@
   }
 
 
-  // Return the precedence priority of the operator.
-  //
-  // As unary `-` can't be distinguished from binary `-`, unary precedence
-  // isn't described in this table but in `parseSubExpression()` itself.
-  //
-  // As this function gets hit on every expression it's been optimized due to
-  // the expensive CompareICStub which took ~8% of the parse time.
+  
+  
+  
+  
+  
+  
+  
 
   function binaryPrecedence(operator) {
     var charCode = operator.charCodeAt(0)
@@ -2426,23 +2426,23 @@
     return 0;
   }
 
-  // Implement an operator-precedence parser to handle binary operator
-  // precedence.
-  //
-  // We use this algorithm because it's compact, it's fast and Lua core uses
-  // the same so we can be sure our expressions are parsed in the same manner
-  // without excessive amounts of tests.
-  //
-  //     exp ::= (unop exp | primary | prefixexp ) { binop exp }
+  
+  
+  
+  
+  
+  
+  
+  
 
   function parseSubExpression(minPrecedence, flowContext) {
     var operator = token.value
-    // The left-hand side in binary operations.
+    
       , expression, marker;
 
     if (trackLocations) marker = createLocationMarker();
 
-    // UnaryExpression
+    
     if (isUnary(token)) {
       markLocation();
       next();
@@ -2451,15 +2451,15 @@
       expression = finishNode(ast.unaryExpression(operator, argument));
     }
     if (null == expression) {
-      // PrimaryExpression
+      
       expression = parsePrimaryExpression(flowContext);
 
-      // PrefixExpression
+      
       if (null == expression) {
         expression = parsePrefixExpression(flowContext);
       }
     }
-    // This is not a valid left hand expression.
+    
     if (null == expression) return null;
 
     var precedence;
@@ -2470,12 +2470,12 @@
         binaryPrecedence(operator) : 0;
 
       if (precedence === 0 || precedence <= minPrecedence) break;
-      // Right-hand precedence operators
+      
       if ('^' === operator || '..' === operator) --precedence;
       next();
       var right = parseSubExpression(precedence, flowContext);
       if (null == right) raiseUnexpectedToken('<expression>', token);
-      // Push in the marker created before the loop to wrap its entirety.
+      
       if (trackLocations) locations.push(marker);
       expression = finishNode(ast.binaryExpression(operator, expression, right));
 
@@ -2483,11 +2483,11 @@
     return expression;
   }
 
-  //     prefixexp ::= prefix {suffix}
-  //     prefix ::= Name | '(' exp ')'
-  //     suffix ::= '[' exp ']' | '.' Name | ':' Name args | args
-  //
-  //     args ::= '(' [explist] ')' | tableconstructor | String
+  
+  
+  
+  
+  
 
   function parsePrefixExpressionPart(base, marker, flowContext) {
     var expression, identifier;
@@ -2510,8 +2510,8 @@
           next();
           identifier = parseIdentifier();
           base = finishNode(ast.memberExpression(base, ':', identifier));
-          // Once a : is found, this has to be a CallExpression, otherwise
-          // throw an error.
+          
+          
           pushLocation(marker);
           return parseCallExpression(base, flowContext);
         case '(': case '{': // args
@@ -2531,11 +2531,11 @@
 
     if (trackLocations) marker = createLocationMarker();
 
-    // The prefix
+    
     if (Identifier === token.type) {
       name = token.value;
       base = parseIdentifier();
-      // Set the parent scope.
+      
       if (options.scope) attachScope(base, scopeHasName(name));
     } else if (consume('(')) {
       base = parseExpectedExpression(flowContext);
@@ -2544,7 +2544,7 @@
       return null;
     }
 
-    // The suffix
+    
     for (;;) {
       var newBase = parsePrefixExpressionPart(base, marker, flowContext);
       if (newBase === null)
@@ -2555,7 +2555,7 @@
     return base;
   }
 
-  //     args ::= '(' [explist] ')' | tableconstructor | String
+  
 
   function parseCallExpression(base, flowContext) {
     if (Punctuator === token.type) {
@@ -2567,7 +2567,7 @@
           }
           next();
 
-          // List of expressions
+          
           var expressions = [];
           var expression = parseExpression(flowContext);
           if (null != expression) {
@@ -2594,8 +2594,8 @@
     raiseUnexpectedToken('function arguments', token);
   }
 
-  //     primary ::= String | Numeric | nil | true | false
-  //          | functiondef | tableconstructor | '...'
+  
+  
 
   function parsePrimaryExpression(flowContext) {
     var literals = StringLiteral | NumericLiteral | BooleanLiteral | NilLiteral | VarargLiteral
@@ -2625,28 +2625,28 @@
     }
   }
 
-  // Parser
-  // ------
+  
+  
 
-  // Export the main parser.
-  //
-  //   - `wait` Hold parsing until end() is called. Defaults to false
-  //   - `comments` Store comments. Defaults to true.
-  //   - `scope` Track identifier scope. Defaults to false.
-  //   - `locations` Store location information. Defaults to false.
-  //   - `ranges` Store the start and end character locations. Defaults to
-  //     false.
-  //   - `onCreateNode` Callback which will be invoked when a syntax node is
-  //     created.
-  //   - `onCreateScope` Callback which will be invoked when a new scope is
-  //     created.
-  //   - `onDestroyScope` Callback which will be invoked when the current scope
-  //     is destroyed.
-  //
-  // Example:
-  //
-  //     var parser = require('luaparser');
-  //     parser.parse('i = 0');
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   exports.parse = parse;
 
@@ -2673,9 +2673,9 @@
       relaxedBreak: true
     },
     'LuaJIT': {
-      // XXX: LuaJIT language features may depend on compilation options; may need to
-      // rethink how to handle this. Specifically, there is a LUAJIT_ENABLE_LUA52COMPAT
-      // that removes contextual goto. Maybe add 'LuaJIT-5.2compat' as well?
+      
+      
+      
       labels: true,
       contextualGoto: true,
       hexEscapes: true,
@@ -2697,12 +2697,12 @@
     input = _input || '';
     options = assign({}, defaultOptions, _options);
 
-    // Rewind the lexer
+    
     index = 0;
     line = 1;
     lineStart = 0;
     length = input.length;
-    // When tracking identifier scope, initialize with an empty scope.
+    
     scopes = [[]];
     scopeDepth = 0;
     globals = [];
@@ -2727,7 +2727,7 @@
     return exports;
   }
 
-  // Write to the source code buffer without beginning the parse.
+  
   exports.write = write;
 
   function write(_input) {
@@ -2736,27 +2736,27 @@
     return exports;
   }
 
-  // Send an EOF and begin parsing.
+  
   exports.end = end;
 
   function end(_input) {
     if ('undefined' !== typeof _input) write(_input);
 
-    // Ignore shebangs.
+    
     if (input && input.substr(0, 2) === '#!') input = input.replace(/^.*/, function (line) {
       return line.replace(/./g, ' ');
     });
 
     length = input.length;
     trackLocations = options.locations || options.ranges;
-    // Initialize with a lookahead token.
+    
     lookahead = lex();
 
     var chunk = parseChunk();
     if (options.comments) chunk.comments = comments;
     if (options.scope) chunk.globals = globals;
 
-    /* istanbul ignore if */
+    
     if (locations.length > 0)
       throw new Error('Location tracking failed. This is most likely a bug in luaparse');
 
@@ -2764,4 +2764,4 @@
   }
 
 }));
-/* vim: set sw=2 ts=2 et tw=79 : */
+

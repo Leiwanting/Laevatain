@@ -1,13 +1,29 @@
-/* ui_tooltip.js —— 气泡提示（Tooltip）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- * 1. 触发方式：给任意元素加 data-tip="提示文字" 即可，不需要预先注册。
- * 2. 桌面用 hover（延迟 320ms 防抖），键盘用 focus，触摸设备用点击（再点别处关闭）。
- *    触摸端没有 hover，只做 hover 会让手机用户完全看不到提示。
- * 3. 全局只有一个气泡节点，复用，不每次新建。
- * 4. 定位优先放上方，顶部空间不够放下方；左右会被夹在视口内，不会溢出屏幕。
- * 5. 内容走 textContent，不解析 HTML。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -36,13 +52,13 @@
     var t = ensure();
     var r = el.getBoundingClientRect();
     t.classList.remove('hidden');
-    /* 先显示再量：隐藏状态下 offsetWidth 为 0，算不出位置 */
+    
     var tw = t.offsetWidth, th = t.offsetHeight;
     var pad = 8;
     var left = r.left + r.width / 2 - tw / 2;
     var top = r.top - th - pad;
 
-    if (top < pad) top = r.bottom + pad;             /* 上方放不下就翻到下方 */
+    if (top < pad) top = r.bottom + pad;             
     if (left < pad) left = pad;
     var maxLeft = window.innerWidth - tw - pad;
     if (left > maxLeft) left = Math.max(pad, maxLeft);
@@ -88,7 +104,7 @@
     var touch = isTouch();
 
     document.addEventListener('mouseover', function (e) {
-      if (touch) return;                              /* 触摸端交给 click 处理 */
+      if (touch) return;                              
       var el = closestTip(e.target);
       if (el) schedule(el);
     });
@@ -109,7 +125,7 @@
       document.addEventListener('click', function (e) {
         var el = closestTip(e.target);
         if (el) { show(el); return; }
-        hide();                                       /* 点空白收起 */
+        hide();                                       
       }, true);
     }
 

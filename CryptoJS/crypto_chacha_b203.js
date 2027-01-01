@@ -24,12 +24,6 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * b203 · ChaCha20 原始版（djb 2008）与 ChaCha20-Poly1305 全 nonce 长度
- * 参照物：google/adiantum 官方 test_vectors（ChaCha20_16/32 = 64 位 counter
- *         + 64 位 nonce 原始版；ChaCha20RFC20_32 = RFC 7539 96 位 nonce），
- *         以及现有 chacha20Stream / chacha20Poly1305Encrypt 内核。
- * ============================================================ */
 (function () {
   'use strict';
   function rotl32(x, n) { return (((x << n) | (x >>> (32 - n))) >>> 0); }
@@ -41,8 +35,8 @@
   }
   function block(key, counterLo, counterHi, nonceLo, nonceHi) {
     var s = (key.length === 16)
-      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   /* expand 16-byte k */
-      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  /* expand 32-byte k */
+      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   
+      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  
       i, j, w = new Uint8Array(64);
     var dv = new DataView(key.buffer, key.byteOffset, key.byteLength);
     var kw = key.length / 4;
@@ -91,15 +85,15 @@
       p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
       var data;
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      else { data = strictBytesIn(b, fmt); }
       if (data.length < 8) throw new Error('密文至少需 8 字节（前 8 字节是 nonce）');
       return djbCrypt(data.subarray(8), hexToBytes(k), data.subarray(0, 8));
     } });
 
-  /* ---- ChaCha20-Poly1305 全 nonce 长度 ---- */
+  
   function u64le(n) { var b = new Uint8Array(8), d = new DataView(b.buffer); d.setUint32(0, n >>> 0, true); d.setUint32(4, Math.floor(n / 4294967296) >>> 0, true); return b; }
   function xchachaNonce(key, nonce24) {
-    /* HChaCha20：复用已上线的 hchacha20 内核不可用时的等价派生 */
+    
     var h = window.__hchachaTest;
     if (typeof h === 'function') return h(key, nonce24.subarray(0, 16));
     throw new Error('XChaCha 内核不可用');
@@ -138,7 +132,7 @@
       var nlen = parseInt(String(p || '12').trim(), 10) || 12;
       var data;
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      else { data = strictBytesIn(b, fmt); }
       if (data.length < nlen + 16) throw new Error('密文至少需 nonce + 16 字节 tag');
       var nonce = data.subarray(0, nlen), ct = data.subarray(nlen, data.length - 16), tag = data.subarray(data.length - 16);
       var key = hexToBytes(k), r;

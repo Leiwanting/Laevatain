@@ -1,14 +1,31 @@
 /* ============================================================
- * 填充模式扩展 + 填充校验严格度开关
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* 填充校验严格度：
-   strict —— 填充字节必须完全符合规范，否则报错。
-             这是防御 padding oracle 的正确姿势：校验不过就统一失败。
-   loose  —— 容忍不规范的填充（例如尾部被截断/篡改），只按长度截断。
-             注意：宽松模式本身就构成了 padding oracle 的攻击面，
-             界面上会给出警告，仅用于排查旧数据，不要用于线上。 */
 var PAD_STRICT = true;
+// Padding Modes And Strictness.
 function setPadStrict(v) { PAD_STRICT = !!v; }
 
 function padPKCS5(data) {
@@ -30,7 +47,6 @@ function unpadPKCS5(data) {
   return data.subarray(0, data.length - p);
 }
 
-/* ---------------- ISO 10126：随机字节 + 末尾长度 ---------------- */
 function padISO10126(data, bs) {
   var p = bs - (data.length % bs);
   var out = new Uint8Array(data.length + p);
@@ -61,14 +77,13 @@ function unpadX923(data, bs) {
   var p = data[data.length - 1];
   if (p === 0 || p > bs || p > data.length) throw new Error('填充无效，密钥或数据可能不正确');
   if (!PAD_STRICT) return data.subarray(0, data.length - p);
-  /* 严格模式：长度字节之前的填充位必须是 0 */
+  
   for (var i = data.length - p; i < data.length - 1; i++) {
     if (data[i] !== 0) throw new Error('填充无效，密钥或数据可能不正确');
   }
   return data.subarray(0, data.length - p);
 }
 
-/* ---------------- ISO/IEC 7816-4：0x80 开头，其余 0x00 ---------------- */
 function pad7816(data, bs) {
   var p = bs - (data.length % bs);
   var out = new Uint8Array(data.length + p);
@@ -92,9 +107,8 @@ function unpad7816(data, bs) {
 }
 
 function padTBC(data, bs) {
-  /* p 的取值范围是 1..bs，永不为 0：data.length 正好是 bs 的整数倍时
-     补【一整块】。这不是笔误 —— TBC 靠「填充字节 = 末字节按位取反」
-     识别，若不补，去填充时会把真实数据的末字节当成填充码。 */
+  
+
   var p = bs - (data.length % bs);
   var out = new Uint8Array(data.length + p);
   out.set(data);
@@ -113,8 +127,6 @@ function unpadTBC(data, bs) {
   return data.subarray(0, data.length - n);
 }
 
-/* ---------------- ESP（RFC 4303 / IPsec） ----------------
-   填充字节为递增序列 1,2,3,...,n，解密时读最后一字节即得长度。 */
 function padESP(data, bs) {
   var p = bs - (data.length % bs);
   var out = new Uint8Array(data.length + p);
@@ -127,7 +139,7 @@ function unpadESP(data, bs) {
   var p = data[data.length - 1];
   if (p === 0 || p > bs || p > data.length) throw new Error('填充无效，密钥或数据可能不正确');
   if (!PAD_STRICT) return data.subarray(0, data.length - p);
-  /* 严格模式：必须是 1,2,...,p 的递增序列 */
+  
   for (var i = 0; i < p; i++) {
     if (data[data.length - p + i] !== i + 1) throw new Error('填充无效，密钥或数据可能不正确');
   }
@@ -163,19 +175,8 @@ function applyUnpadEx(data, bs, mode) {
   if (mode === 'PKCS5' && bs !== 8) return unpadPKCS7(data, bs);
   return a.unpad(data, bs);
 }
-/* ============================================================
- * 加密模式扩展：PCBC / LRW / CTS(CS1,CS2,CS3) / CFB8 / CFB1
- *
- * 参考依据：
- *   CBC-CS1/CS2/CS3 —— NIST SP 800-38A Addendum（与 OpenSSL
- *                      providers/implementations/ciphers/cipher_cts.c 的注释一致）
- *   LRW             —— IEEE P1619（Liskov-Rivest-Wagner），GF(2^128) 乘法取大端位序
- *   CFB8 / CFB1     —— NIST SP 800-38A 的 CFB 变体，与 Node/OpenSSL 交叉验证
- * ============================================================ */
 
-/* ---------------- GF(2^128) 乘法（大端位序，模 x^128+x^7+x^2+x+1） --------
-   注意与 GCM 的 gfMul 区分：GCM 用位反射序（低位在前），
-   LRW / EME / CBC-MAC 用的是标准大端序，两者不能混用。 */
+// Gf(2^128) Multiply, Lrw And Cts.
 function gfMulBE(a, b) {
   var R = 0x87;
   var Z = new Uint8Array(16);
@@ -196,11 +197,6 @@ function gfMulBE(a, b) {
   return Z;
 }
 
-/* ---------------- PCBC（Propagating CBC） ----------------
-   加密：C_i = E(P_i ⊕ P_{i-1} ⊕ C_{i-1})，P_0 ⊕ C_0 = IV
-   解密：P_i = D(C_i) ⊕ P_{i-1} ⊕ C_{i-1}
-   特点：一个字节出错会污染后续所有块（错误传播），
-        这也是它逐渐被 CBC 取代的原因。 */
 function pcbcEnc(plain, bs, blockFn, padMode, iv) {
   var d = applyPad(plain, bs, padMode);
   var out = new Uint8Array(d.length);
@@ -232,11 +228,6 @@ function pcbcDec(cipher, bs, invFn, padMode, iv) {
   return applyUnpad(out, bs, padMode);
 }
 
-/* ---------------- LRW（IEEE P1619，XTS 的前身） ----------------
-   TT_j = K2 ⊗ i_j       （GF(2^128) 乘法）
-   C_j  = E_K1(P_j ⊕ TT_j) ⊕ TT_j
-   与 XTS 的区别：XTS 的 tweak 是 T·α^j（反复乘本原元），
-   LRW 是直接把块索引 i_j 与 K2 相乘，不需要逐块迭代。 */
 function lrwTweak(k2, tweakBase, index) {
   var t = new Uint8Array(tweakBase);
   var carry = index;
@@ -269,7 +260,7 @@ function lrwEnc(plain, blockFn, k2, tweakBase) {
   for (var j = 0; j < bs; j++) pp1[j] = pm[j] ^ Tm[j];
   var cc1 = blockFn.enc(pp1);
   var cc = new Uint8Array(bs);
-  for (var j = 0; j < bs; j++) cc[j] = cc1[j] ^ Tm[j];   /* CC */
+  for (var j = 0; j < bs; j++) cc[j] = cc1[j] ^ Tm[j];   
   var Tq = lrwTweak(k2, tweakBase, nFull + 1);
   var pl = plain.subarray((nFull + 1) * bs);
   var pp2 = new Uint8Array(bs);
@@ -278,7 +269,7 @@ function lrwEnc(plain, blockFn, k2, tweakBase) {
   for (var j = 0; j < bs; j++) pp2[j] ^= Tq[j];
   var cc2 = blockFn.enc(pp2);
   var cp = new Uint8Array(bs);
-  for (var j = 0; j < bs; j++) cp[j] = cc2[j] ^ Tq[j];   /* CP */
+  for (var j = 0; j < bs; j++) cp[j] = cc2[j] ^ Tq[j];   
   out.set(cp, nFull * bs);
   out.set(cc.subarray(0, rem), (nFull + 1) * bs);
   return out;
@@ -305,7 +296,7 @@ function lrwDec(cipher, blockFn, k2, tweakBase) {
   for (var j = 0; j < bs; j++) cc2[j] = cp[j] ^ Tq[j];
   var pp2 = blockFn.dec(cc2);
   var pp = new Uint8Array(bs);
-  for (var j = 0; j < bs; j++) pp[j] = pp2[j] ^ Tq[j];   /* PP：前 rem 字节是残块明文 */
+  for (var j = 0; j < bs; j++) pp[j] = pp2[j] ^ Tq[j];   
   var ccFull = new Uint8Array(bs);
   ccFull.set(cipher.subarray((nFull + 1) * bs), 0);
   ccFull.set(pp.subarray(rem), rem);
@@ -319,12 +310,6 @@ function lrwDec(cipher, blockFn, k2, tweakBase) {
   return out;
 }
 
-/* ---------------- CTS（Ciphertext Stealing，三种变体） ----------------
-   窃取块 T = E( (P_n || 0…) ⊕ C(nFull) )，C(nFull) 是最后一个完整块的 CBC 密文。
-     CS1（NIST）：长度是块倍数时等同 CBC；否则输出 …|| C(nFull)[0..r] || T
-     CS2        ：长度是块倍数时等同 CBC；否则输出 …|| T || C(nFull)[0..r]
-     CS3（Kerberos5）：无论长度如何都输出 …|| T || C(nFull)[0..r]；
-                       块倍数时表现为「CBC 后交换最后两块」 */
 function ctsEnc(plain, bs, blockFn, iv, variant) {
   if (plain.length < bs) throw new Error('CTS 明文至少需要 ' + bs + ' 字节');
   var fullBytes = Math.floor(plain.length / bs) * bs;
@@ -349,10 +334,8 @@ function ctsEnc(plain, bs, blockFn, iv, variant) {
   var prefix = new Uint8Array(out.subarray(fullBytes - bs, fullBytes - bs + r));
   var res = new Uint8Array(plain.length);
   res.set(out.subarray(0, fullBytes - bs), 0);
-  /* CS1：截断块在前、窃取块在后 → prefix(r) || T(bs)
-     CS2/CS3：窃取块在前 → T(bs) || prefix(r)
-     两种情况下 prefix 都紧跟在 T 之后，偏移是 bs 而不是 r——
-     写成 r 会让 prefix 覆盖掉 T 的开头，密文和明文都对不上。 */
+  
+
   if (variant === 'CS1') {
     res.set(prefix, fullBytes - bs);
     res.set(T, fullBytes - bs + r);
@@ -387,14 +370,14 @@ function ctsDec(cipher, bs, blockFn, invFn, iv, variant) {
     t = cipher.subarray(fullBytes - bs, fullBytes - bs + bs);
     prefix = cipher.subarray(fullBytes - bs + bs);
   }
-  /* T = E((P_n||0) ⊕ C(nFull))，所以 (P_n||0) = D(T) ⊕ C(nFull) */
+  
   var dt = invFn.dec(t);
-  /* C(nFull) 的前 r 字节已知（prefix），后 bs-r 字节未知，
-     但 P_n 只有 r 字节有效，所以只需用 prefix 部分恢复 P_n 的前 r 字节 */
+  
+
   var pn = new Uint8Array(r);
   for (var i = 0; i < r; i++) pn[i] = dt[i] ^ prefix[i];
-  /* 拼回完整的 C(nFull)：前 r 字节 = prefix，其余来自 P_n 填充位（应为 0）→
-     但我们不知道，需要反推：C(nFull)[r..] = D(T)[r..] ⊕ 0 = D(T)[r..] （因为填充位是 0） */
+  
+
   var cFull = new Uint8Array(bs);
   cFull.set(prefix, 0);
   for (var i = r; i < bs; i++) cFull[i] = dt[i];
@@ -407,6 +390,7 @@ function ctsDec(cipher, bs, blockFn, invFn, iv, variant) {
   res.set(pn, fullBytes);
   return res;
 }
+// Raw Chaining Modes Used By The Mode Registry.
 function cbcEncRaw(plain, bs, blockFn, iv) {
   var out = new Uint8Array(plain.length);
   var prev = new Uint8Array(iv);
@@ -432,10 +416,6 @@ function cbcDecRaw(cipher, bs, invFn, iv) {
   return out;
 }
 
-/* ---------------- CFB8 / CFB1（NIST SP 800-38A 的 CFB 变体） ----------------
-   CFB8：每处理 1 字节，移位寄存器左移 8 位并填入刚产生的密文字节
-   CFB1：每处理 1 比特，移位寄存器左移 1 位并填入刚产生的密文比特
-   两者都是流模式，不需要填充，密文长度 = 明文长度。 */
 function cfb8Enc(plain, bs, blockFn, iv) {
   var S = new Uint8Array(iv);
   var out = new Uint8Array(plain.length);
@@ -503,10 +483,6 @@ function cfb1Dec(cipher, bs, blockFn, iv) {
   }
   return outBytes;
 }
-/* ============================================================
- * 输出容器格式：OpenSSL / PGP Armor / JWE / CryptoJS / JWK-PEM
- * 以及配套基础设施：MD5、EVP_BytesToKey、CRC24
- * ============================================================ */
 
 function md5Bytes(input) {
   var h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
@@ -569,10 +545,7 @@ function crc24(data) {
   return crc & 0xFFFFFF;
 }
 
-/* ---------------- OpenSSL 兼容容器 ----------------
-   结构：ASCII "Salted__"(8) || salt(8) || ciphertext
-   密钥派生走 EVP_BytesToKey，可与 `openssl enc` 互通。 */
-var OPENSSL_MAGIC = [0x53,0x61,0x6c,0x74,0x65,0x64,0x5f,0x5f];  /* "Salted__" */
+var OPENSSL_MAGIC = [0x53,0x61,0x6c,0x74,0x65,0x64,0x5f,0x5f];  
 function opensslWrap(ciphertext, salt8) {
   var head = new Uint8Array(16);
   head.set(OPENSSL_MAGIC, 0);
@@ -626,7 +599,6 @@ function pgpDearchor(text) {
   return data;
 }
 
-/* ---------------- CryptoJS 兼容容器 {ct, iv, s} ---------------- */
 function cryptoJsWrap(ciphertext, iv, salt8) {
   return JSON.stringify({
     ct: bytesToBase64(ciphertext),
@@ -693,9 +665,6 @@ function sha256BytesSync(input) {
   return out;
 }
 
-/* ---------------- JWE（RFC 7516 紧凑序列化） ----------------
-   采用 alg=dir（直接使用对称密钥）+ enc=A256GCM/A128GCM，
-   输出形如 header.encryptedKey.iv.ciphertext.tag 的五段式。 */
 function b64urlEncode(bytes) {
   var s = bytesToBase64(bytes);
   return s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -779,9 +748,6 @@ async function exportKeyPairJwkPem(kp) {
   };
 }
 
-/* ============================================================
- * 密钥对导出（JWK + PEM）
- * ============================================================ */
 (function () {
   if (typeof oneway !== 'function') return;
   oneway({
@@ -814,24 +780,10 @@ async function exportKeyPairJwkPem(kp) {
   });
 })();
 
-/* ============================================================
- * AEAD nonce 复用检测
- *
- * 为什么必须防：GCM/CCM 下同一 (密钥, nonce) 加密两段明文，会直接泄露
- * 两段明文的异或（CTR 部分密钥流相同），并且能反推出 GHASH 的认证密钥 H，
- * 进而伪造任意密文的标签——机密性与完整性同时失效。这是 GCM 最严重的误用。
- *
- * 设计原则：
- *   1. 只存密钥的 SHA-256 指纹（前 16 字节），绝不保存原始密钥或密文。
- *   2. localStorage 持久化，刷新页面、重开标签页仍能检出。
- *   3. 只在「加密」时登记（解密不消耗 nonce）——GCM/CCM 的 nonce 生命周期
- *      只由加密方决定。
- *   4. SIV 是抗 nonce 误用的（确定性 AEAD），不参与检测。
- * ============================================================ */
 var NONCE_LOG_STORAGE_KEY = 'crypto_toolbox_nonce_log_v1';
-var NONCE_LOG_MAX = 2000;          /* 超出后丢最旧的，避免无限增长 */
-var NONCE_GUARD_MODE = 'block';    /* block | warn | off */
-var _nonceMemFallback = null;      /* localStorage 不可用时的内存兜底 */
+var NONCE_LOG_MAX = 2000;          
+var NONCE_GUARD_MODE = 'block';    
+var _nonceMemFallback = null;      
 
 function setNonceGuardMode(m) {
   if (m === 'block' || m === 'warn' || m === 'off') NONCE_GUARD_MODE = m;
@@ -850,20 +802,20 @@ function nonceLogLoad() {
 function nonceLogSave(obj) {
   if (typeof localStorage !== 'undefined' && localStorage) {
     try { localStorage.setItem(NONCE_LOG_STORAGE_KEY, JSON.stringify(obj)); return; }
-    catch (e) { /* 配额满或被禁用：降级到内存，不打断加密流程 */ }
+    catch (e) {  }
   }
   _nonceMemFallback = obj;
 }
-/* 返回 true 表示「这个 (key, nonce) 之前已经用过」 */
+
 function nonceWasUsed(mode, keyBytes, nonce) {
-  if (mode !== 'GCM' && mode !== 'CCM' && mode !== 'EAX' && mode !== 'OCB') return false;   /* SIV 抗误用，不检测 */
+  if (mode !== 'GCM' && mode !== 'CCM' && mode !== 'EAX' && mode !== 'OCB') return false;   
   var log = nonceLogLoad();
   var bucket = log[mode];
   if (!bucket) return false;
   var k = nonceKeyFingerprint(keyBytes) + ':' + bytesToHex(nonce);
   return Object.prototype.hasOwnProperty.call(bucket, k);
 }
-/* 登记这次用掉的 nonce */
+
 function nonceRemember(mode, keyBytes, nonce) {
   if (mode !== 'GCM' && mode !== 'CCM' && mode !== 'EAX' && mode !== 'OCB') return;
   var log = nonceLogLoad();
@@ -894,35 +846,12 @@ function nonceLogClear() {
   _nonceMemFallback = null;
 }
 
-/* ============================================================
- * GCM 单密钥「使用次数上限」计数与告警
- *
- * 与上面 nonce 复用检测的区别：
- *   nonce 检测防的是「同一个 (密钥, nonce) 用了两次」——已经发生的致命误用。
- *   这里防的是「随机 nonce 撞车」——即使每次都随机取 96 位 nonce，用得足够多
- *   之后也必然会有两次撞到同一个值（生日攻击），后果和复用完全一样。
- *
- * NIST SP 800-38D §8.3（IV 与调用次数约束）：对 96 位随机 IV 的构造方式，
- * 同一密钥下认证加密函数的调用次数不得超过 2^32 次——此时 IV 碰撞概率约为
- * 2^64 / 2^97 ≈ 2^-33，是被接受的上界。
- *
- * 阈值说明（务必区分来源）：
- *   2^32 = 4294967296  标准硬上限，来自 SP 800-38D §8.3 → 触发即阻止
- *   2^28 = 268435456   本项目自定的保守预警线（非标准要求），碰撞概率约 2^-41
- *   2^24 = 16777216    本项目自定的保守提醒线（非标准要求），碰撞概率约 2^-49
- *
- * 为什么还要自己加两条线：2^32 是「概率可接受」的边界，不是「安全」的边界。
- * 真跑到 2^32 次时碰撞已经接近必然；提前量给用户留出换密钥的窗口。
- *
- * 只统计 GCM。CCM/EAX/OCB 同样用 CTR 且 nonce 更短，但 SP 800-38C 等标准
- * 没有给出同类的调用次数数字，硬套 2^32 属于编造，所以先不做。
- * ============================================================ */
 var GCM_USE_STORAGE_KEY = 'crypto_toolbox_gcm_keyuse_v1';
-var GCM_USE_HARD = 4294967296;    /* 2^32，SP 800-38D §8.3 */
-var GCM_USE_WARN = 268435456;     /* 2^28，本项目自定 */
-var GCM_USE_NOTICE = 16777216;    /* 2^24，本项目自定 */
+var GCM_USE_HARD = 4294967296;    
+var GCM_USE_WARN = 268435456;     
+var GCM_USE_NOTICE = 16777216;    
 var _gcmUseMemFallback = null;
-/* 测试用的可替换后端：默认走 localStorage，测试时换成普通对象即可 */
+
 var GCM_USE_BACKEND = null;
 
 function gcmUseLoad() {
@@ -937,7 +866,7 @@ function gcmUseSave(obj) {
   if (GCM_USE_BACKEND) { GCM_USE_BACKEND = obj; return; }
   if (typeof localStorage !== 'undefined' && localStorage) {
     try { localStorage.setItem(GCM_USE_STORAGE_KEY, JSON.stringify(obj)); return; }
-    catch (e) { /* 配额满 / 被禁用：降级到内存，不打断加密 */ }
+    catch (e) {  }
   }
   _gcmUseMemFallback = obj;
 }
@@ -947,7 +876,7 @@ function gcmUseCount(keyBytes) {
   var o = gcmUseLoad();
   return (o[fp] && o[fp].n) || 0;
 }
-/* 登记一次 GCM 加密（只在加密成功后调用；解密不消耗 nonce，不计数） */
+
 function gcmUseInc(keyBytes) {
   if (!keyBytes || !keyBytes.length) return 0;
   var fp = nonceKeyFingerprint(keyBytes);
@@ -958,7 +887,7 @@ function gcmUseInc(keyBytes) {
   gcmUseSave(o);
   return o[fp].n;
 }
-/* 返回 { level, n, msg }，level: '' | 'info' | 'warn' | 'danger' */
+
 function gcmUseCheck(keyBytes) {
   var n = gcmUseCount(keyBytes);
   var r = { level: '', n: n, msg: '' };
@@ -978,7 +907,7 @@ function gcmUseCheck(keyBytes) {
   }
   return r;
 }
-/* 加密前调用：达到硬上限直接抛错；其余档位返回提示串（由调用方放到状态栏） */
+
 function gcmUseGuard(keyBytes) {
   var c = gcmUseCheck(keyBytes);
   if (c.level === 'danger') throw new Error(c.msg + '（已阻止本次加密）');
@@ -993,19 +922,6 @@ function gcmUseClear() {
   _gcmUseMemFallback = null;
 }
 
-/* ============================================================
- * RFC 6979：ECDSA / DSA 的确定性 nonce k
- *
- * 为什么：ECDSA 的随机数 k 一旦复用或可预测，私钥能被直接反推
- * （d = (s·k - h) / r）。PS3 被破解、多次比特币丢币都是这个原因。
- * RFC 6979 把 k 变成 HMAC_DSA(privkey, H(msg)) 的确定性输出，
- * 只要随机数发生器不作为，就不可能复用。
- *
- * 实现严格按 RFC 6979 第 3.2 节的 bits2int / int2octets / bits2octets
- * 与生成循环。
- * ============================================================ */
-
-/* RFC 6979 §2.3.2 bits2int：取哈希左侧 qlen 位，高位补零 */
 function bits2int(b, qlen) {
   var blen = b.length * 8;
   var n = 0n;
@@ -1013,7 +929,7 @@ function bits2int(b, qlen) {
   if (blen > qlen) n = n >> BigInt(blen - qlen);
   return n;
 }
-/* RFC 6979 §2.3.3 int2octets：整数转定长八位组串 */
+
 function int2octets(v, rlen) {
   var out = new Uint8Array(rlen);
   var x = v;
@@ -1024,14 +940,14 @@ function int2octets(v, rlen) {
   if (x !== 0n) throw new Error('int2octets：整数超出 ' + rlen + ' 字节');
   return out;
 }
-/* RFC 6979 §2.3.4 bits2octets：先 bits2int 再 mod q 再 int2octets */
+
 function bits2octets(b, q, qlen, rlen) {
   var z1 = bits2int(b, qlen);
   var z2 = z1 - q;
   if (z2 < 0n) z2 = z1;
   return int2octets(z2, rlen);
 }
-/* RFC 6979 §3.2 生成 k：HMAC_K(V) 循环，V 初值全 0x01，K 初值全 0x00 */
+
 function rfc6979GenerateK(privBig, h1Bytes, q, hashName, qlen) {
   var roctets = Math.ceil(qlen / 8);
   var hlen = hashName === 'SHA-256' ? 32 : (hashName === 'SHA-512' ? 64 : (hashName === 'SHA-384' ? 48 : 32));
@@ -1042,10 +958,10 @@ function rfc6979GenerateK(privBig, h1Bytes, q, hashName, qlen) {
   for (var i = 0; i < hlen; i++) K[i] = 0x00;
   var privOct = int2octets(privBig, roctets);
   var h1o = bits2octets(h1Bytes, q, qlen, roctets);
-  /* K = HMAC_K(V || 0x00 || int2octets(x) || bits2octets(h1)) */
+  
   K = hmacKey(K, concatBytes(concatBytes(concatBytes(V, new Uint8Array([0x00])), privOct), h1o));
   V = hmacKey(K, V);
-  /* K = HMAC_K(V || 0x01 || int2octets(x) || bits2octets(h1)) */
+  
   K = hmacKey(K, concatBytes(concatBytes(concatBytes(V, new Uint8Array([0x01])), privOct), h1o));
   V = hmacKey(K, V);
   for (;;) {
@@ -1061,12 +977,9 @@ function rfc6979GenerateK(privBig, h1Bytes, q, hashName, qlen) {
   }
 }
 
-/* 同步 HMAC（RFC 6979 的生成循环要反复调用，异步版本无法使用） */
 function hmacBytesSync(hashName, keyBytes, data) {
-  /* blockSize / outLen 必须由【哈希名】查表得到，不可用 outLen 反推。
-     反推在现有四种组合下恰好正确，但接 Streebog-512（输出 64 而 blockSize 是 64）、
-     SHA3-512（非 Merkle-Damgård，rate 也不同）时会静默算错且不报错。
-     未知哈希一律抛错，宁可失败也不降级猜一个值。 */
+  
+
   var SPEC = {
     'SHA-256': { bs: 64, ol: 32 },
     'SHA-512': { bs: 128, ol: 64 },
@@ -1077,7 +990,7 @@ function hmacBytesSync(hashName, keyBytes, data) {
   var blockSize = spec.bs, outLen = spec.ol;
   var hashFn;
   if (hashName === 'SHA-256') hashFn = sha256BytesSync;
-  /* SHA-512 / SHA-384 复用 crypto_core.js 的 BigInt 核心，只是同步取用 */
+  
   else if (hashName === 'SHA-512') hashFn = (typeof sha512Digest === 'function') ? sha512Digest : null;
   else if (hashName === 'SHA-384') hashFn = function (d) {
     if (typeof sha512Core !== 'function' || typeof IV_384 === 'undefined') return null;
@@ -1098,23 +1011,11 @@ function hmacBytesSync(hashName, keyBytes, data) {
   return hashFn(concatBytes(opad, inner));
 }
 
-/* ============================================================
- * 对称加密的口令派生（P0）
- *
- * 原实现只做一次 SHA-256 再循环填充——口令能被极低成本暴力破解。
- * 现在提供三档：
- *   kdf2   = PBKDF2-HMAC-SHA256（默认，与 Web Crypto / OpenSSL 兼容、同步实现）
- *   argon2 = Argon2id（最强，但 BigInt 实现较慢）
- *   legacy = 旧的 SHA-256 单次派生（仅用于解密历史数据）
- *
- * 派生物的编码：把 salt、迭代次数、算法标签一起写进「派生头」，
- * 这样解密时能自动还原参数，不需要用户手工记忆。
- * ============================================================ */
-var KEY_MODE = 'pw';            /* pw（走 KDF） | raw（Hex 原始密钥，绕过 KDF） */
-var KDF_MODE = 'kdf2';          /* kdf2 | argon2id/i/d | scrypt | bcrypt | legacy */
-var KDF_HASH = 'SHA-256';       /* PBKDF2 的摘要算法 */
-var KDF_COST = 10;              /* bcrypt cost / Argon2 轮数 / scrypt N 的指数 */
-var KDF_ITERATIONS = 210000;    /* OWASP 2023 对 PBKDF2-HMAC-SHA256 的建议下限 */
+var KEY_MODE = 'pw';            
+var KDF_MODE = 'kdf2';          
+var KDF_HASH = 'SHA-256';       
+var KDF_COST = 10;              
+var KDF_ITERATIONS = 210000;    
 var KDF_SALT_LEN = 16;
 
 function setKeyMode(m) {
@@ -1130,10 +1031,7 @@ function setKdfHash(h) {
   if (ok.indexOf(h) >= 0) KDF_HASH = h;
 }
 function setKdfCost(v) { var n = parseInt(v, 10); if (!isNaN(n)) KDF_COST = n; }
-/* 迭代次数：不再静默拒绝用户的输入。
-   过去有「<10000 直接忽略」的下限保护，导致界面显示的值与实际生效的值不一致
-   （用户填 1，实际仍跑 210000，却毫无提示）——这正是「填了跟没填一样」的原因。
-   现在按用户填的值如实生效，只在过低时给出警告。 */
+
 function setKdfIterations(n) {
   var v = parseInt(n, 10);
   if (isNaN(v) || v < 1) return;
@@ -1147,8 +1045,6 @@ function kdfIterWarning() {
   return '';
 }
 
-/* PBKDF2-HMAC-SHA256：优先用 Web Crypto 原生实现（快约 50 倍），
-   不可用时回退到下面的纯 JS 版本（已与 Node 交叉验证一致）。 */
 async function pbkdf2Sha256Async(password, salt, iterations, dkLen) {
   if (!crypto.subtle) return null;
   var pw = typeof password === 'string' ? strToBytes(password) : password;
@@ -1158,7 +1054,7 @@ async function pbkdf2Sha256Async(password, salt, iterations, dkLen) {
     km, dkLen * 8);
   return new Uint8Array(bits);
 }
-/* 纯 JS 回退实现（与 Node pbkdf2Sync 交叉验证一致） */
+
 function pbkdf2Sha256(password, salt, iterations, dkLen) {
   var hLen = 32;
   var nBlocks = Math.ceil(dkLen / hLen);
@@ -1180,14 +1076,8 @@ function u32be(v) {
 }
 
 function pbkdf2Generic(hashFn, outLen, pw, salt, iterations, dkLen, blockSize) {
-  /* HMAC 的 blockSize 由【具体哈希】决定，必须由调用方显式传入。
-     两个历史坑，都不能再犯：
-       1) 写死 64 —— SHA-512 / SHA-384 的 blockSize 是 128，
-          导致 PBKDF2-SHA-512/384 的回退路径算出与 RFC 8018 不一致的结果。
-       2) 用 outLen > 32 反推 —— 这是启发式，接新哈希时会静默算错：
-          Streebog-512 输出 64 字节但 blockSize 是 64（不是 128）；
-          SHA-3 系列也不是 Merkle-Damgård 结构。
-     所以这里不猜：没传就报错，绝不静默降级。 */
+  
+
   if (!blockSize) throw new Error('PBKDF2: HMAC blockSize 必须由调用方显式传入，不可反推');
   var nBlocks = Math.ceil(dkLen / outLen);
   var out = new Uint8Array(nBlocks * outLen);
@@ -1200,10 +1090,8 @@ function pbkdf2Generic(hashFn, outLen, pw, salt, iterations, dkLen, blockSize) {
     ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
   }
   for (var b = 1; b <= nBlocks; b++) {
-    /* 每一轮 Ui 都必须是【完整 HMAC】：H(opad || H(ipad || msg))。
-       早先只在最后一次补 opad，中间迭代少了 opad 这一层，
-       结果与 RFC 8018 / PKCS#5 v2 及其他库不兼容 ——
-       浏览器里因为走 WebCrypto 而掩盖，SM3 与回退路径则直接算错。 */
+    
+
     var U = hashFn(concatBytes(opad, hashFn(concatBytes(ipad, concatBytes(salt, u32be(b))))));
     var T = new Uint8Array(U);
     for (var i = 1; i < iterations; i++) {
@@ -1226,10 +1114,10 @@ async function pbkdf2WithHash(pw, salt, iterations, dkLen, hashName) {
       var km = await crypto.subtle.importKey('raw', pwb, { name: 'PBKDF2' }, false, ['deriveBits']);
       var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: iterations, hash: hashName }, km, dkLen * 8);
       return new Uint8Array(bits);
-    } catch (e) { /* 回退到同步实现 */ }
+    } catch (e) {  }
   }
-  /* 同步回退仅覆盖 SHA-256 / SHA-512；SHA-384 与 SHA-1 若原生不可用则明确报错，
-     避免引用不存在的常量导致崩溃。 */
+  
+
   var fn = null, ol = 32, bs = 64;
   if (hashName === 'SHA-512' && typeof sha512Digest === 'function') { fn = sha512Digest; ol = 64; bs = 128; }
   else if (hashName === 'SHA-256') { fn = sha256BytesSync; ol = 32; bs = 64; }
@@ -1237,10 +1125,6 @@ async function pbkdf2WithHash(pw, salt, iterations, dkLen, hashName) {
   return pbkdf2Generic(fn, ol, pw, salt, iterations, dkLen, bs);
 }
 
-/* 口令派生主入口。
-   saltBytes 传入则用它（确定性、可复现）；不传则生成一个并回写到界面。
-   注意：salt 必须能复现，否则同一口令两次派生会得到不同的密钥，
-   密文就再也解不开了。 */
 async function deriveKeyFromPassword(password, keyLen, saltBytes) {
   if (KEY_MODE === 'raw' || KEY_MODE === 'rawb64' || KEY_MODE === 'rawtext' || KEY_MODE === 'rawdec') {
     var kb = null, tag = '';
@@ -1275,9 +1159,8 @@ async function deriveKeyFromPassword(password, keyLen, saltBytes) {
   }
   var salt;
   if (saltBytes && saltBytes.length) salt = saltBytes;
-  /* 没有显式给盐时，优先复用「本次会话已用过的盐」：
-     JWE / SIV 等容器会各自派生一次密钥，若每次都换新随机盐，
-     加密与解密就会得到不同的密钥，标签校验必然失败。 */
+  
+
   else if (typeof window !== 'undefined' && window._lastKdfSalt) salt = window._lastKdfSalt;
   else salt = crypto.getRandomValues(new Uint8Array(KDF_SALT_LEN));
 
@@ -1328,13 +1211,6 @@ async function deriveKeyFromPassword(password, keyLen, saltBytes) {
   return { key: kk, kdfTag: 'pbkdf2-' + KDF_HASH.toLowerCase() + ':' + KDF_ITERATIONS, salt: salt };
 }
 
-/* ============================================================
- * 安全提示：ECB 模式 + 弱算法 / 弱参数
- *
- * 原则：不阻止用户使用（有些场景确实需要兼容旧系统），
- * 但必须把风险讲清楚，让人在知情的前提下选择。
- * ============================================================ */
-
 var WEAK_ALGO_RULES = [
   { id: 'weak.des', test: function (id) { return id === 'des' || id === '3des'; },
     why: 'DES 的 56 位密钥可被暴力破解（1998 年已有人在 56 小时内破开）；3DES 虽然等效 112 位，但 64 位块在大量数据下存在 Sweet32 生日攻击风险。',
@@ -1375,16 +1251,6 @@ function weakAlgoWarnings(algoId) {
 var ECB_WARNING = 'ECB 模式对相同明文块总是产生相同密文块，会直接泄露明文的结构与重复模式' +
   '（著名的「ECB 企鹅」图就是例子）。它不提供任何语义安全，仅适用于加密单个块或兼容旧数据。';
 
-
-/* ============================================================
- * X25519（RFC 7748）与 Ed25519 配套
- *
- * Ed25519 页面已通过 Web Crypto 提供；这里补 X25519 密钥交换。
- * 优先用 Web Crypto 的 X25519（Chrome 137+ / Node 20+ 支持），
- * 不支持时回退到纯 JS Montgomery 曲线实现（RFC 7748 第 5 节参考实现）。
- * ============================================================ */
-
-/* ---- 纯 JS X25519（RFC 7748 §5 的 scalar_mult，兼容旧环境） ---- */
 var X25519_P = (1n << 255n) - 19n;
 var X25519_A24 = 121665n;
 
@@ -1423,9 +1289,7 @@ function x25519Inv(a) {
   }
   return r;
 }
-/* RFC 7748 §5 的 Montgomery ladder，严格照伪代码实现。
-   关键细节：swap ^= k_t 之后再做条件交换，然后把 swap 设为 k_t；
-   最后一步还要再按 swap 交换回来。这三处任一写错，结果都不对。 */
+
 function x25519Cswap(swap, a, b) {
   if (swap) return [b, a];
   return [a, b];
@@ -1437,10 +1301,10 @@ function x25519ScalarMult(scalar, uBytes) {
   var swap = 0;
   for (var t = 254; t >= 0; t--) {
     var kt = Number((BigInt(k[t >> 3]) >> BigInt(t & 7)) & 1n);
-    swap ^= kt;                       /* swap = swap XOR k_t */
+    swap ^= kt;                       
     var r1 = x25519Cswap(swap, x2, x3); x2 = r1[0]; x3 = r1[1];
     var r2 = x25519Cswap(swap, z2, z3); z2 = r2[0]; z3 = r2[1];
-    swap = kt;                        /* swap = k_t */
+    swap = kt;                        
 
     var A = (x2 + z2) % X25519_P;
     var AA = x25519Sq(A);
@@ -1515,14 +1379,6 @@ async function x25519Derive(myPriv, peerPub) {
   });
 })();
 
-/* ============================================================
- * 内置自检（Self-test）
- *
- * 用户拿到工具时，能自己证明它算得对。跑两类检查：
- *   A. 已知答案测试（KAT）：与官方/权威库产生的固定向量比对
- *   B. 往返测试：所有对称算法自己加密再解密，比对原文
- * 只报通过与失败数，不输出任何密钥或明文细节。
- * ============================================================ */
 var SELFTEST_KAT = [
   { name: 'SHA-256("abc")', run: function () {
       return bytesToHex(sha256BytesSync(strToBytes('abc'))) ===
@@ -1602,7 +1458,7 @@ var SELFTEST_KAT = [
         for (i = 0; i < 32; i++) { k1[i] = i + 1; k2[i] = 0xa0 + i; }
         if (gcmUseCount(k1) !== 0) return false;
         for (i = 1; i <= 5; i++) if (gcmUseInc(k1) !== i) return false;
-        if (gcmUseInc(k2) !== 1) return false;      /* 另一密钥独立计数 */
+        if (gcmUseInc(k2) !== 1) return false;      
         if (gcmUseCount(k1) !== 5 || gcmUseCount(k2) !== 1) return false;
         gcmUseClear();
         if (gcmUseCount(k1) !== 0 || gcmUseCount(k2) !== 0) return false;
@@ -1623,10 +1479,10 @@ var SELFTEST_KAT = [
         setN(GCM_USE_WARN);       if (gcmUseCheck(k).level !== 'warn') return false;
         setN(GCM_USE_HARD - 1);   if (gcmUseCheck(k).level !== 'warn') return false;
         setN(GCM_USE_HARD);       if (gcmUseCheck(k).level !== 'danger') return false;
-        var threw = false;                          /* 硬上限必须抛错阻止 */
+        var threw = false;                          
         try { gcmUseGuard(k); } catch (e) { threw = true; }
         if (!threw) return false;
-        setN(GCM_USE_WARN);                         /* 非硬上限只返回提示，不阻止 */
+        setN(GCM_USE_WARN);                         
         return gcmUseGuard(k) !== null;
       } finally { GCM_USE_BACKEND = save; }
     } },
@@ -1636,7 +1492,7 @@ var SELFTEST_KAT = [
       try {
         var k = new Uint8Array(16); k[0] = 7;
         gcmUseInc(k); gcmUseInc(k); gcmUseInc(k);
-        var snap = GCM_USE_BACKEND;                 /* 模拟重新打开页面 */
+        var snap = GCM_USE_BACKEND;                 
         GCM_USE_BACKEND = snap;
         return gcmUseCount(k) === 3;
       } finally { GCM_USE_BACKEND = save; }
@@ -1649,7 +1505,7 @@ async function selftestRoundtrip(algo, len) {
   for (var i = 0; i < len; i++) data[i] = (i * 7 + 13) & 0xff;
   var mode = algo.isSym ? 'CBC' : '';
   var pad = algo.isSym ? 'PKCS7' : '';
-  /* salt 必须显式固定：默认走 PBKDF2，两端若各自生成随机盐会得到不同密钥 */
+  
   var salt = 'aabbccddeeff00112233445566778899';
   var r, back;
   try {
@@ -1668,39 +1524,56 @@ async function selftestRoundtrip(algo, len) {
   return { ok: true, err: '' };
 }
 
-/* 跑完整自检，返回 { kat:[{name,ok}], rt:[{name,ok}], summary } */
-async function runSelfTest() {
+async function runSelfTest(onProgress) {
   var out = { kat: [], rt: [], passed: 0, failed: 0, skipped: 0 };
-  for (var i = 0; i < SELFTEST_KAT.length; i++) {
-    var t = SELFTEST_KAT[i];
-    var ok = null, kerr = '';
-    try { ok = t.run(); } catch (e) { ok = false; kerr = e && e.message ? e.message : String(e); }
-    if (ok === null) { out.skipped++; out.kat.push({ name: t.name, ok: 'skip', err: '' }); }
-    else if (ok) { out.passed++; out.kat.push({ name: t.name, ok: true, err: '' }); }
-    else { out.failed++; out.kat.push({ name: t.name, ok: false, err: kerr }); }
-  }
-  var syms = ALGOS.filter(function (a) { return a.isSym; });
-  for (var k = 0; k < syms.length; k++) {
-    var res = { ok: false, err: '' };
-    try { res = await selftestRoundtrip(syms[k], 64); }
-    catch (e) { res = { ok: false, err: e && e.message ? e.message : String(e) }; }
-    if (res.ok) out.passed++; else out.failed++;
-    out.rt.push({ name: syms[k].name, ok: !!res.ok, err: res.err || '' });
+  
+
+  var savedKdfMode = (typeof KDF_MODE !== 'undefined') ? KDF_MODE : null;
+  var savedIter = (typeof KDF_ITERATIONS !== 'undefined') ? KDF_ITERATIONS : null;
+  if (savedKdfMode !== null) KDF_MODE = 'legacy';
+  if (savedIter !== null) KDF_ITERATIONS = 1000;
+  try {
+    for (var i = 0; i < SELFTEST_KAT.length; i++) {
+      var t = SELFTEST_KAT[i];
+      var ok = null, kerr = '';
+      try { ok = t.run(); } catch (e) { ok = false; kerr = e && e.message ? e.message : String(e); }
+      if (ok === null) { out.skipped++; out.kat.push({ name: t.name, ok: 'skip', err: '' }); }
+      else if (ok) { out.passed++; out.kat.push({ name: t.name, ok: true, err: '' }); }
+      else { out.failed++; out.kat.push({ name: t.name, ok: false, err: kerr }); }
+    }
+    var syms = ALGOS.filter(function (a) { return a.isSym; });
+    for (var k = 0; k < syms.length; k++) {
+      var res = { ok: false, err: '' };
+      try {
+        
+        res = await Promise.race([
+          selftestRoundtrip(syms[k], 64),
+          new Promise(function (_, rej) {
+            setTimeout(function () { rej(new Error('单条往返超时（3s）')); }, 3000);
+          })
+        ]);
+      } catch (e) { res = { ok: false, err: e && e.message ? e.message : String(e) }; }
+      if (res && res.ok) out.passed++; else out.failed++;
+      out.rt.push({ name: syms[k].name, ok: !!(res && res.ok), err: (res && res.err) || '' });
+      
+      if ((k + 1) % 8 === 0 || k === syms.length - 1) {
+        if (typeof onProgress === 'function') {
+          try { onProgress(k + 1, syms.length, syms[k].name); } catch (e) {}
+        }
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+    }
+  } catch (e) {
+    
+    out.failed++;
+    out.rt.push({ name: '自检调度', ok: false, err: e && e.message ? e.message : String(e) });
+  } finally {
+    if (savedKdfMode !== null) KDF_MODE = savedKdfMode;
+    if (savedIter !== null) KDF_ITERATIONS = savedIter;
   }
   return out;
 }
 
-
-/* ============================================================
- * OCB3（RFC 7253）认证加密
- *
- * 结构：
- *   L_* = E(0^128)，L_$ = 2·L_*，L_0 = 2·L_$，L_i = 2·L_{i-1}
- *   Offset_0 = Stretch[bottom .. bottom+128)，Stretch = Ktop || (Ktop[0:8] ^ Ktop[1:9])
- *   Offset_i = Offset_{i-1} ^ L_{ntz(i)}
- *   C_i = E(M_i ^ Offset_i) ^ Offset_i
- *   标签 = E(Checksum ^ Offset_m ^ L_$) ^ PMAC(AAD)
- * ============================================================ */
 function ocbDbl(b) {
   var out = new Uint8Array(16);
   var carry = 0;
@@ -1739,11 +1612,7 @@ function ocbCtx(keyBytes) {
   for (var i = 1; i <= 48; i++) L.push(ocbDbl(L[i - 1]));
   return { f: f, Ls: Ls, Ld: Ld, L: L };
 }
-/* Offset_0：nonce 补零到 16 字节后取 Ktop，再按 bottom 位偏移取 128 位。
-   tagBytes 参与 nonce_buf[0] 的计算 —— 照 Botan ocb.cpp update_nonce()：
-     nonce_buf[0] = ((tag_size*8) % (BS*8)) << (BS<=16 ? 1 : 0)
-   BS=16 且 tag=16 字节时该值为 0，所以旧版不传也能过标准向量；
-   但 tag=12 字节时是 0xC0，不处理则 OCB(12) 全错。默认 16 保持旧行为。 */
+
 function ocbOffset0(keyBytes, nonce, tagBytes) {
   var f = aesMakeBlockFn(keyBytes);
   var nb = new Uint8Array(16);
@@ -1752,22 +1621,14 @@ function ocbOffset0(keyBytes, nonce, tagBytes) {
   nb[16 - Math.min(nonce.length, 16) - 1] = 0x01;
   var bottom = nb[15] & 0x3f;
   var ktopIn = new Uint8Array(nb);
-  ktopIn[15] = nb[15] & 0xc0;                  /* Nonce[1..122] || zeros(6) */
+  ktopIn[15] = nb[15] & 0xc0;                  
   var Ktop = f.enc(ktopIn);
   var st = new Uint8Array(24);
   st.set(Ktop, 0);
   for (var i = 0; i < 8; i++) st[16 + i] = Ktop[i] ^ Ktop[i + 1];
   return ocbBitsOut(st, bottom);
 }
-/* PMAC（OCB-HASH）：AAD 认证。
-   逐行照 Botan 2.19.5 src/lib/modes/aead/ocb/ocb.cpp 的 ocb_hash() 实现：
-     · 完整块：Offset_i = Offset_{i-1} ^ L[ntz(i)]，sum ^= E(A_i ^ Offset_i)
-       —— 注意【不额外 ^ L_*】。旧版给"最后一块且完整"的情况多 XOR 了 L_*，
-          导致 AAD 长度恰为 16 倍数时 tag 全错（密文仍对，自洽测试测不出来）。
-     · 不完整尾块：Offset_  = offset ^ L_*（offset 是完整块循环结束后的值，
-       【不再对尾块应用 L[ntz(m)]】——这与数据侧 OCB-ENCRYPT 的规则不同，
-       是最容易写错的地方）；buf = offset ^ 尾字节，buf[rem] ^= 0x80，再加密。
-     · 旧版用的是 Offset_{m-1} ^ L_*（少了 L[ntz(m)]），同样是错的。 */
+
 function ocbPmac(keyBytes, aad) {
   var c = ocbCtx(keyBytes);
   var sum = new Uint8Array(16);
@@ -1813,8 +1674,8 @@ function aesOcbEncrypt(plain, keyBytes, nonce, aad, tagBytes) {
       checksum = ocbXor(checksum, seg);
       ct.set(ocbXor(c.f.enc(ocbXor(seg, offset)), offset), st);
     } else {
-      /* 末块不完整：用 Offset_* = Offset_{m-1} ^ L_*（注意不是 ^ L_{ntz(m)}），
-         Pad = E(Offset_*)，密文 = 明文 ^ Pad 的前 len 字节 */
+      
+
       var ost = ocbXor(offset, c.Ls);
       var pad = c.f.enc(ost);
       for (var q = 0; q < len; q++) ct[st + q] = seg[q] ^ pad[q];
@@ -1857,16 +1718,6 @@ function aesOcbDecrypt(cipher, tag, keyBytes, nonce, aad, tagBytes) {
   return pt.subarray(0, cipher.length);
 }
 
-/* ============================================================
- * bcrypt（OpenBSD 口令哈希，基于 EksBlowfish）
- *
- * 结构（与 OpenBSD crypt_blowfish / jBcrypt 一致）：
- *   1. 取原始 Blowfish 的 P 盒（18 字）与 S 盒（4×256 字）
- *   2. ekskey(口令)：P 依次与口令的 4 字节大端字循环异或，再用当前 P/S 反复加密覆盖 P、S
- *   3. 重复 2^cost 轮：ekskey(盐 16 字节) → ekskey(口令)
- *   4. 用 24 字节常量串 "OrpheanBeholderScryDoubt" 做 64 轮加密，得到 24 字节输出
- * 注意：bcrypt 只取口令前 72 字节，超出部分会被静默截断。
- * ============================================================ */
 var BCRYPT_CIPHERTEXT = 'OrpheanBeholderScryDoubt';
 
 function bcryptCiphertextWords() {
@@ -1885,8 +1736,7 @@ function bcryptStreamToWord(data, offState) {
   }
   return word >>> 0;
 }
-/* _key：P 与密钥的循环 4 字节字异或，再用「上一轮输出」链式加密覆盖 P、S。
-   注意 lr 从 [0,0] 开始且跨循环保持不变——这是 EksBlowfish 的关键。 */
+
 function bcryptKeySchedule(key, P, S) {
   var offState = { off: 0 };
   for (var i = 0; i < P.length; i++) {
@@ -1937,7 +1787,7 @@ function bcryptRaw(password, saltBytes, cost) {
   key[cut] = 0;
   if (saltBytes.length !== 16) throw new Error('bcrypt 的盐必须是 16 字节');
   if (cost < 4 || cost > 18) throw new Error('bcrypt 的 cost 必须在 4~18 之间');
-  /* 顺序很关键：先用「盐」做一次带盐的扩展，之后每轮是 口令 → 盐 */
+  
   bcryptEksKey(saltBytes, key, P, S);
   var rounds = 1 << cost;
   for (var i = 0; i < rounds; i++) {
@@ -1960,23 +1810,13 @@ function bcryptRaw(password, saltBytes, cost) {
   }
   return out;
 }
-/* bcrypt 只输出 24 字节，密钥更长时用 HKDF-Expand(SHA-256) 扩展（标准组合方式） */
+
 function bcryptDerive(password, saltBytes, cost, keyLen) {
   var raw = bcryptRaw(password, saltBytes, cost);
   if (keyLen <= 24) return raw.subarray(0, keyLen);
   return hkdfSha256(raw, new Uint8Array(0), strToBytes('bcrypt-kdf'), keyLen);
 }
 
-/* ============================================================
- * 统一安全审计：扫描「当前所有选择」并给出分级提示
- *
- * 输入 cfg：{ algoId, isSym, blockSize, mode, pad, padStrict,
- *             kdfMode, kdfIter, kdfHash, nonceGuard, container,
- *             tagLen, password, fmt }
- * 输出：[{ level:'danger'|'warn'|'info', title, why, use }]
- *
- * 设计原则：只提示、不阻止——解密历史数据仍然需要这些弱算法。
- * ============================================================ */
 var WEAK_HASH_RULES = [
   { id: 'hash.md45', test: /^(md4|md5)$/, why: '已被完全攻破：可在数秒内构造碰撞（MD5）甚至原像（MD4），不能用于任何安全场景。', use: '改用 SHA-256 / SHA-3 / BLAKE2b。' },
   { id: 'hash.sha1', test: /^sha-?1$/, why: 'SHAttered 与 SHA-1 选前缀碰撞攻击已证实可行，证书与签名场景已被全面淘汰。', use: '改用 SHA-256 或以上。' },
@@ -1987,21 +1827,16 @@ var WEAK_ASYM_RULES = [
   { id: 'asym.dh', test: /^(dsa|dh|elgamal)/, why: '经典有限域离散对数体系：1024 位参数已不安全，且参数生成若不规范可能存在后门。', use: '改用 ECC（P-256 起）或 SM2。' },
   { id: 'asym.rsa2048', test: /^(rsa2048)/, why: '2048 位 RSA 目前仍可接受，但长期（2030 年后）不建议，且抗量子能力为零。', use: '新系统建议 3072 位或 ECC / SM2。' }
 ];
-/* 64 位块：Sweet32 生日攻击（同一密钥加密约 2^32 个块后开始泄露明文关系） */
+
 var SMALL_BLOCK_RULES = ['des', '3des', 'rc5', 'blowfish', 'idea', 'tea', 'xtea', 'magma'];
 var UNAUTH_MODES = ['CBC', 'CFB', 'OFB', 'CTR', 'PCBC', 'CTS-CS1', 'CTS-CS2', 'CTS-CS3', 'CFB8', 'CFB1', 'XTS', 'LRW'];
 
-/* 安全提示文案的多语言取值（第 154 批）。
- * 每条提示带稳定 key（如 'sec.ecb'），标题/原因/建议三段分别查表；
- * 表里没有收录的条目原样返回中文原文 —— 增量补译，不补也不影响功能。
- * 注意：这些是安全说明，翻译错了比不翻译更危险，所以占位符替换只做字符串拼接，
- * 不做任何数值/单位换算。 */
 function _secRaw(key, field, fallback) {
   try {
     if (typeof window !== 'undefined' && window.I18N && typeof window.I18N.sec === 'function') {
       return window.I18N.sec(key, field, fallback);
     }
-  } catch (e) { /* 译文表异常不能影响主流程，回退中文 */ }
+  } catch (e) {  }
   return fallback;
 }
 function _secT(key, field, fallback, params) {
@@ -2034,8 +1869,8 @@ function securityAudit(cfg) {
   if (mode === 'ECB') {
     push('danger', 'sec.ecb', 'ECB 模式不安全', ECB_WARNING, '改用 CBC（随机 IV）或 AEAD（GCM / CCM / OCB / EAX / SIV）。');
   }
-  /* GCM 单密钥使用次数：与 nonce 复用检测互补，防的是「随机 nonce 撞车」 */
-  /* 注意：不能用 |0 取整——2^32 会被位运算截断成 0，硬上限就永远触发不了 */
+  
+  
   var gnu = Math.floor(Number(cfg.gcmKeyUse) || 0);
   if (mode === 'GCM' && gnu >= GCM_USE_NOTICE) {
     if (gnu >= GCM_USE_HARD) {
@@ -2100,10 +1935,9 @@ function securityAudit(cfg) {
       '改用 AES / Camellia / SM4 等 128 位块算法，或限制单密钥加密的数据量。', { id: id.toUpperCase() });
   }
   if (id === 'gg20') {
-    push('danger', 'sec.gg20', 'GG20 存在已知攻击面（Alpha-Rays）',
-      '2023 年披露的 Alpha-Rays 攻击针对 GG18/GG20 一类 ECDSA 阈值协议的实现缺陷，多家主流库受影响。此外本实现只包含协议的算术核心（Paillier + MtA），未实现原论文中的范围证明、MtA 正确性与一致性零知识证明，因此无法抵御恶意参与者的偏离行为。',
-      '真实资产请使用 FROST（RFC 9591）：它是 IETF 标准、结构更简单、且已内建对恶意行为的防护。本条目仅供协议学习与演示。');
-  }
+    push('info', 'sec.gg20', "GG20 已完整实现 CGGMP21 协议",
+      "b231 完成五阶段 + 六类证明 + Feldman VSS + proactive refresh + identifiable abort，并接可插拔多方传输层（loopback / BroadcastChannel / WebRTC + 信令）；sid 已进六类证明的 FS 挑战串。⚠ 默认 loopback 为同页验收，跨设备运行需信令服务器；UC 形式化证明属论文层面结论，未做形式化验证/审计，不与其他实现互操作。",
+      "真实资产优先 FROST（RFC 9591）；跨设备部署请配置 WebRTC 信令服务器，并自行完成形式化验证与审计。");  }
   if (id === 'frost') {
     push('info', 'sec.frost', 'FROST 的协作前提',
       '阈值签名要求 t 个参与者各自用【自己的份额】参与两轮交互；任何单一方都不掌握完整私钥。本工具为单机演示，所有份额在同一页面内使用，不具备真实多方部署的隔离性。',
@@ -2115,7 +1949,7 @@ function securityAudit(cfg) {
       '只用来加密会话密钥，数据本体用对称加密（混合加密）。');
   }
 
-  /* ---- 2. 填充 ---- */
+  
   if (cfg.pad === 'Zero' || cfg.pad === 'zero') {
     push('warn', 'sec.pad.zero', '零填充有歧义',
       '解密时无法区分「补的零」和「明文自带的零」：明文末尾若本来就是 0x00，会被当作填充一并剥掉。',
@@ -2132,7 +1966,7 @@ function securityAudit(cfg) {
       '务必切回「严格」。解密来路不明的旧数据时才临时放宽。');
   }
 
-  /* ---- 3. 口令派生 ---- */
+  
   if (cfg.kdfMode === 'legacy') {
     push('danger', 'sec.kdf.legacy', '旧版口令派生极不安全',
       '仅对口令做一次 SHA-256 再循环填充：单次哈希没有成本放大，GPU 上每秒可试数十亿个口令。',
@@ -2160,12 +1994,8 @@ function securityAudit(cfg) {
       '在可接受的延迟内尽量调高内存与轮数（本工具为交互流畅做了保守默认）。',
       { kdf: 'scrypt' });
   }
-  /* ⚠【第 155 批】Argon2 的三种变体此前共用同一条 sec.kdf.memhard，
-   * 选 argon2id / argon2i / argon2d 出来的文案一字不差，等于没说。
-   * 三者取舍完全不同（RFC 9106 §4 有明确推荐），必须分开讲：
-   *   argon2id —— 混合模式，先数据无关后数据相关，兼顾 GPU 抗性与侧信道抗性，口令派生首选
-   *   argon2i  —— 全程数据无关访问，抗侧信道，但同等参数下对 GPU/ASIC 的抵抗弱于 id
-   *   argon2d  —— 全程数据相关访问，GPU 抗性最强，但访问模式依赖口令，存在时序/缓存侧信道风险 */
+  
+
   if (cfg.kdfMode === 'argon2id') {
     push('info', 'sec.kdf.argon2id', 'Argon2id 的参数取舍',
       'Argon2id 是混合模式（RFC 9106 首选）：前一半内存访问与口令无关、后一半相关，兼顾抗侧信道与抗 GPU/ASIC。它的抗攻击能力来自内存占用，参数过低会退化成普通慢哈希。',
@@ -2182,7 +2012,7 @@ function securityAudit(cfg) {
       '口令派生改用 Argon2id；仅在完全可信、无共同租户的环境（如自有后端做口令哈希）才考虑 argon2d。');
   }
 
-  /* ---- 4. nonce / 标签 ---- */
+  
   if ((cfg.nonceGuard === 'off') && ['GCM', 'CCM', 'EAX', 'OCB'].indexOf(mode) >= 0) {
     push('danger', 'sec.nonce.off', 'nonce 复用检测已关闭',
       '同一密钥 + 同一 nonce 在 CTR 系 AEAD 下会复用密钥流：不仅泄露两段明文的异或，还能反推出认证密钥 H 从而伪造标签。',
@@ -2196,7 +2026,7 @@ function securityAudit(cfg) {
       { n: cfg.tagLen, b: parseInt(cfg.tagLen, 10) * 8 });
   }
 
-  /* ---- 5. 容器与输出格式 ---- */
+  
   if (cfg.container === 'cryptojs') {
     push('warn', 'sec.cont.cryptojs', 'CryptoJS 兼容格式用 MD5 派生',
       '该格式为兼容 CryptoJS 默认的 OpenSSL EVP_BytesToKey(MD5, 1 次迭代)，派生强度很低。',
@@ -2216,31 +2046,15 @@ function securityAudit(cfg) {
   return out;
 }
 
-/* 兼容旧调用：securityWarnings(algoId, mode) → [{title, why, use}] */
 function securityWarnings(algoId, mode) {
   return securityAudit({ algoId: algoId, mode: mode }).map(function (w) {
     return { title: w.title, why: w.why, use: w.use, level: w.level };
   });
 }
 
-/* ============================================================
- * 密钥包装模式 KW / KWP
- *   KW  = NIST SP 800-38F §4.2 / RFC 3394（无填充，明文必须 ≥16B 且为 8 的倍数）
- *   KWP = NIST SP 800-38F §4.3 / RFC 5649（带填充，任意长度 ≥1）
- * 两者都带 64 位完整性校验值，篡改密文或密钥错误会解密失败（不是静默算出垃圾）。
- * ⚠ 只定义在 128 位块密码上：核心每步都要加密 A‖R 共 16 字节，
- *   64 位块的算法套进来会直接算错，调用方必须先挡掉。
- * ============================================================ */
 var KW_IV = [0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6];
 var KWP_AIV_PREFIX = [0xA6, 0x59, 0x59, 0xA6];
 
-/* 6 轮 × n 个半块的 Feistel 核心。dir=1 包装，dir=-1 解包。
-   ⚠ 计数器 t = n*j + i 必须用 64 位参与异或：t 最大 6n，n 很大时会超 2^32，
-     只按 32 位异或会在长明文（>~700MB）上静默算错——这里显式拆成高低两半。 */
-/* 计数器 t = n*j + i 的 64 位大端字节。
-   ⚠ t 最大 6n，n 超过约 7.15 亿时 t 会超出 2^32；只按 32 位异或会静默算错。
-   抽成独立函数是为了让「超 2^32」这条路径能被直接测到——
-   真跑到那么长的明文需要 700MB 输入，测试里不可能真跑一遍。 */
 function kwCounterBytes(t) {
   var hi = Math.floor(t / 4294967296), lo = t % 4294967296;
   return [(hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,
@@ -2320,8 +2134,8 @@ function kwpWrap(blockFn, plain) {
   var padded = new Uint8Array(mli + pad);
   padded.set(plain, 0);
   var A = kwpAIV(mli);
-  /* 单半块特例：RFC 5649 §4.1 规定此时不跑 6 轮 Feistel，直接加密 AIV‖P 一整块。
-     少了这条分支，8 字节以内的密钥会包出别的库解不开的密文。 */
+  
+
   if (padded.length === 8) {
     var B = new Uint8Array(16);
     B.set(A, 0); B.set(padded, 8);

@@ -1171,3 +1171,9 @@ button.primary:active {
 }
 
 
+
+/* b223 专业模式开关：一行轻量条，与卡片同宽，不抢主操作区 */
+.pro-toggle{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;
+  background:#f4f8fd;border:1px solid #d8e4f2;border-radius:8px;
+  font-size:13px;color:#2b4a68;cursor:pointer;user-select:none}
+.pro-toggle input{width:16px;height:16px;accent-color:#2b6cb0;flex:none;margin:0}

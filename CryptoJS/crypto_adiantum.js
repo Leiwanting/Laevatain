@@ -23,18 +23,13 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Adiantum（HBSH 构造）— Google 官方规范 + 官方测试向量
- *   流密码 XChaCha{8,12,20} + 块密码 AES-256 + NHPoly1305
- * 参考：github.com/google/adiantum（python/ 官方实现与 test_vectors/ours/）
- * 结构：Hash-Block-Stream-Hash，用于磁盘/文件加密的长度保持加密
- * ============================================================ */
+
 (function () {
   var M32 = 0xffffffffn, M64 = 0xffffffffffffffffn, M128 = (1n << 128n) - 1n;
   var P1305 = (1n << 130n) - 5n;
   var RCLAMP = 0xffffffc0ffffffc0ffffffc0fffffffn;
 
-  /* ---------- 本地小工具（crypto_core.js 的 IIFE 局部函数跨文件取不到） ---------- */
+  
   function rd32(b, o) {
     return ((b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + (b[o + 3] << 24)) >>> 0;
   }
@@ -63,7 +58,7 @@
     return s;
   }
 
-  /* ---------- ChaCha（Google latindance 版：8 字节 counter + 8 字节 nonce，轮数可配） ---------- */
+  
   function rotl32(v, n) { return ((v << n) | (v >>> (32 - n))) >>> 0; }
   function chachaQR(x, a, b, c, d) {
     x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl32((x[d] ^ x[a]) >>> 0, 16);
@@ -94,7 +89,7 @@
     for (var i = 0; i < 16; i++) wr32(out, i * 4, (w[i] + init[i]) >>> 0);
     return out;
   }
-  /* HChaCha：state[12..15] = 16 字节 nonceoffset，不加 initstate，输出 state[0..3]‖state[12..15] */
+  
   function hchacha(key, nonce16, rounds) {
     var x = new Uint32Array(16);
     x[0] = 0x61707865; x[1] = 0x3320646e; x[2] = 0x79622d32; x[3] = 0x6b206574;
@@ -106,7 +101,7 @@
     for (i = 0; i < 4; i++) { wr32(out, i * 4, w[i]); wr32(out, 16 + i * 4, w[12 + i]); }
     return out;
   }
-  /* XChaCha：subkey = HChaCha(key, nonce[0:16])，再 ChaCha(subkey, nonce[16:24]) */
+  
   function xchachaStream(key, nonce24, rounds, len) {
     if (nonce24.length !== 24) throw new Error('XChaCha nonce 需 24 字节');
     var sub = hchacha(key, nonce24.subarray(0, 16), rounds);
@@ -121,7 +116,7 @@
     return out;
   }
 
-  /* ---------- NH（4 passes / stride 2 / word 4 / unit 16 / messagemax 1024 / key 1072） ---------- */
+  
   var NH_UNIT = 16, NH_MSGMAX = 1024, NH_KEYLEN = 1072, NH_PASSES = 4, NH_STRIDE = 2;
   function nhHash(keyBytes, msgBytes) {
     var nInt = msgBytes.length >> 2, i, j, p;
@@ -147,7 +142,7 @@
     return out;
   }
 
-  /* ---------- Poly1305 泛哈希（h_rbar：单参数形式，非标准 MAC） ---------- */
+  
   function readR(b) {
     if (b.length !== 16) throw new Error('Poly1305 r 需 16 字节');
     return (toBig(b, 0, 16) & RCLAMP);
@@ -163,7 +158,7 @@
     return h;
   }
 
-  /* ---------- NH 输出拼接（补零到 16 倍数，按 1024 切块） ---------- */
+  
   function nhAll(nhKey, msg) {
     var pad = ((-msg.length) % NH_UNIT + NH_UNIT) % NH_UNIT;
     var padded = pad ? cat(msg, new Uint8Array(pad)) : msg;
@@ -173,22 +168,22 @@
     }
     return cat.apply(null, parts);
   }
-  /* 独立 NHPoly1305（Google 的 Hash 类）：key = r(16) ‖ NHkey(1072) = 1088 */
+  
   function nhpoly1305(key, msg) {
     if (key.length !== 1088) throw new Error('NHPoly1305 密钥需 1088 字节（r‖NH 密钥）');
     var h = polyHR(readR(key.subarray(0, 16)), nhAll(key.subarray(16, 16 + NH_KEYLEN), msg));
     return h & M128;
   }
-  /* Adiantum 内部哈希：ht = h_rbar(rt, 位长‖tweak)，hm = h_rbar(rm, NH(msg))，返回整数和 */
+  
   function adiHash(rt, rm, nhKey, tweak, msg) {
     var ht = polyHR(rt, cat(fromBig(BigInt(8 * msg.length), 16), tweak));
     return ht + polyHR(rm, nhAll(nhKey, msg));
   }
 
-  /* ---------- Adiantum（HBSH） ---------- */
+  
   var ADI_KEYLEN = 32, ADI_ROUNDS = 12;
   function padNonce(n) {
-    /* nonce + b'\1' + b'\0' * (24 - len(nonce) - 1) */
+    
     var o = new Uint8Array(24);
     o.set(n, 0);
     o[n.length] = 1;
@@ -198,9 +193,8 @@
     var i = (toBig(block, 0, 16) + toadd) & M128;
     return fromBig(i, 16);
   }
-  /* 非 isSym 条目走 runDecrypt 的 else 分支：收到的 b 是界面原始文本，
-     必须自己按 fmt 解码成字节。此前直接把字符串当字节用，导致
-     adiantum / xchacha 系列「能加密、一点解密就 subarray 报错」。 */
+  
+
   function decBytes(b, f) { return (typeof b === 'string') ? bytesIn(b, f) : b; }
   function adiSetup(key, rounds) {
     if (key.length !== ADI_KEYLEN) throw new Error('Adiantum 密钥需 32 字节');
@@ -237,12 +231,12 @@
     pr = blockAdd(pm, -H(pl));
     return cat(pl, pr);
   }
-  /* 供测试脚本做分层对照（向量里有 offset 参数，界面入口用不到） */
+  
   if (typeof globalThis !== 'undefined') {
     globalThis.__nhTest = nhHash;
     globalThis.__nhpTest = nhpoly1305;
-    /* 【第 110 批】HChaCha20 此前是闭包私有函数，libsodium 那 10 条向量虽然进了包，
-       却没有任何入口能喂进去，等于「向量在、验不了」。这里导出供 KAT 直接用。 */
+    
+
     globalThis.__hchachaTest = function (key, nonce16, rounds) { return hchacha(key, nonce16, rounds || 20); };
     globalThis.__xchachaTest = function (key, nonce24, rounds, len, off) {
       var sub = hchacha(key, nonce24.subarray(0, 16), rounds), n8 = nonce24.subarray(16, 24);
@@ -260,7 +254,7 @@
     return o;
   }
 
-  /* ---------- 注册 ---------- */
+  
   if (typeof reg !== 'function') return;
   var ADI_INFO = 'Adiantum：Google 提出的长度保持加密（HBSH = Hash-Block-Stream-Hash），' +
     '用于无 AES 指令集设备的磁盘/文件加密（Android、Linux fscrypt）。' +
@@ -317,11 +311,11 @@
     },
     dec: function (b, k, _n, f, k2, ivHex) {
       _n = String(ivHex || '').replace(/[\s,:_-]/g, '') || _n;
-      /* 用户显式给了 nonce：整段输入都当作密文，不再剥前 24 字节 */
+      
       if (_n) {
         var nb0 = decBytes(b, f), nn = hexToBytes(_n);
         if (nn.length !== 24) throw new Error('XChaCha nonce 需 24 字节（48 位 Hex），当前 ' + nn.length + ' 字节');
-        /* 加密输出自带 24 字节 nonce 前缀，前缀匹配就剥掉，否则整段当密文 */
+        
         var hit = nb0.length >= 24;
         for (var _i = 0; hit && _i < 24; _i++) if (nb0[_i] !== nn[_i]) hit = false;
         var nb = hit ? nb0.subarray(24) : nb0;
@@ -350,11 +344,11 @@
     },
     dec: function (b, k, _n, f, k2, ivHex) {
       _n = String(ivHex || '').replace(/[\s,:_-]/g, '') || _n;
-      /* 用户显式给了 nonce：整段输入都当作密文，不再剥前 24 字节 */
+      
       if (_n) {
         var nb0 = decBytes(b, f), nn = hexToBytes(_n);
         if (nn.length !== 24) throw new Error('XChaCha nonce 需 24 字节（48 位 Hex），当前 ' + nn.length + ' 字节');
-        /* 加密输出自带 24 字节 nonce 前缀，前缀匹配就剥掉，否则整段当密文 */
+        
         var hit = nb0.length >= 24;
         for (var _i = 0; hit && _i < 24; _i++) if (nb0[_i] !== nn[_i]) hit = false;
         var nb = hit ? nb0.subarray(24) : nb0;
@@ -407,11 +401,9 @@
     id: 'nhpoly1305', name: 'NHPoly1305 泛哈希', group: '单向哈希',
     key: true, keyLen: 1088,
     keyLabel: '密钥（1088 字节 = rm‖rt‖NH 密钥，留空用全零）',
-    param: true, paramLabel: 'tweak（十六进制，可空）',
     enc: function (b, k, _p, f) {
-      /* 【第 106 批】原写法：长度不等于 1088 就静默换全零密钥。
-         后果：用户粘错长度（比如截断的密钥）会拿到「全零标签」却毫无提示，
-         看起来像"算出来了"，实际密钥根本没参与。现在只有「留空」才用全零。 */
+      
+
       var key;
       if (!k || k.length === 0) key = new Uint8Array(1088);
       else if (k.length !== 1088) throw new Error('NHPoly1305 密钥需 1088 字节（r‖NH 密钥），当前 ' + k.length + ' 字节；不需要密钥请留空（留空用全零）');
@@ -419,7 +411,8 @@
       return bytesOut(fromBig(nhpoly1305(key, b), 16), f);
     },
     info: 'NHPoly1305：Adiantum 使用的快速泛哈希（NH + 双 Poly1305），非抗碰撞哈希，' +
-      '仅用于加密构造内部。输出 16 字节（模 2^128 截断）。'
+      '仅用于加密构造内部。输出 16 字节（模 2^128 截断）。' +
+      'NHPoly1305 本身不含 tweak（tweak 属于 Adiantum 层 adiHash），故本条目无参数栏。'
   });
   reg({
     id: 'hchacha20', name: 'HChaCha20 子密钥派生', group: '密钥派生',

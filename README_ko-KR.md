@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
+  <img src="https://img.shields.io/badge/Version-4.8.11--b257-1a56a8?style=for-the-badge" alt="4.8.11 b257" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -26,12 +26,12 @@
 
 **순수 프론트엔드, 오프라인 사용 가능**한 암호학 도구 상자입니다. 단일 페이지 HTML 앱으로 백엔드도, 네트워크도, 데이터 업로드도 필요 없습니다.
 
-현재 **623개 알고리즘 항목**(32개 분야, 공식 수치는 `算法清单.txt`의 `TOTAL|623` 기준)을 내장하고 있으며, 인코딩, 해시, 대칭·비대칭 암호, 양자내성, 타원곡선 및 고급 대수, 임계값 암호, 인증 암호, 체크섬, 그리고 18종의 코드 난독화를 다룹니다.
+현재 **635개 알고리즘 항목**(32개 분야, 공식 수치는 `算法清单.txt`의 `TOTAL|635` 기준)을 내장하고 있으며, 인코딩, 해시, 대칭·비대칭 암호, 양자내성, 타원곡선 및 고급 대수, 임계값 암호, 인증 암호, 체크섬, 그리고 18종의 코드 난독화를 다룹니다.
 
 - **라이선스**: **AGPL-3.0-only**(GNU AGPL v3 전문은 `LICENSE`. §13 네트워크 조항이 SaaS를 포괄. 제3자 구성요소는 각자 라이선스 유지. `THIRD_PARTY_NOTICES.md` 참조)
 - **상업 라이선스**: 현재 **제공하지 않습니다**. 저작권자가 추후 개방하면 별도 공지합니다
 - **제3자 출처**: `THIRD_PARTY_NOTICES.md` 참조
-- **버전**: `4.2.5 / b218`(2026-12-07, VERSION / version.js 참조. SemVer 준수, 코드명 없음)
+- **버전**: `4.8.11 / b257`(2027-01-01, VERSION / version.js 참조. SemVer 준수, 코드명 없음)
 - **정식 명칭**: `Laevatain_sky's Cryptography Toolbox`(12개 언어 모두 번역하지 않음)
 
 > **라이선스 변경 내역**: b202에서 자작 부분을 MIT에서 GPL-3.0-only로 바꾸었고, 이번에 다시 **AGPL-3.0-only**
@@ -70,7 +70,7 @@ python3 -m http.server 8000   # 그 후 http://localhost:8000 접속
 
 - **순수 프론트엔드**: 모든 연산이 브라우저 안에서 끝나며 키와 평문은 **기기를 떠나지 않습니다**
 - **오프라인**: CDN에 의존하지 않고 네트워크 요청도 없습니다(README 배지는 문서용 이미지일 뿐 런타임에 로드되지 않음)
-- **623개 알고리즘 / 32개 분야**: 고전 암호부터 양자내성까지(ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 5개 파라미터 전부 / FrodoKEM(640/976/1344) / Falcon 검증·서명·키 생성 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256). 여기에 18종 코드 난독화(C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed)
+- **635개 알고리즘 / 32개 분야**: 고전 암호부터 양자내성까지(ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 5개 파라미터 전부 / FrodoKEM(640/976/1344) / Falcon 검증·서명·키 생성 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256). 여기에 18종 코드 난독화(C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed)
 - **중국 국밀 완비**: SM2(서명 / 암호화 / 키 협상), SM3, SM4, SM9(식별자 기반), ZUC-128
 - **공식 벡터 검증**: 핵심 알고리즘을 RFC / NIST / BIP / 3GPP / 공식 참조 구현과 대조
 - **내장 자체 점검**: 화면의 버튼 한 번으로 알고리즘 가용성 확인
@@ -79,15 +79,15 @@ python3 -m http.server 8000   # 그 후 http://localhost:8000 접속
 
 ## 알고리즘 범위
 
-아래 표는 `算法清单.txt`의 32개 분야별 집계이며 합계 **623**(파일 끝 `TOTAL|623`와 일치).
+아래 표는 `算法清单.txt`의 32개 분야별 집계이며 합계 **635**(파일 끝 `TOTAL|635`와 일치).
 b202에서 추가된 SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed 난독화 등도 포함되었습니다.
 
 | 분야 | 개수 | 대표 |
 |---|---|---|
 | 인코딩 | 29 | Base64/32/58/85/91, Bech32/32m, BIP-39, Punycode, CBOR |
 | 고전 암호 | 6 | 비주네르, Atbash, 아핀, 레일 펜스, Playfair, 베이컨 |
-| 일방향 해시 | 106 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
-| 대칭 암호 | 143 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| 일방향 해시 | 108 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| 대칭 암호 | 144 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
 | 비대칭 암호 | 40 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
 | 전자서명 | 9 | ECDSA, DSA, SM2 서명, PASETO v2/v4.public |
 | 키 도구 | 6 | keygen(19종), 키 유도, X25519, TLS 1.3 HKDF-Expand-Label, age keygen |
@@ -99,7 +99,7 @@ b202에서 추가된 SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed 난�
 | 키 유도 | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
 | 양자내성(서명·키 생성) | 30 | Falcon 검증/서명/키 생성, XMSS, LMS, SLH-DSA |
 | 코드 난독화(18종) | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
-| **합계** | **623** | `TOTAL|623` 일치 |
+| **합계** | **635** | `TOTAL|635` 일치 |
 
 전체 목록은 `算法清单.txt`(프로젝트 루트, 실측 소요 시간 포함)를 보세요.
 
@@ -245,7 +245,7 @@ bls_const.js / pqc_*.js        페어링 상수 및 양자내성 코어
 CryptoJS/                      핵심 스크립트(파일마다 AGPL-3.0-only 및 §13 명시)
 bundle-*.js                    위 스크립트를 로드 순서대로 병합
 version.js / VERSION           버전 단일 진실 공급원
-算法清单.txt                   623개 전체 목록(TOTAL|623)
+算法清单.txt                   635개 전체 목록(TOTAL|635)
 LICENSE                        GNU AGPL v3.0 전문(FSF 공식 .txt 원문, 34,523 B)
 THIRD_PARTY_NOTICES.md         제3자 출처 및 라이선스
 NOTICE                         저작권 / -only 표기 / LICENSE 검증
@@ -265,6 +265,11 @@ README.md / README_zh-CN.md / README_ja-JP.md / README_ko-KR.md   4개 언어 �
 Copyright (C) 2026 Laevatain_sky (Laevatian) · 자작 부분은 **AGPL-3.0-only**, 전문은 `LICENSE`.
 
 ## 역난독화 파라미터(선택, 보통 비워 둠)
+
+> Lua 난독화는 실행마다 **보조 변수명을 무작위로 변경**합니다(엔진 자체는 검증
+> 재현을 위해 결정적 유지). `seed=123` 으로 이전 파일을 재현할 수 있습니다.
+> `names=_ovoy` 는 **첫 번째** 보조명만 바꿉니다. 특정 이름은
+> `names=_z7nb:_ovoy`, 전부는 `prefix=Foo` 를 쓰세요.
 
 난독화 산출물에서 **복호화**를 누르면 자동 복원됩니다. 파라미터 칸이 필요한 것은 산출물이 잘렸거나,
 디코더가 삭제되었거나, 값을 강제로 지정하고 싶을 때뿐입니다:

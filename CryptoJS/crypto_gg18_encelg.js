@@ -23,51 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP 零知识证明套件（六）：Π^enc-elg
- *   「Paillier 加密在范围内 + ElGamal 承诺」
- * ------------------------------------------------------------
- * 证明目标（statement，逐字来自官方 Rust 实现，不是凭记忆）：
- *
- *     公共输入：Paillier 公钥 N₀、Ring-Pedersen 辅助参数 (Ñ,s,t)、
- *               密文 C、椭圆曲线点 A、B、X
- *     证明方秘密：明文 x、随机数 ρ、标量 a、b，满足
- *         C == Enc_{N₀}(x; ρ)
- *         A = a·G
- *         B = b·G
- *         X = (a·b + x)·G
- *     结论：|x| ≲ 2^{ℓ+ε}，且 C 确实是 x 的加密、X 确实由同一个 x 构成。
- *
- * 来源（可查证，非二手描述）：
- *   crates.io 包 paillier-zk（LFDT-Lockness，CGGMP21 官方实现所用）的
- *   模块 paillier_encryption_in_range_with_el_gamal，其文件头第一行写：
- *       "ZK-proof of paillier encryption in range with El-Gamal commitment.
- *        Called Пenc-elg or Renc-elg in the CGGMP24 paper."
- *   公式取自该模块的 interactive::{commit, prove, verify} 源码。
- *
- * ⚠ 一个必须纠正的命名（本项目第 N 次栽在凭记忆写协议名）：
- *   Π^enc-elg 属于【CGGMP24】论文，【不是】 ePrint 2021/060。
- *   2021/060 的附录 A「Missing Sigma Protocols」只有 6 个：
- *   Π^elog / Π^enc-elg… 不，是 Π^elog、Π^enc-elg 之外还有 Π^aff-g、
- *   Π^aff-g*、Π^fac、Π^dec —— 其中【没有】Π^enc-elg。
- *   因此本条目的出处标注为 CGGMP24 + paillier-zk 实现，不标 2021/060。
- *
- * ⚠ 结构上的一个关键点：PrivateData 里【只有 b，没有 a】。
- *   a 由证明方自行持有（构造 X 时用到），但不作为证明输入。
- *   所以 A 是公共输入、a 不出现在任何 response 里 —— 这决定了
- *   check(6) 只能写成 A·w + G·z1 = y + X·e，不能反过来解出 a。
- *
- * 五个检查项（编号沿用源码的 InvalidProofReason 编号，便于对照）：
- *   (5) Enc(z1; z2) == d ⊕ (e ⊙ C)              —— Paillier 同态
- *   (6) A·w + G·z1 == y + X·e                   —— ElGamal 结构（含 x）
- *   (7) G·w        == z + B·e                   —— w 确实由 b 生成
- *   (8) combine(z1,z3) == t · s^e mod Ñ         —— Ring-Pedersen
- *   (9) |z1| ≤ 2^{ℓ+ε}                          —— 范围界（抓作弊者的那一道）
- *
- * ⚠ 与 Π^enc / Π^aff 同一个老坑：四个代数等式对【超范围】的作弊者
- *   同样成立，真正抓住他的只有 (9)。只测诚实 prover 的话，(9) 写成
- *   恒真也全绿 —— 测试必须专门构造「四等式全过 + z1 越界」的样本。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -96,13 +52,10 @@
   }
   function hx(v) { return v.toString(16); }
   function phex(P) { return hx(P.x) + ',' + hx(P.y); }
-  /* 标量归一：整数 → [0,q)。z1/e 都是有符号大整数，进 EC 前必须约简。 */
+  
   function sc(v, q) { var r = v % q; return r < 0n ? r + q : r; }
   function ptEq(P, Q) { return P.x === Q.x && P.y === Q.y; }
 
-  /* ---- Fiat–Shamir 挑战：e ∈ [-q, q]，有符号 ----
-     输入覆盖全部公共数据与全部承诺分量；漏掉任一项都会让
-     证明方通过挑选该分量来操纵挑战。 */
   function elgChallenge(pk, rp, C, A, B, X, Sc, Tc, d, Yc, Zc, l, eps) {
     var h = 'gg18-pi-enc-elg|' + hx(pk.n) + '|' + hx(rp.N) + '|' + hx(rp.s) + '|' + hx(rp.t) + '|' +
       hx(C) + '|' + phex(A) + '|' + phex(B) + '|' + phex(X) + '|' +
@@ -112,12 +65,6 @@
     return digestToBig(elgSha512(bytes)) % (2n * cv.n + 1n) - cv.n;
   }
 
-  /* ---- 证明（原始版，不做范围重试）----
-     ⚠ 单独导出给测试用：恶意 prover 是自己写代码的，他【可以】产出
-       越界的 z1。诚实 prover 走下面带重试的 elgProve；测试构造
-       「四等式全过 + z1 越界」的样本只能用这一个入口。
-       用 elgProve 去造恶意样本会被它自己的重试挡掉 —— 那样
-       范围界的测试就是恒真的（本项目栽过多次）。 */
   function elgProveRaw(x, a, b, rho, pk, rp, l, eps, rnd) {
     var Z = ZK(), cv = curveOf(ELG_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
@@ -158,10 +105,6 @@
     };
   }
 
-  /* ---- 证明 ----
-     x  : 明文（秘密）
-     ρ  : C 的随机因子
-     a,b: 标量（秘密），用于构造 ElGamal 承诺 A/B/X */
   function elgProve(x, a, b, rho, pk, rp, l, eps) {
     var Z = ZK(), cv = curveOf(ELG_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
@@ -180,18 +123,18 @@
     var alpha, mu, r, beta, gamma, Sc, Tc, d, Yc, Zc, e, z1, z2, z3, w, guard = 0;
 
     do {
-      alpha = Z.randSigned(l + eps);          /* ±2^{ℓ+ε}          */
-      mu = Z.randSigned(l) * Nh;              /* ±2^ℓ·Ñ            */
-      r = Z.randUnit(pk);                     /* Z*_N              */
-      beta = Z.randBits(cv.n.toString(2).length); /* [0, 2^|q|) 标量 */
-      gamma = Z.randSigned(l + eps) * Nh;     /* ±2^{ℓ+ε}·Ñ       */
+      alpha = Z.randSigned(l + eps);          
+      mu = Z.randSigned(l) * Nh;              
+      r = Z.randUnit(pk);                     
+      beta = Z.randBits(cv.n.toString(2).length); 
+      gamma = Z.randSigned(l + eps) * Nh;     
 
-      /* Ring-Pedersen 承诺：combine(v, rnd) = s^v · t^rnd mod Ñ */
+      
       Sc = (Z.powS(rp.s, x, Nh) * Z.powS(rp.t, mu, Nh)) % Nh;
       Tc = (Z.powS(rp.s, alpha, Nh) * Z.powS(rp.t, gamma, Nh)) % Nh;
-      /* d = Enc(α; r) */
+      
       d = Z.encP(pk, alpha, r);
-      /* y = A·β + G·α ；z = G·β */
+      
       Yc = cv.add(cv.mul(sc(beta, q), A), cv.mul(sc(alpha, q), Gp));
       Zc = cv.mul(sc(beta, q), Gp);
       if (!Yc || !Zc) throw new Error('EC 点运算失败（承诺）');
@@ -216,9 +159,6 @@
     };
   }
 
-  /* ---- 验证 ----
-     ⚠ checks 里每一项都单独返回，测试要断言【具体哪一项】。
-       只断言 ok 的话，失效的检查会被别的检查掩盖 —— 本项目栽过多次。 */
   function elgVerify(pk, rp, pf, l, eps) {
     var Z = ZK(), cv = curveOf(ELG_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
@@ -227,40 +167,38 @@
     var C = pf.C, A = pf.A, B = pf.B, X = pf.X;
     var e = pf.e, z1 = pf.z1;
 
-    /* (0) 挑战域：必须落在 ±q */
+    
     var eOk = (e >= -q && e <= q);
     out.checks.challengeDomain = eOk;
     if (!eOk) out.why.push('挑战 e 不在 ±q 内');
 
-    /* (9) 范围界 —— 抓超范围作弊者的唯一一道 */
+    
     var Bnd = 1n << BigInt(l + eps);
     var rOk = (z1 <= Bnd && z1 >= -Bnd);
     out.checks.range = rOk;
     if (!rOk) out.why.push('z1 超出 ±2^(ℓ+ε) —— 明文很可能不在 ±2^ℓ 内');
 
-    /* (5) Enc(z1; z2) == d · C^e mod N² */
+    
     var lhs5 = Z.encP(pk, z1, pf.z2);
     var rhs5 = (pf.d * Z.powS(C, e, N2)) % N2;
     var c5 = (lhs5 === rhs5);
     out.checks.paillier = c5;
     if (!c5) out.why.push('Paillier 同态等式不成立（Enc(z1;z2) ≠ d·C^e）');
 
-    /* (6) A·w + G·z1 == y + X·e */
+    
     var lhs6 = cv.add(cv.mul(sc(pf.w, q), A), cv.mul(sc(z1, q), Gp));
     var rhs6 = cv.add(pf.Yc, cv.mul(sc(e, q), X));
     var c6 = ptEq(lhs6, rhs6);
     out.checks.elgamal = c6;
     if (!c6) out.why.push('ElGamal 结构等式不成立（A·w + G·z1 ≠ y + X·e）');
 
-    /* (7) G·w == z + B·e */
+    
     var lhs7 = cv.mul(sc(pf.w, q), Gp);
     var rhs7 = cv.add(pf.Zc, cv.mul(sc(e, q), B));
     var c7 = ptEq(lhs7, rhs7);
     out.checks.witness = c7;
     if (!c7) out.why.push('w 的见证等式不成立（G·w ≠ z + B·e）');
 
-    /* (8) combine(z1, z3) == Tc · Sc^e mod Ñ
-       ⚠ 指数【不】取 mod Ñ：周期是 ord(s) 而非 Ñ，取模后等式直接崩。 */
     var lhs8 = (Z.powS(rp.s, z1, Nh) * Z.powS(rp.t, pf.z3, Nh)) % Nh;
     var rhs8 = (pf.Tc * Z.powS(pf.Sc, e, Nh)) % Nh;
     var c8 = (lhs8 === rhs8);
@@ -306,10 +244,6 @@
     parsePt: elgParsePt
   };
 
-  /* ============================================================
-   * 条目注册（必须在 IIFE 内 —— 局部函数在外面会 ReferenceError，
-   *   且只在【实际调用条目】时才炸，加载阶段与静态检查都发现不了）
-   * ============================================================ */
   if (typeof reg === 'function') {
     var ELG_D = ELG_DEF;
 
@@ -427,7 +361,7 @@
           z1: elgParseBig(o.z1, 'z1'), z2: elgParseBig(o.z2, 'z2'),
           z3: elgParseBig(o.z3, 'z3'), w: elgParseBig(o.w, 'w'), e: elgParseBig(o.e, 'e')
         };
-        /* 挑战必须重算：直接采信证明里带的 e，伪造者可任意指定。 */
+        
         var eRec = elgChallenge(pk, rp, pf.C, pf.A, pf.B, pf.X, pf.Sc, pf.Tc, pf.d, pf.Yc, pf.Zc, l, eps);
         var fresh = (eRec === pf.e);
         var v = elgVerify(pk, rp, pf, l, eps);

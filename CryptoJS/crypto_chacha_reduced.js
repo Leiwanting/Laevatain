@@ -23,19 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * ChaCha8 / ChaCha12 —— djb 2008 布局的降轮变体
- *   规范/向量：google/adiantum 官方 test_vectors 的 other.json
- *   （rounds = 8 / 12 / 20，key 16 或 32 字节，nonce 8 字节）
- *
- * 与已上线的 chacha20-djb 共用同一布局（64 位 counter + 64 位 nonce、
- * 16 字节密钥用 "expand 16-byte k" 且密钥重复两次），唯一差别是双轮次数：
- *   20 轮 → 10 次双轮；12 轮 → 6 次；8 轮 → 4 次。
- * 与 RFC 7539 的 chacha20（32 位 counter + 96 位 nonce）不兼容。
- *
- * ⚠ 官方向量里的 offset 是【块索引】不是字节偏移；result_hex 是该块起
- *   的 64 字节密钥流。b203 曾把 offset 当字节偏移，一度 25/50 假红。
- * ============================================================ */
+
 (function () {
   'use strict';
   function rotl32(x, n) { return (((x << n) | (x >>> (32 - n))) >>> 0); }
@@ -49,8 +37,8 @@
     if (rounds !== 8 && rounds !== 12 && rounds !== 20) throw new Error('轮数须为 8 / 12 / 20');
     if (key.length !== 16 && key.length !== 32) throw new Error('ChaCha 密钥需 16 或 32 字节');
     var s = (key.length === 16)
-      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   /* expand 16-byte k */
-      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  /* expand 32-byte k */
+      ? [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]   
+      : [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574],  
       i, j, w = new Uint8Array(64);
     var dv = new DataView(key.buffer, key.byteOffset, key.byteLength);
     var kw = key.length / 4;
@@ -100,7 +88,7 @@
         p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
         var data;
         if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-        else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+        else { data = strictBytesIn(b, fmt); }
         if (data.length < 8) throw new Error('密文至少需 8 字节（前 8 字节是 nonce）');
         return crypt(data.subarray(8), hexToBytes(k), data.subarray(0, 8), rounds);
       } });

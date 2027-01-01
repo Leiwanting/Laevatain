@@ -23,29 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_obf_extra.js —— b198：新增 Perl / Tcl / Awk / SQL(SQLite) 四门语言
- *
- * 立规矩（旧 agent 传下来的硬约束，不破）：
- *   1. 没有真解释器实跑裁判就不上架。四门语言的裁判分别是
- *        perl / tclsh / awk -f / python3 内置 sqlite3（SQLite 引擎），
- *      全部比 stdout + exit code，不采信实现自己的判断。
- *   2. 只做「按位置切片替换」，不重建语法树、不用 printer。
- *   3. 宁可少改绝不改坏：识别不出的上下文一律标为保护区，整段跳过。
- *      本批先吃过亏 —— 上一轮的诊断正是用「裸正则」在已有语言里挖出
- *      6 处静默语义破坏（UTF-8 中文被按 Latin-1 切断、heredoc 正文被注入等），
- *      所以这里从第一行就带上下文扫描器。
- *   4. 头部两行署名用 OBF.headText，版本取 window.APP_VERSION 单一真源。
- *
- * ⚠ 扫描器返回【分类区间】而不是一锅烩的 R：
- *   all      = 所有不可随意改写的区间（供数字改写跳过）
- *   dq / sq  = 双引号 / 单引号字符串区间（oct / cast 档的【匹配目标】）
- *   comments = 真注释区间（cmt 档的【匹配目标】）
- *   第一版把目标自身也扫进 all，导致 oct/cmt/cast 全被自己的保护区跳过 ——
- *   产物与原文只差两行署名，所有实跑当然「等价」，是典型恒等变换假绿。
- *   t_obf_extra 的 B 段「变换真的生效」就是专门钉这个的，不许删。
- *
- * 每门 3 档，共 12 条。文件输出通道按 <lang>-obf-<variant> 自动识别，UI 无需改动。
- */
+
 (function (root) {
   'use strict';
   var OBF = root.OBF;
@@ -60,13 +38,13 @@
   function editsApply(src, e) { return OBF.applyEdits(src, e); }
   function mkCtx() { return { all: [], dq: [], sq: [], comments: [] }; }
 
-  /* ============ 通用：定长八进制 / 十六进制 ============ */
+  
   function oct3(s) {
     var out = '', i;
     for (i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i);
-      if (c > 127) return null;           /* 非 ASCII 一律不改写（UTF-8 保真） */
-      /* 定长三位，避免 \65 后跟数字被吞成 \656 */
+      if (c > 127) return null;           
+      
       out += '\\' + ('00' + c.toString(8)).slice(-3);
     }
     return out;
@@ -80,21 +58,15 @@
     }
     return out;
   }
-  /* 数字改写：只看纯十进制多位整数，且左右不能是标识符/小数点/前缀 */
+  
   function numEdits(src, all, build, opts) {
     var e = [], re = /(^|[^0-9A-Za-z_$.])(\d{2,9})(?=$|[^0-9A-Za-z_.])/g, m;
     while ((m = re.exec(src))) {
       var a = m.index + m[1].length, b = a + m[2].length;
       if (inAny(all, a, b)) continue;
-      if (m[2].charAt(0) === '0') continue;   /* 前导零可能是八进制/日期 */
-      /* b201：Perl 的列表操作符歧义（真解释器实跑抓到，不报错只少输出）。
-       * `print 42,"\n"` 被 opaque 改成 `print (21 + 21),"\n"` 后，Perl 把
-       * `(21 + 21)` 解析成 print 的【整个参数列表】，后面的 `,"\n"` 变成
-       * 独立空上下文表达式不再输出 —— stdout 从 "42\n" 静默变成 "42"。
-       * 判据：数字前面（跳过空白）是标识符结尾【且】后面（跳过空白）是逗号，
-       * 说明它是某个列表操作符的第一个参数，整条跳过不改写。
-       * 列表中间的数字（前面是逗号）不受影响，实测安全，照常改写。
-       * 只对 Perl 启用；awk / SQL 无此语法歧义，覆盖率保持不变。 */
+      if (m[2].charAt(0) === '0') continue;   
+      
+
       if (opts && opts.guardListOp) {
         var p = a - 1;
         while (p >= 0 && /\s/.test(src.charAt(p))) p--;
@@ -130,10 +102,6 @@
     return editsApply(src, e);
   }
 
-  /* ============ 1. Perl ============
-   * 保护区：单/双引号串、正则字面量、$# 下标、POD 块、__DATA__/__END__ 之后。
-   * comments 只装真 # 行注释；dq 只装双引号串。
-   */
   function perlRanges(src) {
     var C = mkCtx(), n = src.length, i = 0, q, j;
     var lines = src.split('\n'), off = 0, k;
@@ -163,14 +131,14 @@
         i = q; continue;
       }
       if (ch === '#') {
-        /* $#array 是数组最大下标语法，不是注释 */
+        
         if (i > 0 && src.charAt(i - 1) === '$') { push(C.all, i, i + 1); i++; continue; }
         j = src.indexOf('\n', i); if (j < 0) j = n;
         push(C.all, i, j); push(C.comments, i, j);
         i = j; continue;
       }
       if (ch === '/') {
-        /* 保守：把 /.../ 整段当正则字面量保护（拿不准就少改，绝不改坏） */
+        
         j = i + 1;
         while (j < n) {
           if (src.charAt(j) === '\\') { j += 2; continue; }
@@ -192,11 +160,6 @@
     return src;
   }
 
-  /* ============ 2. Tcl ============
-   * Tcl 的 # 只在「命令开头」才是注释；大括号 {} 内 # 就是普通字符。
-   * comments 只装 depth=0 的行首 # 注释整行（含换行，删后不留空行）。
-   * hex 档只改 expr { ... } 区间内的整数。
-   */
   function tclRanges(src) {
     var C = mkCtx(), n = src.length, i = 0, q, j, depth = 0, braceStart = [];
     while (i < n) {
@@ -209,7 +172,7 @@
           q++;
         }
         push(C.all, i, q);
-        /* 大括号内是字面字符串，不是可求值的双引号串：只能保护，不能改写 */
+        
         if (depth === 0) push(C.dq, i, q);
         i = q; continue;
       }
@@ -271,10 +234,6 @@
     return src;
   }
 
-  /* ============ 3. Awk ============
-   * 保护区：双引号串、正则字面量 /.../、单引号串。
-   * comments 只装真 # 行注释。
-   */
   function awkRanges(src) {
     var C = mkCtx(), n = src.length, i = 0, q, j;
     while (i < n) {
@@ -296,7 +255,7 @@
         i = j; continue;
       }
       if (ch === '/') {
-        /* 除法 a/b 不当正则；只在「表达式起始位置」后把 /.../ 当正则保护 */
+        
         var prev = i > 0 ? src.charAt(i - 1) : '\n';
         if (!/[A-Za-z0-9_)\]]/.test(prev)) {
           q = i + 1;
@@ -321,10 +280,6 @@
     return src;
   }
 
-  /* ============ 4. SQL / SQLite ============
-   * 保护区：单引号文本（'' 转义）、双引号标识符（"" 转义）、-- 行注释、/* *\/ 块注释。
-   * cast 档把纯 ASCII 文本字面量换成 CAST(x'hex' AS TEXT) —— SQLite 真引擎实跑等价。
-   */
   function sqlRanges(src) {
     var C = mkCtx(), n = src.length, i = 0, q, j;
     while (i < n) {
@@ -359,7 +314,7 @@
     if (v === 'cmt') return delComments(src, C.comments);
     if (v === 'cast') {
       C.sq.forEach(function (r) {
-        /* x'...' / X'...' 是 blob 字面量，不是文本；二次 CAST 会语法错 */
+        
         if (r[0] > 0 && (src.charAt(r[0] - 1) === 'x' || src.charAt(r[0] - 1) === 'X')) return;
         var inner = src.slice(r[0] + 1, r[1] - 1);
         if (!inner.length || inner.indexOf("''") >= 0) return;
@@ -372,7 +327,7 @@
     return src;
   }
 
-  /* ============ 5. 条目与引擎注册 ============ */
+  
   var LANGS = {
     perl: { group: 'Perl 混淆', ext: 'pl',  variants: ['cmt', 'oct', 'opaque'] },
     tcl:  { group: 'Tcl 混淆',  ext: 'tcl', variants: ['oct', 'hex', 'cmt'] },

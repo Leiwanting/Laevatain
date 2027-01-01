@@ -1,23 +1,36 @@
-/* ui_lua_obf.js —— 代码混淆的「文件输出」通道（第 186 批已通用化）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 文件名保留历史，但逻辑不再只服务 Lua：
- *   - 条目 id 统一 <lang>-obf-<variant>；Lua 档位形如 ^lua-obf-<variant>，通用正则同样覆盖；
- *   - 按前缀解析出语言，查 OBF.engines[lang] 取对应引擎与扩展名；
- *   - 选中任一混淆档 → 显示输出文件面板；点【加密】在捕获阶段拦截，
- *     直接把混淆后的字节写文件；#output 只放一行摘要，绝不放正文。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 保存优先用 File System Access API 的 showSaveFilePicker，不支持或被拒绝时
- * 回退到 Blob + a.download（浏览器保存对话框同样是「选择输出文件」）。
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
  *
- * ⚠ 新增语言只要调 OBF.registerEngine(lang, {...}) 并在 picker 里加一个 sub，
- *   这里不需要改动——硬编码白名单曾让新档位被主逻辑抢走、结果塞进 textarea。
- */
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
 
   var saveHandle = null;
   var hooked = false;
+  var running = false;   
 
   function $(id) { return document.getElementById(id); }
   function t(key, fallback) {
@@ -40,8 +53,8 @@
   function engine(p) {
     if (!p) return null;
     if (root.OBF && root.OBF.engines && root.OBF.engines[p.lang]) return root.OBF.engines[p.lang];
-    /* 兼容只加载了 Lua 核心、尚无通用引擎表的环境（旧验收脚本的 mini DOM）。
-       真实页面里 OBF.engines.lua 一定存在，这条只作兜底。 */
+    
+
     if (p.lang === 'lua' && root.LUAOBF && typeof root.LUAOBF.obfuscate === 'function') {
       return { obfuscate: root.LUAOBF.obfuscate, LABEL: root.LUAOBF.LABEL,
                ext: 'lua', group: 'Lua 混淆', seedFor: root.LUAOBF.seedFor };
@@ -103,36 +116,123 @@
     return 'download';
   }
 
+  
+
+  function makeRandomNames(param, count) {
+    var P = {}, re = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*/g, m, keys = [];
+    var s = String(param || '');
+    while ((m = re.exec(s))) keys.push({ k: m[1].toLowerCase(), st: m.index, s: re.lastIndex });
+    for (var i = 0; i < keys.length; i++) {
+      var e = (i + 1 < keys.length) ? keys[i + 1].st : s.length;
+      P[keys[i].k] = s.slice(keys[i].s, e).trim().replace(/^[,\s;]+|[,\s;]+$/g, '');
+    }
+    
+    var seedNum = null;
+    if (P.seed && /^(0x[0-9a-fA-F]+|\d+)$/.test(P.seed)) {
+      seedNum = parseInt(P.seed, 10) >>> 0;
+    }
+    var chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+    var out = [], q, j, k, buf;
+    function nextByte() {
+      if (seedNum !== null) {
+        seedNum = (Math.imul(seedNum, 1664525) + 1013904223) >>> 0;
+        return (seedNum >>> 16) & 0xff;
+      }
+      if (typeof lsctRandomBytes === 'function') return lsctRandomBytes(1)[0];
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        var a = new Uint8Array(1); crypto.getRandomValues(a); return a[0];
+      }
+      throw new Error('随机数不可用：需要 crypto.getRandomValues');
+    }
+    for (q = 0; q < count; q++) {
+      buf = '_';
+      for (j = 0; j < 5; j++) { k = nextByte() % chars.length; buf += chars.charAt(k); }
+      out.push(buf);
+    }
+    return out.join(',');
+  }
+
+  function hasNameParam(param) {
+    return /\b(?:names|prefix|rename)\s*=/.test(String(param || ''));
+  }
+
   async function run() {
+    if (running) return;                 
     var pe = parsedEngine();
     if (!pe) return;
+    running = true;
     var eng = pe.e, v = pe.p.variant;
     var bytes = null;
     try {
       bytes = (typeof getInputBytes === 'function') ? getInputBytes() : null;
     } catch (e) { bytes = null; }
     if (!bytes || !bytes.length) {
+      
+      running = false;
       msg(t('lua.err.noinput', '请先载入源码文件，或在输入区粘贴代码'), 'err'); return;
     }
     var label = (eng.LABEL && eng.LABEL[v]) || v, name = defaultName(eng);
     try {
-      /* 多态档每次换随机种子；其余档固定种子，逐字节可复现 */
+      
+
+      var peField = $('param');
+      var param = peField ? String(peField.value || '') : '';
+      
       var seed = (typeof eng.seedFor === 'function') ? eng.seedFor(v) : undefined;
       var out = eng.obfuscate(bytes, v, label, seed);
       if (!out || !out.length) { msg(t('lua.err.empty', '混淆结果为空'), 'err'); return; }
+
+      var nameNote = '';
+      var spec = param;
+      
+      if (!hasNameParam(param) && pe.p.lang === 'lua') {
+        spec = 'names=' + makeRandomNames(param, 16);
+        nameNote = ' · 变量名已随机';
+      }
+      if (spec && root.OBF && typeof root.OBF.applyNames === 'function') {
+        var txt;
+        try { txt = new TextDecoder('utf-8').decode(new Uint8Array(out)); }
+        catch (e) { txt = null; }
+        if (txt !== null) {
+          
+
+          var renamed = root.OBF.applyNames(txt, spec, pe.p.lang);
+          var rep = renamed && renamed.report;
+          if (rep && rep.changed) {
+            var enc = new TextEncoder();
+            out = enc.encode(renamed.text);
+            if (hasNameParam(param)) {
+              var mp = rep.map || {}, ks = Object.keys(mp);
+              if (ks.length) nameNote = ' · 已改名 ' + ks[0] + '→' + mp[ks[0]] +
+                (ks.length > 1 ? ' 等 ' + ks.length + ' 个' : '');
+            }
+          } else if (hasNameParam(param)) {
+            nameNote = rep && rep.noAux
+              ? ' · 该语言产物不含可改名的辅助变量（参数未生效）'
+              : (rep && rep.notes.length
+                 ? ' · 变量名参数未生效（' + rep.notes[0] + '）'
+                 : ' · 变量名参数未生效');
+          }
+        }
+      }
+
       var how = await writeOut(out, name);
       var o = $('output');
       if (o) {
         o.value = t('lua.report', 'Algorithm: {a}\nInput: {i} bytes\nOutput: {o} bytes\nSaved as: {f}\n\nThe obfuscated source was written to a file; it is not shown here on purpose.')
           .replace('{a}', label).replace('{i}', String(bytes.length))
-          .replace('{o}', String(out.length)).replace('{f}', name);
+          .replace('{o}', String(out.length)).replace('{f}', name)
+          + (nameNote ? '\n' + nameNote.replace(/^ · /, '') : '');
       }
       var done = how === 'handle'
         ? t('lua.saved', '已写入所选文件：') + name
         : t('lua.downloaded', '已开始下载：') + name + t('lua.tail', '（由浏览器保存对话框选择位置）');
-      msg(done + ' · ' + (eng.group || '') + ' · ' + label + ' · ' + bytes.length + ' → ' + out.length + ' 字节', 'ok');
+      msg(done + ' · ' + (eng.group || '') + ' · ' + label + ' · ' + bytes.length + ' → ' + out.length + ' 字节' + nameNote, 'ok');
     } catch (e) {
       msg(t('lua.err.fail', '混淆失败：') + (e && e.message ? e.message : String(e)), 'err');
+      var oe = $('output'); if (oe) oe.value = '';   
+    } finally {
+      running = false;
     }
   }
 
@@ -159,11 +259,11 @@
           syncUI();
           msg(t('lua.pickok', '输出文件已选定，点【加密】即可写入。'), 'ok');
         } catch (e) {
-          syncUI();   /* 用户取消不算错误，保持回退下载 */
+          syncUI();   
         }
       });
     }
-    /* 捕获阶段拦截【加密】：只拦 <lang>-obf-*，其余算法完全不受影响 */
+    
     document.addEventListener('click', function (e) {
       var target = e && e.target;
       var btn = target && target.id === 'btnEnc' ? target

@@ -23,29 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================================
- * ANUBIS —— NESSIE 候选分组密码（Paulo S.L.M. Barreto & Vincent Rijmen，2000）
- *   128 位块；密钥 16/20/24/28/32/36/40 字节（N = keylen/4，轮数 R = 8 + N，12~18 轮）。
- *   结构与 AES 同族（SPN + T 表），但轮函数是「字节替换 σ + 扩散 τ(P→E→P⁻¹)」。
- *
- * 参照物（本实现的唯一权威来源）：
- *   LibTomCrypt src/ciphers/anubis.c —— "derived from public domain source,
- *   Authors: Paulo S.L.M. Barreto and Vincent Rijmen"，即设计者发布的【原版】实现。
- *   注意：该文件有 #if LTC_ANUBIS_TWEAK / #else 两套表。内核 crypto/anubis.c 用的是
- *   TWEAK 版（S 盒不同），本实现取的是 #else 分支的【原版】表（NESSIE 提交版）。
- *   T0..T5 与 rc 全部由脚本从官方 C 源码正则提取，未手抄任何一个字节。
- *
- * 验证方式：把官方 C（LibTomCrypt anubis.c 的 setup/crypt/tests[]）编译成可执行
- *   oracle（refs/anubis_oracle），用「官方公开 14 条」+「官方 C 差分 N 条」双向比对。
- *
- * ⚠⚠ 两处极易写错、且错了【不报错、只会静默算错】的地方：
- *   1) 最后一轮的 T 表要按字节位置【掩码取字节】：
- *      inter[0] 取 T0 的高字节、T1 的次高、T2 的次低、T3 的低字节（见代码里的
- *      0xff000000 / 0x00ff0000 / 0x0000ff00 / 0x000000ff 掩码）。
- *      前 R-1 轮是四个 T 表【整体异或】，最后一轮不是 —— 写成整体异或会全错。
- *   2) 密钥扩展里 inter 的下标 j 是【递减且回绕】的：j 从 i 开始，每取一次 j--，
- *      j<0 时回绕到 N-1。写成 j 递增或 i+1 会全错且不报错。
- * ========================================================================== */
+
 (function () {
   'use strict';
   var root = (typeof globalThis !== 'undefined') ? globalThis : this;
@@ -270,7 +248,7 @@
 
   var M0 = 0xff000000, M1 = 0x00ff0000, M2 = 0x0000ff00, M3 = 0x000000ff;
 
-  /* ---- 密钥扩展：与官方 C s_anubis_setup 逐行对应 ---- */
+  
   function keySchedule(key) {
     var N = key.length >> 2, R = 8 + N, i, r, j, pos;
     var kappa = new Array(N), inter = new Array(N), rkE = [], rkD = [];
@@ -317,7 +295,7 @@
     return { rkE: rkE, rkD: rkD, R: R };
   }
 
-  /* ---- 单块加/解密：与官方 C anubis_crypt 逐行对应 ---- */
+  
   function cryptBlock(b, rk, R) {
     var out = new Uint8Array(16), i, r, pos;
     var s0 = (u32be(b, 0) ^ rk[0][0]) >>> 0;
@@ -331,7 +309,7 @@
       var n3 = (T0[s0 & 0xff] ^ T1[s1 & 0xff] ^ T2[s2 & 0xff] ^ T3[s3 & 0xff] ^ rk[r][3]) >>> 0;
       s0 = n0; s1 = n1; s2 = n2; s3 = n3;
     }
-    /* 最后一轮：按字节位置掩码（见文件头警告 1） */
+    
     var o0 = ((T0[(s0 >>> 24) & 0xff] & M0) ^ (T1[(s1 >>> 24) & 0xff] & M1) ^ (T2[(s2 >>> 24) & 0xff] & M2) ^ (T3[(s3 >>> 24) & 0xff] & M3) ^ rk[R][0]) >>> 0;
     var o1 = ((T0[(s0 >>> 16) & 0xff] & M0) ^ (T1[(s1 >>> 16) & 0xff] & M1) ^ (T2[(s2 >>> 16) & 0xff] & M2) ^ (T3[(s3 >>> 16) & 0xff] & M3) ^ rk[R][1]) >>> 0;
     var o2 = ((T0[(s0 >>> 8) & 0xff] & M0) ^ (T1[(s1 >>> 8) & 0xff] & M1) ^ (T2[(s2 >>> 8) & 0xff] & M2) ^ (T3[(s3 >>> 8) & 0xff] & M3) ^ rk[R][2]) >>> 0;
@@ -357,7 +335,7 @@
     };
   }
 
-  /* ======================= 注册 ======================= */
+  
   var KEYV = [16, 20, 24, 28, 32, 36, 40];
   var KEYB = [128, 160, 192, 224, 256, 288, 320];
   function regAnubis() {

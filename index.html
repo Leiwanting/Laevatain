@@ -35,6 +35,13 @@
 <div class="wrap">
   <h1 data-i18n="app.title">加密 / 解密工具</h1>
 
+  <!-- b223：专业模式。默认开启——本工具面向专业场景，参数框不按算法/密钥模式自动隐藏。
+       取消勾选才回到逐算法显隐；选择存 localStorage，与语言设置同级别，不存任何明文或密钥。 -->
+  <label class="pro-toggle" for="proMode">
+    <input type="checkbox" id="proMode" checked>
+    <span data-i18n="label.promode">专业模式：显示全部参数框</span>
+  </label>
+
   <div class="ver-card hidden" id="verCard">
     <div class="ver-card-head">
       <span class="ver-ver" id="verVer2">v—</span>
@@ -258,6 +265,10 @@
       <summary style="cursor:pointer;font-size:13px;color:var(--muted)" data-i18n="sum.selftest">自检结果</summary>
       <div class="status" id="selftestOut" style="margin-top:8px;line-height:1.7;font-size:12px"></div>
     </details>
+    <div class="status" id="timingBox" style="margin-top:8px;font-size:12px">
+      <span data-i18n="lbl.timing">生成耗时</span>：<b id="timingVal">—</b>
+      <button type="button" id="btnTimingUnit" class="mini-btn" style="margin-left:8px" data-i18n-tip="tip.timing" data-tip="切换显示单位 ms / s">ms</button>
+    </div>
     <div class="status notice notice--warn hidden" id="secWarn"></div>
   </div>
 
@@ -345,6 +356,17 @@
   </div>
 </div>
 
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
+<!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
 <!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
 <!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->
 <!-- 版本与元数据（必须最先：后面的脚本读 window.APP_VERSION） -->

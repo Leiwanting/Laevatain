@@ -23,52 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（六）：Π^dec
- *   —— 「同态解密正确性」证明：C = Enc(y;ρ) 且 X = y mod q
- * ------------------------------------------------------------
- * 证明目标：给定 Paillier 密文 C = Enc₀(y;ρ) 与一个【曲线标量】X，
- *   证明 X 就是 C 解密后对曲线阶 q 取模的结果（X = y mod q），
- *   且不泄露 y 与 ρ。
- *   用在签名最后一步：某方解密 MtA 结果得到份额并声明该份额时，
- *   必须用这道证明自证「我解密解对了、没有偷换」。
- *
- * ⚠ 与 Π^log 的区别（也正是不用复用它的原因）：
- *   Π^log 的公开值是 EC【点】 Q = g^x，等式落在曲线上；
- *   Π^dec 的公开值是【标量】 X = y mod q，等式落在 Z_q 上。
- *   因此本套件【不需要任何点乘】，验证只做 BigInt 标量运算 —— 更快，
- *   但也意味着「X 不是一个点」，不能顺手拿去做点等式。
- *
- * 结构（与 zklogstar / Π^log* 同构，五个量共用一个挑战 e）：
- *   承诺：S = s^y·t^μ mod Ñ        （Ring-Pedersen 承诺到 y）
- *         T = s^α·t^ν mod Ñ        （到 α）
- *         A = Enc₀(α; r)           （α 的密文）
- *         Gamma = α mod q          （α 的标量像）
- *   挑战：e = H(N, Ñ, s, t, C, X, S, T, A, Gamma, ℓ, ε) ∈ ±q
- *   响应：Z1 = α + e·y             （完整整数，不取模）
- *         Z2 = ν + e·μ             （完整整数，不取模）
- *         W  = r·ρ^e mod N
- *   验证：① 挑战自洽
- *         ② |Z1| ≤ 2^{ℓ+ε} + q·2^ℓ
- *         ③ s^Z1·t^Z2 == T·S^e mod Ñ
- *         ④ (1+N)^Z1·W^N == A·C^e mod N²
- *         ⑤ Z1 mod q == e·X + Gamma   (mod q)
- *
- * ⚠ 关键坑一：Z1 与 Z2 都【不取模】。Z1 同时出现在 Paillier 明文位（周期 N）
- *   和标量位（周期 q）；Z2 只在 Ring-Pedersen 指数位（周期 ord(s)）。
- *   按 Schnorr 习惯对 Z1 取 mod q 会让 ③④ 一起崩，且报错毫无指向性。
- *
- * ⚠ 关键坑二：⑤ 是【唯一】把「解密值」和「公开标量 X」绑起来的那一道。
- *   恶意方可以随手反解出让 ③ ④ 全部成立的 (Z1,Z2,W)，
- *   只要他不老实填 X，⑤ 就会拒绝 —— 只测诚实 prover 时，
- *   ⑤ 写成恒真也全绿（本项目同类盲区第 N 次，测试里已专门钉住）。
- *
- * 规格来源：taurushq-io/multi-party-sig（Go）pkg/zk/dec —— 结构体字段注释
- *   与 dec.go 的验证等式（123–147 行）；对照 LFDT-Lockness/paillier-zk 的
- *   group_element_vs_paillier_encryption_in_range（Π^log*）确认结构同构。
- *   ⚠ 论文 PDF 在本环境仍取不到（robots 禁抓），本实现以【实现代码】为据，
- *     未逐字核对论文图。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -97,9 +52,10 @@
   }
   function hx(v) { return v.toString(16); }
 
-  /* ---- Fiat–Shamir 挑战：e ∈ [-q, q]，有符号 ---- */
-  function decChallenge(pk, rp, C, X, S, T, A, Gamma, l, eps, q) {
-    var h = 'gg18-pi-dec|' + hx(pk.n) + '|' + hx(rp.N) + '|' + hx(rp.s) + '|' + hx(rp.t) + '|' +
+  
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function decChallenge(pk, rp, C, X, S, T, A, Gamma, l, eps, q, sid) {
+    var h = fsPrefix(sid) + 'gg18-pi-dec|' + hx(pk.n) + '|' + hx(rp.N) + '|' + hx(rp.s) + '|' + hx(rp.t) + '|' +
       hx(C) + '|' + hx(X) + '|' + hx(S) + '|' + hx(T) + '|' + hx(A) + '|' + hx(Gamma) + '|' +
       l + '|' + eps;
     return digestToBig(decSha512(new TextEncoder().encode(h))) % (2n * q + 1n) - q;
@@ -109,11 +65,7 @@
     return (1n << BigInt(l + eps)) + q * (1n << BigInt(l));
   }
 
-  /* ---- 证明 ----
-   * y: 明文（|y| < 2^ℓ）；rho: Paillier 随机因子
-   * X: 公开标量。诚实调用传 null（内部取 y mod q）；
-   *    测试用 decProveRaw 传一个【故意不一致】的 X 来构造恶意证明。 */
-  function decProveRaw(y, rho, X, pk, rp, l, eps) {
+  function decProveRaw(y, rho, X, pk, rp, l, eps, sid) {
     var Z = ZK(), cv = curveOf(DEC_CURVE), q = cv.n;
     var Nh = rp.N, bound = decBound(l, eps, q);
     var C = Z.encP(pk, y, rho);
@@ -129,7 +81,7 @@
       T = (Z.powS(rp.s, alpha, Nh) * Z.powS(rp.t, nu, Nh)) % Nh;
       A = Z.encP(pk, alpha, r);
       Gamma = ((alpha % q) + q) % q;
-      e = decChallenge(pk, rp, C, Xv, S, T, A, Gamma, l, eps, q);
+      e = decChallenge(pk, rp, C, Xv, S, T, A, Gamma, l, eps, q, sid);
       z1 = alpha + e * y;
       z2 = nu + e * mu;
       W = (r * Z.powS(rho, e, pk.n)) % pk.n;
@@ -145,40 +97,38 @@
     };
   }
 
-  function decProve(y, rho, pk, rp, l, eps) {
-    return decProveRaw(y, rho, null, pk, rp, l, eps);
+  function decProve(y, rho, pk, rp, l, eps, sid) {
+    return decProveRaw(y, rho, null, pk, rp, l, eps, sid);
   }
 
-  /* ---- 验证 ---- */
-  function decVerify(pf, pk, rp) {
+  
+  function decVerify(pf, pk, rp, sid) {
     var Z = ZK(), cv = curveOf(DEC_CURVE), q = cv.n;
     var Nh = rp.N, N2 = pk.n2;
     var out = { ok: false, checks: {}, why: [] };
 
-    /* ① 挑战必须可复现 */
-    var e2 = decChallenge(pk, rp, pf.C, pf.X, pf.S, pf.T, pf.A, pf.Gamma, pf.l, pf.eps, q);
+    
+    var e2 = decChallenge(pk, rp, pf.C, pf.X, pf.S, pf.T, pf.A, pf.Gamma, pf.l, pf.eps, q, sid);
     out.checks.challenge = (e2 === pf.e);
     if (!out.checks.challenge) out.why.push('Fiat–Shamir 挑战不匹配');
 
-    /* ② 范围界 */
+    
     var bound = decBound(pf.l, pf.eps, q);
     out.checks.range = (pf.z1 <= bound && pf.z1 >= -bound);
     if (!out.checks.range) out.why.push('Z1 超出范围界 ±(2^{ℓ+ε}+q·2^ℓ)');
 
-    /* ③ Ring-Pedersen：s^Z1·t^Z2 == T·S^e mod Ñ */
+    
     var lhs3 = (Z.powS(rp.s, pf.z1, Nh) * Z.powS(rp.t, pf.z2, Nh)) % Nh;
     var rhs3 = (pf.T * Z.powS(pf.S, pf.e, Nh)) % Nh;
     out.checks.pedersen = (lhs3 === rhs3);
     if (!out.checks.pedersen) out.why.push('Ring-Pedersen 等式不成立');
 
-    /* ④ Paillier 同态：(1+N)^Z1·W^N == A·C^e mod N² */
+    
     var lhs4 = (Z.powS(1n + pk.n, pf.z1, N2) * Z.powm(pf.W, pk.n, N2)) % N2;
     var rhs4 = (pf.A * Z.powS(pf.C, pf.e, N2)) % N2;
     out.checks.paillier = (lhs4 === rhs4);
     if (!out.checks.paillier) out.why.push('Paillier 同态等式不成立');
 
-    /* ⑤ 标量一致性：Z1 ≡ e·X + Gamma (mod q)
-          —— 把「解密值」与「公开标量 X」绑起来的那一道 */
     var lhs5 = ((pf.z1 % q) + q) % q;
     var rhs5 = (((pf.e * pf.X + pf.Gamma) % q) + q) % q;
     out.checks.scalar = (lhs5 === rhs5);
@@ -189,7 +139,7 @@
     return out;
   }
 
-  /* ---- 序列化 ---- */
+  
   function decToObj(pf, pk, rp) {
     return {
       scheme: 'GG18/CGGMP21 Π^dec（同态解密正确性 / 解密值 == 公开标量）',
@@ -265,9 +215,8 @@
         var rp = Z.ringPedersen(bits);
         var rho = Z.randUnit(pk);
         var pf = decProve(y, rho, pk, rp, l, eps);
-        /* ⚠ 与 Π^log 一致：enc 只吐 machine-readable 的 JSON，可读报告交给 dec。
-           混排文本 + JSON 会让 dec 的 JSON.parse 直接炸在第一个 '═' 上
-           （本批首版就踩了这个，报错信息毫无指向性）。 */
+        
+
         return JSON.stringify(decToObj(pf, pk, rp), null, 2);
       },
       dec: function (b, k, p, fmt) {

@@ -23,12 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 输出格式扩展（Base45 / Z85 / UUEncode / Hex dump / 语言字面量）
- * 7 种额外输出格式，使输出格式总数达 21 种。
- * Base45 与 Z85 支持反向解码，其余为单向编码。
- * ============================================================ */
-/* ========== 输出格式扩展 ========== */
+
 var B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 function outBase45(b) {
   var s = '', i;
@@ -40,16 +35,20 @@ function outBase45(b) {
   return s;
 }
 function inBase45(s) {
-  var out = [], i;
+  var out = [], i, d0, d1, d2;
   for (i = 0; i + 2 < s.length; i += 3) {
-    var v = B45.indexOf(s[i]) + B45.indexOf(s[i + 1]) * 45 + B45.indexOf(s[i + 2]) * 2025;
-    if (v < 0 || v > 0xFFFF) throw new Error('Base45 非法字符');
+    d0 = B45.indexOf(s[i]); d1 = B45.indexOf(s[i + 1]); d2 = B45.indexOf(s[i + 2]);
+    if (d0 < 0 || d1 < 0 || d2 < 0) throw new Error('Base45 非法字符');
+    var v = d0 + d1 * 45 + d2 * 2025;
+    if (v < 0 || v > 0xFFFF) throw new Error('Base45 组合值越界');
     out.push(v & 0xff, (v >> 8) & 0xff);
   }
   if (i < s.length) {
     if (s.length - i !== 2) throw new Error('Base45 长度非法');
-    var v2 = B45.indexOf(s[i]) + B45.indexOf(s[i + 1]) * 45;
-    if (v2 < 0 || v2 > 0xff) throw new Error('Base45 非法字符');
+    d0 = B45.indexOf(s[i]); d1 = B45.indexOf(s[i + 1]);
+    if (d0 < 0 || d1 < 0) throw new Error('Base45 非法字符');
+    var v2 = d0 + d1 * 45;
+    if (v2 < 0 || v2 > 0xff) throw new Error('Base45 组合值越界');
     out.push(v2);
   }
   return new Uint8Array(out);
@@ -106,18 +105,6 @@ function outPyLiteral(b) { return 'b"' + Array.from(b).map(function (x) { return
 function outGoLiteral(b) { return '[]byte{0x' + Array.from(b).map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(', 0x') + '}'; }
 function outRustLiteral(b) { return '[' + Array.from(b).map(function (x) { return '0x' + (x < 16 ? '0' : '') + x.toString(16); }).join(', ') + ']'; }
 
-/* 【这段注释已过时，保留说明以免重蹈】早期版本的 POLYVAL 位循环（GF(2^128) 的
-   第三种约定，与 GHASH 不同）未能与 cryptography 的 AESGCMSIV 对上，当时据此
-   判定「未通过验证前不注册」。
-   后来在 crypto_aead_adv.js 里修好了 POLYVAL，关键点是 SIV 的构造为【先解密、
-   后验签】——POLYVAL 作用在【明文】上而非密文（早期对密文做 POLYVAL，非空明文
-   全部认证失败，只有空明文因两边皆空而碰巧通过）。
-   现状：aes-gcm-siv 已注册，与 cryptography 的 AESGCMSIV 交叉验证 24/24（本批
-   追加 5/5 复算），并已接入「加密模式」下拉（nonce 12 字节，输出 nonce‖密文‖tag）。 */
-
-/* 输出格式在运行时合并进 OUT_FORMATS：crypto_core.js 的 OUT_FORMATS 定义
-   在加载时就被 initFmtSelect 遍历，若把新格式写进 core 会引用到尚未定义的函数。
-   放在 core 之后合并则两边都安全。 */
 if (typeof OUT_FORMATS === 'object') {
   OUT_FORMATS.base45 = { label: 'Base45（二维码）', out: outBase45, inFn: inBase45 };
   OUT_FORMATS.z85 = { label: 'Z85（ZeroMQ）', out: outZ85, inFn: inZ85 };
@@ -128,7 +115,6 @@ if (typeof OUT_FORMATS === 'object') {
   OUT_FORMATS.rustliteral = { label: 'Rust 数组字面量', out: outRustLiteral, inFn: null };
 }
 
-/* ---- 新增两种可逆输出格式 ---- */
 function outJsonArr(b) { return '[' + Array.from(b).join(', ') + ']'; }
 function inJsonArr(s) {
   var a = JSON.parse(String(s || '').trim());
@@ -142,9 +128,7 @@ if (typeof OUT_FORMATS === 'object') {
   OUT_FORMATS.jsonarr = { label: 'JSON 数组 [1, 2, ..]', out: outJsonArr, inFn: inJsonArr };
   OUT_FORMATS.mime64 = { label: 'Base64（MIME 76 换行）', out: outMime64, inFn: inMime64 };
 }
-/* 重填「密文格式」下拉框：
-   crypto_core.js 末尾的 initFmtSelect 在本文件之前执行，只装了 14 种基础格式；
-   本文件合并进来的 9 种必须再填一次才会出现在界面上（此前一直选不到）。 */
+
 (function refillFmtSelect() {
   if (typeof document === 'undefined' || !document.getElementById) return;
   var sel = document.getElementById('fmt');

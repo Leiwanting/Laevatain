@@ -23,23 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SHACAL-2 —— 基于 SHA-256 压缩函数的分组密码（NESSIE / ISO/IEC 18033-3）
- *
- * 分组 256 位（32 字节），密钥最长 512 位（64 字节）。
- *
- * 加密定义（已用 Botan 测试向量 confirm）：
- *   把明文 32 字节视作 SHA-256 的 8 个链接变量 a..h，
- *   把密钥按 SHA-256 消息扩展成 W[0..63]，跑 64 轮压缩函数，
- *   输出「最终 working variables」，**不加**输入 h0（这是可逆的关键）。
- *
- * 解密即压缩函数逆推：由输出 a'..h' 还原输入 a..h。
- *   逆一轮的关键：t2 只依赖 a,b,c（= 输出的 b',c',d'），
- *   故 t1 = a' - t2，d = e' - t1，
- *   h = t1 - S1(e) - ch(e,f,g) - K - W，其中 e=f', f=g', g=h' 已知。
- *
- * 向量来源：Botan src/tests/data/block/shacal2.vec（注明 From Bouncy Castle）
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
@@ -56,7 +40,7 @@
 
   function rotr(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
 
-  /* 密钥 -> W[0..63]，与 SHA-256 消息扩展完全一致 */
+  
   function expandKey(key) {
     var W = new Int32Array(64), i;
     for (i = 0; i < 16; i++) {
@@ -84,7 +68,7 @@
     return b;
   }
 
-  /* 正向压缩：输出最终 working vars（不加 h0） */
+  
   function compressFwd(h, W) {
     var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7], i;
     for (i = 0; i < 64; i++) {
@@ -99,13 +83,13 @@
     return [a, b, c, d, e, f, g, hh];
   }
 
-  /* 逆向压缩：由输出还原输入 */
+  
   function compressBwd(out, W) {
     var a = out[0], b = out[1], c = out[2], d = out[3], e = out[4], f = out[5], g = out[6], hh = out[7], i;
     for (i = 63; i >= 0; i--) {
-      /* 输出态的 a,b,c,d,e,f,g,h 记为此轮结果 */
+      
       var oa = a, ob = b, oc = c, od = d, oe = e, of_ = f, og = g, oh = hh;
-      /* 输入：a0=ob, b0=oc, c0=od, e0=of_, f0=og, g0=oh, h0=? , d0=? */
+      
       var ia = ob, ib = oc, ic = od, ie = of_, if_ = og, ig = oh;
       var S0 = (rotr(ia, 2) ^ rotr(ia, 13) ^ rotr(ia, 22)) | 0;
       var maj = ((ia & ib) ^ (ia & ic) ^ (ib & ic)) | 0;

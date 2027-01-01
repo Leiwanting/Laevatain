@@ -23,32 +23,9 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * KZG 多项式承诺（Kate-Zaverucha-Goldberg）
- * ------------------------------------------------------------
- * 依赖：crypto_pairing_bn254.js 里【已与 py_ecc 逐系数比对 8/8】的
- *   bnG1Add / bnG1Mul / bnG2Add / bnG2Mul / bnPairing。
- *
- * 原理：
- *   可信设置 SRS：{[s^i]_1}_{i=0..n}  与  {[1]_2, [s]_2}      （s 为秘密，须丢弃）
- *   承诺   C  = Σ f_i · [s^i]_1  = [f(s)]_1
- *   开放   y  = f(x)
- *   证明   π  = [q(s)]_1，其中 q(X) = (f(X) - y) / (X - x)
- *   验证   e(C - [y]_1, [1]_2) == e(π, [s]_2 - [x]_2)
- *
- * ⚠ 两个易错点（本轮实测）：
- *   1) 商多项式用【综合除法】时必须【从高次向低次】降次：
- *        q[i-1] = tmp[i];  tmp[i-1] += q[i-1]·x
- *      方向反了不报错，但 q 全错，验证必然失败。
- *   2) 验证等式的右侧是 e(π, [s]_2 − [x]_2)，即【G2 侧做减法】；
- *      写成 e(π, [x]_2 − [s]_2) 会得到逆元，e 值不相等。
- *      两者只差一个逆，肉眼分不出来，只有比对才暴露。
- * ============================================================ */
+
 var KZG_R = BN_R;
 
-/* ---- 序列化：G1 64 字节（x||y），G2 128 字节（x.c0||x.c1||y.c0||y.c1）---- */
-/* ⚠ 自包含：bigToBytes/bigFromBytes 定义在 crypto_core.js 的 IIFE 内部，
-   跨文件取不到（typeof 为 undefined），故本文件自带一份。 */
 function kzgB2B(bi, len) {
   var h = bi.toString(16);
   if (h.length % 2) h = '0' + h;
@@ -84,13 +61,13 @@ function kzgG2FromBytes(b) {
   for (var i = 0; i < 4; i++) w.push(kzgH2B(bytesToHex(b.subarray(i * 32, i * 32 + 32))));
   return [[w[0], w[1]], [w[2], w[3]]];
 }
-/* ---- 多项式 ---- */
+
 function kzgEval(f, x) {
   var y = 0n, xp = 1n;
   for (var i = 0; i < f.length; i++) { y = (y + f[i] * xp) % KZG_R; xp = xp * x % KZG_R; }
   return y;
 }
-/* 综合除法求 q，使 (X - x)·q(X) == f(X) - y。返回 null 表示不能整除 */
+
 function kzgQuotient(f, y, x) {
   var deg = f.length - 1;
   var tmp = f.slice();
@@ -103,14 +80,14 @@ function kzgQuotient(f, y, x) {
   }
   return tmp[0] === 0n ? q : null;
 }
-/* ---- 可信设置（测试/演示用；真实场景必须由多方仪式产生且销毁 s）---- */
+
 function kzgSetup(secretS, n) {
   var s = ((secretS % KZG_R) + KZG_R) % KZG_R;
   var g1 = [], pw = 1n;
   for (var i = 0; i <= n; i++) { g1.push(bnG1Mul(BN_G1, pw)); pw = pw * s % KZG_R; }
   return { g1: g1, g2_1: BN_G2, g2_s: bnG2Mul(BN_G2, s), n: n };
 }
-/* ---- 承诺 / 证明 / 验证 ---- */
+
 function kzgCommit(srs, f) {
   var C = null;
   for (var i = 0; i < f.length; i++) C = bnG1Add(C, bnG1Mul(srs.g1[i], f[i] % KZG_R));
@@ -130,22 +107,9 @@ function kzgVerify(srs, C, x, y, pi) {
   return bn12eq(lhs, rhs);
 }
 function bnG1Neg(P) { return P === null ? null : [P[0], bnfq(-P[1])]; }
-/* ⚠ 这里踩过坑：G2 点取负只应取负【y 坐标】，我一度写成两个坐标都取负
-   [bn2neg(P[0]), bn2neg(P[1])]。结果仍是一个「合法」点（不报错），
-   但等于把点映射到了无关位置，配对等式恒不成立。
-   正确形式与 G1 一样：[P[0], -P[1]]。 */
+
 function bnG2Neg(P) { return P === null ? null : [P[0], bn2neg(P[1])]; }
 
-/* ============================================================
- * 界面注册
- * ------------------------------------------------------------
- * 界面上把「多项式」放在输入框（十进制或 0x 十六进制，逗号/空格分隔，
- * 低次在前），把可信设置的秘密 s 放在密钥栏（演示用），把求值点 x
- * 放在参数栏。
- *
- * ⚠ 安全提示：真实 KZG 的可信设置必须由多方仪式产生并销毁 s。
- *   本实现的 s 由用户直接给出，仅用于学习与协议验证，不可用于生产。
- * ============================================================ */
 function kzgParsePoly(str) {
   var t = String(str || '').trim();
   if (!t) throw new Error('请填写多项式系数（低次在前，逗号或空格分隔）');
@@ -153,8 +117,8 @@ function kzgParsePoly(str) {
   return parts.map(function (s) {
     var neg = false, v = s.trim();
     if (v[0] === '-') { neg = true; v = v.slice(1); }
-    /* ⚠ 必须先校验再转换：BigInt('abc') 会抛 SyntaxError，
-       错误信息是引擎给的，用户看不懂；先正则拦下才能给出明确提示。 */
+    
+
     if (!/^\d+$/.test(v) && !/^0x[0-9a-fA-F]+$/i.test(v)) throw new Error('系数 "' + s + '" 不是整数');
     var n = BigInt(v);
     return neg ? (KZG_R - (n % KZG_R)) % KZG_R : n % KZG_R;
@@ -188,8 +152,8 @@ reg({ id: 'kzg-commit', name: 'KZG 多项式承诺（BN254）', group: '椭圆�
     ), fmt);
   },
   dec: function (b, k, p, fmt) {
-    /* 解密方向：给定 承诺‖y‖证明（160 字节）与 s、x，独立复算并给出验证结论 */
-    /* 输入可能是字符串，也可能已解码成字节 —— 两种都支持 */
+    
+    
     var raw = ArrayBuffer.isView(b)
       ? new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
       : bytesIn(b, fmt);

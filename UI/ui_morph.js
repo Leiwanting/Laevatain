@@ -1,20 +1,29 @@
-/* ui_morph.js —— SVG 图标形变（morph）引擎，零依赖
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 思路来自 morphicons（https://www.morphicons.com/）：
- *   图标当「数据」消费（一个 d 属性字符串），而不是当组件；
- *   状态切换时不做硬替换，而是用弹簧物理插值到目标形状。
- * morphicons 只提供 React / Vue / Svelte / Astro 版本，本工具箱是原生
- * script 标签工程，装不上，因此按同样的原理自研这一份。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 硬性约束（也是最容易踩的坑）：
- *   参与形变的两条 path 必须「命令序列完全一致」——命令字母相同、每条命令的
- *   数值个数相同。例如 'M4 7 L20 7' 与 'M6 6 L18 18' 可形变，
- *   但 'M4 7 L20 7' 与 'M4 7 L20 7 L20 12' 不行。
- *   不满足时本引擎退化成「直接切换」，绝不崩、绝不画出半个图形。
- *   所有 ICONS 里的配对都由 t_morph.js 断言其结构性兼容。
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
  *
- * 尊重系统「减少动态效果」：开启时直接跳到终态，不播放动画。
- */
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -26,7 +35,7 @@
     } catch (e) { return false; }
   }
 
-  /* ---------- path 解析 / 插值 ---------- */
+  
 
   var CMD_RE = /([MmLlHhVvCcSsQqTtAaZz])\s*([^MmLlHhVvCcSsQqTtAaZz]*)/g;
   var NUM_RE = /-?\d*\.?\d+(?:[eE][-+]?\d+)?/g;
@@ -60,7 +69,7 @@
     return true;
   }
 
-  /* 只裁剪小数点后的尾零：100 -> "100"，绝不能把 "100" 裁成 "1" */
+  
   function num(x) {
     var s = x.toFixed(3);
     if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
@@ -68,7 +77,7 @@
   }
 
   function lerpPath(a, b, t) {
-    if (!compatible(a, b)) return t < 0.5 ? a : b;      /* 结构不符：退化成硬切 */
+    if (!compatible(a, b)) return t < 0.5 ? a : b;      
     var A = parsePath(a), B = parsePath(b), out = '', i, j;
     for (i = 0; i < A.length; i++) {
       out += A[i].c;
@@ -80,26 +89,26 @@
     return out;
   }
 
-  /* ---------- 弹簧（解析解，非数值积分，无累积漂移） ---------- */
+  
 
-  var ZETA = 0.62;    /* 阻尼比 <1 => 有轻微回弹，这才是「弹簧」而不是普通缓动 */
-  var OMEGA = 12;     /* 固有频率 */
+  var ZETA = 0.62;    
+  var OMEGA = 12;     
 
   function spring(u, zeta, omega) {
     if (!(u > 0)) return 0;
     if (u >= 1) return 1;
     var z = (zeta === undefined) ? ZETA : zeta;
     var w = (omega === undefined) ? OMEGA : omega;
-    if (z >= 1) return u;                                /* 过阻尼/临界：退化成线性 */
+    if (z >= 1) return u;                                
     var wd = w * Math.sqrt(1 - z * z);
     var e = Math.exp(-z * w * u);
     return 1 - e * (Math.cos(wd * u) + (z * w / wd) * Math.sin(wd * u));
   }
 
-  /* ---------- 图标库 ---------- */
+  
 
   var ICONS = {
-    /* 汉堡 <-> 叉：三条线。中间那条在 X 态收成一个点并把不透明度降到 0 */
+    
     menu: {
       vb: '0 0 24 24',
       p: [
@@ -116,20 +125,20 @@
         { d: 'M6 18 L18 6', o: 1 }
       ]
     },
-    /* 折叠箭头：右 <-> 下。同一条三折线，纯旋转即可映射 */
+    
     chevR: { vb: '0 0 24 24', p: [{ d: 'M9 6 L15 12 L9 18', o: 1 }] },
     chevD: { vb: '0 0 24 24', p: [{ d: 'M6 9 L12 15 L18 9', o: 1 }] }
   };
 
-  /* 形变配对表：声明哪些图标之间允许互相形变 */
+  
   var PAIRS = [['menu', 'close'], ['chevR', 'chevD']];
 
-  /* ---------- DOM ---------- */
+  
 
   function mount(host, name) {
     if (typeof document === 'undefined') return null;
-    /* 测试 harness 的 mock DOM 没有 createElementNS：这里返回 null，
-       由调用方退回原方案（而不是抛错把整批测试带崩） */
+    
+
     if (typeof document.createElementNS !== 'function') return null;
     var ic = ICONS[name];
     if (!ic) return null;
@@ -199,7 +208,7 @@
     return h;
   }
 
-  /* 立即置为某图标（不播动画） */
+  
   function set(svg, name) {
     if (!svg) return;
     var ic = ICONS[name];
@@ -211,7 +220,7 @@
     svg.setAttribute('data-morph', name);
   }
 
-  /* 形变到某图标 */
+  
   function to(svg, name, opts) {
     if (!svg) return;
     var ic = ICONS[name];
@@ -224,7 +233,7 @@
     svg.setAttribute('data-morph', name);
   }
 
-  /* ---------- 给 <details> 的 summary 装上折叠箭头 ---------- */
+  
 
   function decorateDetails(d) {
     if (!d || d.__morphChev) return;
@@ -243,7 +252,7 @@
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
     var ds = document.querySelectorAll('details'), i;
     for (i = 0; i < ds.length; i++) {
-      /* 语言切换可能重写 summary 文本而抹掉 svg，这里检查并补回 */
+      
       var ex = ds[i].__morphChev;
       if (ex && ex.parentNode) continue;
       ds[i].__morphChev = null;
@@ -253,7 +262,7 @@
 
   function boot() {
     decorateAll();
-    /* 语言切换后 summary 可能被重写，重新装饰一次 */
+    
     if (window.I18N && window.I18N.onChange) {
       window.I18N.onChange(function () { decorateAll(); });
     }

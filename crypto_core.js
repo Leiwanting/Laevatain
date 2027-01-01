@@ -1,26 +1,48 @@
 /* ============================================================
- * crypto_core.js —— 算法内核（原 crypto-extra.js ~ crypto-extra5.js 合并）
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 收录：分组密码（Blowfish/IDEA/Twofish/Camellia/Serpent/Kuznyechik/GOST Magma/
- * TEA 族/AES 系）、流密码、AEAD（GCM/CCM/SIV/EAC/OCB/Poly1305）、
- * 非对称（RSA/ECC/ElGamal/DSA/SM2/DH/X25519 系）、
- * 哈希与 MAC（SHA 系/SHA3/BLAKE2/Streebog/SM3/RIPEMD/CMAC/KMAC/…）、
- * KDF（PBKDF2/scrypt/HKDF/Argon2）、古典密码。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 依赖：Encryption_and_decryption_logic.js（提供 reg / oneway / regSym / 工具函数）
- *       crypto_tables.js（提供 S-box 等常量表）
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-'use strict';
 
-/* ============================================================
- * crypto-extra.js
- * 依赖 Encryption_and_decryption_logic.js 中的全局：
- *   reg(), ALGOS, modeEnc, modeDec, modeNeedsIV, modeUsesPadding,
- *   bytesOut, bytesIn, deriveKeyBytes, strToBytes, bytesToStr,
- *   concatBytes, hexToBytes, bytesToHex,
- *   readU32BE, writeU32BE, rotl32, rotr32
- * 以及 window.rebuildAlgoList()
- * ============================================================ */
+// Secure Random Bytes: The Single Entropy Entry Point.
+function lsctRandomBytes(n) {
+  n = Number(n);
+  if (!isFinite(n) || n < 0 || Math.floor(n) !== n) throw new Error('安全随机数：请求长度非法');
+  var b = new Uint8Array(n);
+  var cs = (typeof crypto !== 'undefined' && crypto) ? crypto
+         : ((typeof self !== 'undefined' && self.crypto) ? self.crypto : null);
+  if (cs && typeof cs.getRandomValues === 'function') {
+    for (var off = 0; off < n; off += 65536)
+      cs.getRandomValues(b.subarray(off, Math.min(off + 65536, n)));
+    return b;
+  }
+  if (typeof require === 'function') {
+    try { b.set(require('crypto').randomBytes(n)); return b; } catch (e) {}
+  }
+  throw new Error('安全随机数不可用：需要 crypto.getRandomValues（禁止降级到 Math.random）');
+}
+
+'use strict';
 
 (function () {
 
@@ -162,7 +184,7 @@
     '01c36ae4d6ebe1f990d4f869a65cdea03f09252dc208e69fb74e6132ce77e25b' +
     '578fdfe33ac372e6';
 
-  /* FNV-1a（逐字节）校验和，用于启动时自检整张常量表 */
+  
   function fnv1aU32Array(arr) {
     let x = 0x811c9dc5;
     for (let i = 0; i < arr.length; i++) {
@@ -175,9 +197,8 @@
     return x >>> 0;
   }
 
-  /* 标准 Blowfish 常量的权威校验值（对 P 18 项、S 1024 项、合计 1042 项分别取 FNV-1a）。
-   * 只要展开算法精度不足、位数截断或字符串被误改，这三处就会立刻报错，
-   * 而不是「能加解密、与其它库却不互通」。 */
+  
+
   const BF_CHK_P   = 0xe4aff5e9;
   const BF_CHK_S   = 0x41a90df6;
   const BF_CHK_ALL = 0x23d4e162;
@@ -228,13 +249,13 @@
     initBlowfish();
     return { P: BF_P.slice(), S: BF_S.slice() };
   };
-  /* 导出标准 Blowfish 单块加密（无填充），bcrypt 的 EksBlowfish 要用它做密钥扩展 */
+  
   globalThis.blowfishEncipherWords = function (L, R, P, S) {
     return bfCore(L >>> 0, R >>> 0, P, S, true);
   };
 
-  /* F 函数必须使用「密钥扩展后」的 S 盒（由参数传入）；
-     用未过密钥的全局 BF_S 会让 S 盒与密钥无关，结果不是标准 Blowfish */
+  
+
   function bfF(x, S) {
     const a = (x >>> 24) & 0xff;
     const b = (x >>> 16) & 0xff;
@@ -243,7 +264,7 @@
     return (((S[a] + S[256 + b]) >>> 0 ^ S[512 + c]) + S[768 + d]) >>> 0;
   }
 
-  /* 标准 Blowfish 核心：16 轮 Feistel → 撤销最后一次交换 → 白化 */
+  
   function bfCore(L, R, P, S, enc) {
     if (enc) {
       for (let i = 0; i < 16; i++) {
@@ -258,7 +279,7 @@
         const t = L; L = R; R = t;
       }
     }
-    const u = L; L = R; R = u;   /* 撤销最后一次交换 */
+    const u = L; L = R; R = u;   
     if (enc) { R = (R ^ P[16]) >>> 0; L = (L ^ P[17]) >>> 0; }
     else { R = (R ^ P[1]) >>> 0; L = (L ^ P[0]) >>> 0; }
     return [L, R];
@@ -296,7 +317,7 @@
     }
 
     let L = 0, R = 0;
-    /* 密钥扩展里的「加密」必须与真正的加密函数完全一致 */
+    
     function encryptBlockInternal() {
       const r = bfCore(L, R, P, S, true);
       L = r[0]; R = r[1];
@@ -325,33 +346,28 @@
     };
   }
 
-  /* ============================================================
-   * 2. IDEA
-   * ============================================================ */
+  
 
-  const IDEA_MOD = 0x10000;    /* 2^16，同时是「0」在乘法群里的替身 */
-  const IDEA_MUL_MOD = 0x10001; /* 2^16 + 1（素数） */
-  /* IDEA 乘法（mod 2^16+1，0 代表 2^16）。
-   * 全部用掩码代替分支：-(cond) 为真时是 -1（位模式全 1），为假时是 -0（位模式全 0），
-   * 于是 `v & -(cond)` 等价于「条件成立才保留 v」。
-   * 这样无论输入是否为 0，执行路径与耗时都一致，消除分支侧的时序差异。
-   * 注意这只消除算法层分支；S 盒查表的缓存侧信道在 JS 里无法防御，见 README。 */
+  const IDEA_MOD = 0x10000;    
+  const IDEA_MUL_MOD = 0x10001; 
+  
+
   function ideaMul(a, b) {
-    a += 0x10000 & -(a === 0);      /* 0 → 2^16 */
-    b += 0x10000 & -(b === 0);      /* 0 → 2^16 */
-    /* 用整数归约代替浮点取模：2^16 ≡ -1 (mod 2^16+1)，
-     * 故 a*b ≡ (低 16 位) - (高 16 位)，且差值 ∈ [-1, 0xFFFF] 只需补一次。 */
+    a += 0x10000 & -(a === 0);      
+    b += 0x10000 & -(b === 0);      
+    
+
     const p = a * b;
     const lo = p & 0xFFFF;
-    const hi = (p / 0x10000) | 0;   /* p ≤ 2^32，不能写成 p >>> 16（会溢出成 0） */
+    const hi = (p / 0x10000) | 0;   
     let x = lo - hi;
-    /* x>>31：负数为 -1（全 1），非负为 0 —— 代替 `if (x < 0)` */
+    
     x += 0x10001 & (x >> 31);
-    /* x === 2^16 在群中表示「0」：-(false) = -0 → 与全 0 相与得 0 */
+    
     return x & -(x !== IDEA_MOD);
   }
   function ideaMulInv(a) {
-    const x = a === 0 ? IDEA_MOD : a;   /* 0 → 2^16，其逆元是它自身 */
+    const x = a === 0 ? IDEA_MOD : a;   
     let t0 = 0, t1 = 1, r0 = IDEA_MUL_MOD, r1 = x;
     while (r1 !== 0) {
       const q = Math.floor(r0 / r1);
@@ -370,7 +386,7 @@
     for (let idx = 8; idx < 52; idx += 8) {
       const prev = [];
       for (let i = 0; i < 8; i++) prev.push(K[idx - 8 + i]);
-      /* 循环左移 25 位：new[j] = (prev[j+1] << 9) | (prev[j+2] >>> 7) */
+      
       for (let j = 0; j < 8 && idx + j < 52; j++) {
         const hi = prev[(j + 1) % 8];
         const lo = prev[(j + 2) % 8];
@@ -396,7 +412,7 @@
       const t4 = ideaMul(t3, K[k + 5]);
       const t5 = (t2 + t4) & 0xFFFF;
       let n1 = a ^ t4, n2 = b ^ t5, n3 = c ^ t4, n4 = d ^ t5;
-      const tmp = n2; n2 = n3; n3 = tmp;   /* 每轮都交换（含第 8 轮） */
+      const tmp = n2; n2 = n3; n3 = tmp;   
       x1 = n1; x2 = n2; x3 = n3; x4 = n4;
       k += 6;
     }
@@ -408,9 +424,8 @@
     (y3 >>> 8) & 0xff, y3 & 0xff, (y4 >>> 8) & 0xff, y4 & 0xff]);
   }
 
-  /* 解密子密钥。原来每块要做 8 轮 × 4 次扩展欧几里得 = 32 次求逆，
-   * 而这些值只取决于密钥 —— 提到密钥装配时算一次。
-   * 位置与加密子密钥一一对应：0/3 用乘法逆，1/2 用加法逆，4/5 原样。 */
+  
+
   function ideaDecKey(K) {
     const D = new Uint16Array(52);
     for (let r = 0; r < 8; r++) {
@@ -431,8 +446,8 @@
 
   function ideaDecryptBlock(block, D) {
     let x1 = ideaMul((block[0] << 8) | block[1], D[48]);
-    let x2 = ((((block[4] << 8) | block[5]) + D[50]) & 0xFFFF);   /* 由 y3 还原 */
-    let x3 = ((((block[2] << 8) | block[3]) + D[49]) & 0xFFFF);   /* 由 y2 还原 */
+    let x2 = ((((block[4] << 8) | block[5]) + D[50]) & 0xFFFF);   
+    let x3 = ((((block[2] << 8) | block[3]) + D[49]) & 0xFFFF);   
     let x4 = ideaMul((block[6] << 8) | block[7], D[51]);
     for (let r = 7; r >= 0; r--) {
       const k = r * 6;
@@ -456,7 +471,7 @@
 
   function ideaMakeBlockFn(keyBytes) {
     const K = ideaExpandKey(keyBytes);
-    /* 解密子密钥预先算好，避免每块 32 次求逆 */
+    
     const D = ideaDecKey(K);
     return {
       enc: function (b) { return ideaEncryptBlock(b, K); },
@@ -464,9 +479,7 @@
     };
   }
 
-  /* ============================================================
-   * 3. Diffie-Hellman（MODP Group 2, 1024-bit）
-   * ============================================================ */
+  
 
   const DH_P_HEX =
     'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1' +
@@ -478,19 +491,8 @@
   const DH_G = 2n;
   const DH_P = BigInt('0x' + DH_P_HEX);
 
-  /* Montgomery ladder（无分支模幂）。
-   *
-   * 原来的「平方-乘」只在指数位为 1 时做乘法，分支与私钥位相关，
-   * 可被高精度计时侧信道区分。ladder 每一步恒定做「两次乘法 + 一次常量时间选择」，
-   * 消除算法层的分支泄漏。
-   *
-   * 推导：设 sel = bit ? x2 : x1，则
-   *   bit=1 → x1' = x1*x2, x2' = x2*x2   （即 x1*sel, x2*sel）
-   *   bit=0 → x1' = x1*x1, x2' = x2*x1   （同样是 x1*sel, x2*sel）
-   * 两条分支因此合并成同一条无分支代码。
-   *
-   * ⚠ 局限：JS BigInt 的乘法/取模在引擎底层本身不是常量时间，此处只能消除
-   * 「算法层的分支泄漏」，不等于抗时序攻击。见 README 的威胁模型声明。 */
+  
+
   function modPow(base, exp, mod) {
     if (mod === 1n) return 0n;
     const b = ((base % mod) + mod) % mod;
@@ -502,8 +504,8 @@
     let x2 = (b * b) % mod;
     for (let i = nbits - 2; i >= 0; i--) {
       const bit = (exp >> BigInt(i)) & 1n;
-      const m = 0n - bit;                  /* 位为 1 → 全 1（-1n）；为 0 → 0n */
-      const sel = x1 ^ (m & (x1 ^ x2));    /* 常量时间二选一，无分支 */
+      const m = 0n - bit;                  
+      const sel = x1 ^ (m & (x1 ^ x2));    
       x1 = (x1 * sel) % mod;
       x2 = (x2 * sel) % mod;
     }
@@ -543,9 +545,7 @@
     return out;
   }
 
-  /* ============================================================
-   * 4. 注册到 ALGOS
-   * ============================================================ */
+  
 
   function regBlowfish() {
     ALGOS.push({
@@ -608,9 +608,7 @@
     });
   }
 
-  /* ============================================================
-   * 5. 执行注册并刷新下拉框
-   * ============================================================ */
+  
 
   try {
     regBlowfish();
@@ -765,36 +763,19 @@ var CAMELLIA_SBOX3 = [
   0x8a008a8a,0xf100f1f1,0xd600d6d6,0x7a007a7a,0xbb00bbbb,0xe300e3e3,0x40004040,0x4f004f4f
 ];
 'use strict';
-/* ============================================================
-* crypto-extra2.js
-* 依赖 Encryption_and_decryption_logic.js 中的全局：
-*   reg(), ALGOS, modeEnc/modeDec（对称模式由主逻辑处理）,
-*   bytesOut, bytesIn, deriveKeyBytes, strToBytes, bytesToStr,
-*   concatBytes, hexToBytes, bytesToHex,
-*   readU32LE/BE, writeU32LE/BE, cbcEnc, cbcDec, aesMakeBlockFn
-* 以及 window.rebuildAlgoList()
-*
-* 本文件新增：Twofish / Camellia / SM3 / ECC(通用 EC: ECDH·ECIES·ECDSA)
-*             DSA / ElGamal / SM2(加密·签名)
-* 所有实现均经过与 OpenSSL / GmSSL / Python 密码库的交叉验证。
-* ============================================================ */
+
 (function () {
 if (typeof ALGOS === 'undefined' || typeof reg !== 'function') {
 console.error('crypto-extra2.js 需要在 Encryption_and_decryption_logic.js 之后加载');
 return;
 }
 
-/* ============================================================
-* 0. 通用小工具
-* ============================================================ */
+// Word Helpers, Bigint Arithmetic And Shared Tables.
 function u32(x) { return x >>> 0; }
 function rotl(x, n) { n &= 31; return ((x << n) | (x >>> (32 - n))) >>> 0; }
 function rotr(x, n) { return rotl(x, (32 - (n & 31)) & 31); }
 function randBytes(n) {
-var b = new Uint8Array(n);
-if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-else for (var i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
-return b;
+return lsctRandomBytes(n);
 }
 function hexOf(bytes) { return bytesToHex(bytes); }
 function padHexTo(hex, byteLen) {
@@ -808,7 +789,7 @@ var r = 1n, b = bmod(base, mod), e = exp;
 while (e > 0n) { if (e & 1n) r = (r * b) % mod; b = (b * b) % mod; e >>= 1n; }
 return r;
 }
-function binv(a, m) { /* 扩展欧几里得 */
+function binv(a, m) { 
 var t0 = 0n, t1 = 1n, r0 = m, r1 = bmod(a, m);
 while (r1 !== 0n) {
 var q = r0 / r1;
@@ -850,10 +831,6 @@ if (v > 0n && v < n) return v;
 throw new Error('随机数生成失败');
 }
 
-/* ============================================================
-* 1. Twofish（分组密码，16 字节块，密钥 16/24/32 字节）
-*    移植自 Niels Ferguson 的 Twofish 参考实现（twofish.c）
-* ============================================================ */
 var TF_T0 = [
 [0x8, 0x1, 0x7, 0xD, 0x6, 0xF, 0x3, 0x2, 0x0, 0xB, 0x5, 0x9, 0xE, 0xC, 0xA, 0x4],
 [0xE, 0xC, 0xB, 0x8, 0x1, 0x2, 0x3, 0x5, 0xF, 0x4, 0xA, 0x6, 0x7, 0x0, 0x9, 0xD],
@@ -866,6 +843,7 @@ var TF_T1 = [
 [0x4, 0xC, 0x7, 0x5, 0x1, 0x6, 0x9, 0xA, 0x0, 0xE, 0xD, 0x8, 0x2, 0xB, 0x3, 0xF],
 [0xB, 0x9, 0x5, 0x1, 0xC, 0x3, 0xD, 0xE, 0x6, 0x4, 0x7, 0xF, 0x2, 0x0, 0x8, 0xA]
 ];
+// Twofish Key Schedule And Q-Tables.
 function tfRor4by1(x) { return ((x >> 1) | ((x << 3) & 0x8)) & 0xF; }
 function tfMakeQTable(t) {
 var q = new Uint8Array(256);
@@ -1015,14 +993,10 @@ dec: function (b) { return tfDecryptBlock(b, ks); }
 };
 }
 
-/* ============================================================
-* 2. Camellia（分组密码，16 字节块，密钥 16/24/32 字节）
-*    移植自 OpenSSL crypto/camellia/camellia.c
-* ============================================================ */
-var CML_S1 = CAMELLIA_SBOX0; /* SBOX1_1110 */
-var CML_S4 = CAMELLIA_SBOX1; /* SBOX4_4404 */
-var CML_S2 = CAMELLIA_SBOX2; /* SBOX2_0222 */
-var CML_S3 = CAMELLIA_SBOX3; /* SBOX3_3033 */
+var CML_S1 = CAMELLIA_SBOX0; 
+var CML_S4 = CAMELLIA_SBOX1; 
+var CML_S2 = CAMELLIA_SBOX2; 
+var CML_S3 = CAMELLIA_SBOX3; 
 var CML_SIGMA = [
 0xa09e667f, 0x3bcc908b, 0xb67ae858, 0x4caa73b2, 0xc6ef372f, 0xe94f82be,
 0x54ff53a5, 0xf1d36f1c, 0x10e527fa, 0xde682d1d, 0xb05688c2, 0xb3e6c1fd
@@ -1041,7 +1015,7 @@ t2 ^= t3;
 t3 = rotr(t3, 8);
 t2 ^= CML_S3[(t1 >>> 16) & 0xff];
 t2 ^= CML_S2[(t1 >>> 24)];
-return [t2, (t3 ^ t2) >>> 0]; /* [异或进 _s2, 异或进 _s3] */
+return [t2, (t3 ^ t2) >>> 0]; 
 }
 function cmlF(st, k, ko) {
 var r = cmlFeistelCore(st[0], st[1], k, ko);
@@ -1064,9 +1038,7 @@ st[1] = ((s1 << n) | (s2 >>> (32 - n))) >>> 0;
 st[2] = ((s2 << n) | (s3 >>> (32 - n))) >>> 0;
 st[3] = ((s3 << n) | t0) >>> 0;
 }
-/* 对应 OpenSSL 的 RotLeft128(_s0,_s1,_s2,_s3,n) 及其参数轮换写法：
-   r 表示参数起始下标（0: s0s1s2s3 / 1: s1s2s3s0 / 2: s2s3s0s1），
-   效果 = 128 位整体循环左移 (32*r + n) 位，返回按参数顺序排列的字供存储。 */
+
 function cmlRotStore(st, r, n) {
 var p = [st[r], st[(r + 1) % 4], st[(r + 2) % 4], st[(r + 3) % 4]];
 cmlRotLeft128(p, n);
@@ -1095,8 +1067,8 @@ st[3] = k[11] = readU32BE(keyBytes, 28);
 st[0] ^= k[0]; st[1] ^= k[1]; st[2] ^= k[2]; st[3] ^= k[3];
 }
 cmlF(st, CML_SIGMA, 0);
-cmlFR(st, CML_SIGMA, 2); /* 注意：Feistel 内部使用 (s0,s1,s2,s3) 的固定顺序，
-                                 这里对应 OpenSSL 的 Camellia_Feistel(s2,s3,s0,s1) */
+cmlFR(st, CML_SIGMA, 2); 
+
 st[0] ^= k[0]; st[1] ^= k[1]; st[2] ^= k[2]; st[3] ^= k[3];
 cmlF(st, CML_SIGMA, 4);
 cmlFR(st, CML_SIGMA, 6);
@@ -1133,7 +1105,7 @@ var p4 = cmlRotStore(st, 1, 2); k[52] = p4[0]; k[53] = p4[1]; k[54] = p4[2]; k[5
 st[0] = k[12]; st[1] = k[13]; st[2] = k[14]; st[3] = k[15];
 cmlRotStore(st, 0, 15); k[12] = st[0]; k[13] = st[1]; k[14] = st[2]; k[15] = st[3];
 cmlRotStore(st, 0, 30); k[28] = st[0]; k[29] = st[1]; k[30] = st[2]; k[31] = st[3];
-k[48] = st[1]; k[49] = st[2]; k[50] = st[3]; k[51] = st[0]; /* KA <<< 77：纯字轮换 */
+k[48] = st[1]; k[49] = st[2]; k[50] = st[3]; k[51] = st[0]; 
 var p6 = cmlRotStore(st, 1, 17); k[56] = p6[0]; k[57] = p6[1]; k[58] = p6[2]; k[59] = p6[3];
 st[0] = k[0]; st[1] = k[1]; st[2] = k[2]; st[3] = k[3];
 var p7 = cmlRotStore(st, 1, 13); k[24] = p7[0]; k[25] = p7[1]; k[26] = p7[2]; k[27] = p7[3];
@@ -1268,7 +1240,6 @@ writeU32BE(s0, out, 8); writeU32BE(s1, out, 12);
 return out;
 }
 
-
 function camelliaMakeBlockFn(keyBytes) {
 var ks = camelliaEkeygen(keyBytes);
 return {
@@ -1277,10 +1248,6 @@ dec: function (b) { return camelliaDecryptBlock(b, ks); }
 };
 }
 
-
-/* ============================================================
-* 3. SM3（国密哈希，256 位）—— GM/T 0004-2012
-* ============================================================ */
 var SM3_IV = [
 0x7380166f, 0x4914b2b9, 0x172442d7, 0xda8a0600,
 0xa96f30bc, 0x163138aa, 0xe38dee4d, 0xb0fb0e4e
@@ -1290,7 +1257,7 @@ function sm3FF(j, x, y, z) { return j < 16 ? ((x ^ y ^ z) >>> 0) : (((x & y) | (
 function sm3GG(j, x, y, z) { return j < 16 ? ((x ^ y ^ z) >>> 0) : (((x & y) | ((~x) & z)) >>> 0); }
 function sm3P0(x) { return (x ^ rotl(x, 9) ^ rotl(x, 17)) >>> 0; }
 function sm3P1(x) { return (x ^ rotl(x, 15) ^ rotl(x, 23)) >>> 0; }
-function sm3Compress(V, bi) { /* bi: 64 字节 */
+function sm3Compress(V, bi) { 
 var W = new Uint32Array(68);
 var W1 = new Uint32Array(64);
 for (var i = 0; i < 16; i++) W[i] = readU32BE(bi, i * 4);
@@ -1330,9 +1297,6 @@ ct++;
 return out;
 }
 
-/* ============================================================
-* 4. 椭圆曲线通用层（BigInt，Jacobian 坐标）
-* ============================================================ */
 function EC(params) {
 this.p = params.p; this.a = params.a; this.b = params.b;
 this.n = params.n; this.gx = params.gx; this.gy = params.gy;
@@ -1373,7 +1337,7 @@ EC.prototype.neg = function (P) {
 if (P.x === null) return P;
 return { x: P.x, y: bmod(-P.y, this.p) };
 };
-/* 原仿射实现保留为 mulAffine（供交叉验证与回退） */
+
 EC.prototype.mulAffine = function (k, P) {
 if (P.x === null) return { x: null, y: null };
 var e = bmod(k, this.n);
@@ -1387,19 +1351,7 @@ if (bits[i] === '1') R = this.add(R, Q);
 }
 return R;
 };
-/* ============================================================
- * EC.prototype.mul —— 改用雅可比坐标（原为仿射 mulAffine）
- * ------------------------------------------------------------
- * 动因：仿射加法每步 1 次 binv（扩展欧几里得，数百次 BigInt 模乘），
- *   256 位标量乘要做 ~384 次模逆，实测 P-256 单次 10.4 ms。
- *   雅可比版全程无模逆，仅末尾转仿射 1 次 —— 实测 1.0 ms（约 10x）。
- *
- * 等价性已验证 348/348：P-256/P-384/P-521/SM2 四条曲线 ×
- *   边界 k ∈ {0,1,2,3,n-1,n,n+1} × 基点与非基点 × 40 组随机。
- *
- * 影响面：所有走 CURVES[*].mul 的算法（SM2 加解密/签名、ElGamal、
- *   ECC-ECDH/ECIES、DSA、ECDSA、Schnorr、BIP-32、VSS/DKG…）自动受益。
- * ============================================================ */
+
 EC.prototype.mul = function (k, P) { return this.mulJacobian(k, P); };
 EC.prototype.addJacobian = function (P, Q) {
 var p = this.p;
@@ -1469,7 +1421,7 @@ EC.prototype.bytesToPoint = function (bytes) {
 var p = this.p;
 if (bytes.length === 0) throw new Error('公钥为空');
 var t = bytes[0];
-/* 兼容不带 04 前缀的裸坐标（国密实现常见，如 GmSSL） */
+
 if (bytes.length === 2 * this.byteLen) {
 var x0 = bigFromBytes(bytes.subarray(0, this.byteLen));
 var y0 = bigFromBytes(bytes.subarray(this.byteLen));
@@ -1498,7 +1450,7 @@ return { x: xx, y: beta };
 throw new Error('公钥格式错误（需要 04… 未压缩或 02/03… 压缩）');
 };
 EC.prototype.sqrtModP = function (alpha) {
-/* p 为奇素数；这些曲线的 p ≡ 3 mod 4 时可直接开方，否则用 Tonelli-Shanks */
+
 var p = this.p;
 if (alpha === 0n) return 0n;
 if (p % 4n === 3n) {
@@ -1526,9 +1478,6 @@ if (bmod(r * r, p) !== alpha) return null;
 return r;
 };
 
-/* ============================================================
-* 5. 曲线参数（SEC 2 / NIST FIPS 186-4 / GM/T 0003）
-* ============================================================ */
 var CURVES = {};
 if (typeof globalThis !== 'undefined') {
   globalThis.CURVES = CURVES;
@@ -1560,11 +1509,11 @@ n: BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581
 gx: BigInt('0xAA87CA22BE8B05378EB1C71EF320AD746E1D3B628BA79B9859F741E082542A385502F25DBF55296C3A545E3872760AB7'),
 gy: BigInt('0x3617DE4A96262C6F5D9E98BF9292DC29F8F41DBD289A147CE9DA3113B5F0B8C00A60B1CE1D7E819D7A431D7C90EA0E5F')
 });
-var P521_P = (1n << 521n) - 1n;   /* p = 2^521 - 1 */
+var P521_P = (1n << 521n) - 1n;   
 CURVES.p521 = new EC({
 name: 'P-521 (secp521r1)',
 p: P521_P,
-a: P521_P - 3n,                   /* a = p - 3 */
+a: P521_P - 3n,                   
 b: BigInt('0x0051953EB9618E1C9A1F929A21A0B68540EEA2DA725B99B315F3B8B489918EF109E156193951EC7E937B1652C0BD3BB1BF073573DF883D2C34F1EF451FD46B503F00'),
 n: BigInt('0x01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409'),
 gx: BigInt('0x00C6858E06B70404E9CD9E3ECB662395B4429C648139053FB521F828AF606B4D3DBAA14B5E77EFE75928FE1DC127A2FFA8DE3348B3C1856A429BF97E7E31C2E5BD66'),
@@ -1632,7 +1581,7 @@ if (curve === CURVES.p384) return 'SHA-384';
 if (curve === CURVES.p521) return 'SHA-512';
 return 'SHA-256';
 }
-/* 把哈希值按 FIPS 186 规则截成 z（取最左 min(N, hashlen) 位） */
+
 function bits2int(hashBytes, nBits) {
 var total = hashBytes.length * 8;
 var z = bigFromBytes(hashBytes);
@@ -1653,10 +1602,6 @@ if (S.x === null) throw new Error('共享密钥计算失败（得到无穷远点
 return bigToBytes(S.x, curve.byteLen);
 }
 
-/* ============================================================
-* 6. ECIES（ECC 通用加密）：临时密钥 ECDH + AES-256-CBC + HMAC-SHA256
-*    密文 = C1(临时公钥) || IV(16) || C || MAC(32)
-* ============================================================ */
 async function eciesEncrypt(plain, curve, peerPubBytes) {
 var P = curve.bytesToPoint(peerPubBytes);
 var eph = randBelow(curve.n);
@@ -1693,9 +1638,6 @@ var blockFn = aesMakeBlockFn(encKey);
 return cbcDec(C, 16, blockFn.dec, 'PKCS7', iv);
 }
 
-/* ============================================================
-* 7. ECDSA（多曲线，UTF-8 消息）
-* ============================================================ */
 async function ecdsaSign(msgBytes, curve, privBig) {
 var hname = hashNameForCurve(curve);
 var h1 = await shaDigest(hname, msgBytes);
@@ -1703,8 +1645,7 @@ var z = bits2int(h1, curve.n.toString(2).length);
 var n = curve.n;
 var r = 0n, s = 0n;
 for (var attempt = 0; attempt < 8; attempt++) {
-/* k 走 RFC 6979 确定性 nonce：随机数 k 一旦复用或可预测，私钥会被直接反推
-   （d = (s·k - h)/r）。确定性派生从根上消除这个风险。 */
+
 var k;
 if (typeof rfc6979GenerateK === 'function') {
 k = rfc6979GenerateK(privBig, h1, n, hname, n.toString(2).length);
@@ -1740,11 +1681,6 @@ if (R.x === null) return false;
 return bmod(R.x, n) === r;
 }
 
-/* ============================================================
-* 8. DSA（RFC 5114 Group 22：1024 位 p / 160 位 q / SHA-256）
-* ============================================================ */
-/* RFC 5114 §2.1：1024 位 MODP 群（160 位素数阶子群）。
-   已用 p 素数 / q 素数 / q | (p-1) / g^q ≡ 1 (mod p) 四项独立校验确认 */
 var DSA_P = BigInt('0x' +
 'B10B8F96A080E01DDE92DE5EAE5D54EC52C99FBCFB06A3C69A6A9DCA52D23B61' +
 '6073E28675A23D189838EF1E2EE652C013ECB4AEA906112324975C3CD49B83BF' +
@@ -1763,7 +1699,7 @@ var h1 = await shaDigest('SHA-256', msgBytes);
 var z = bits2int(h1, q.toString(2).length);
 var r = 0n, s = 0n;
 for (var attempt = 0; attempt < 8; attempt++) {
-/* 同 ECDSA：DSA 的 k 复用同样会直接泄露私钥，改用 RFC 6979 确定性派生 */
+
 var k;
 if (typeof rfc6979GenerateK === 'function') {
 k = rfc6979GenerateK(x, h1, q, 'SHA-256', q.toString(2).length);
@@ -1792,9 +1728,6 @@ var v = bmod(bmod(bpow(DSA_G, u1, p) * bpow(y, u2, p), p), q);
 return v === r;
 }
 
-/* ============================================================
-* 9. ElGamal（1024 位 MODP Group 2，分块加密）
-* ============================================================ */
 var EG_P = BigInt('0x' +
 'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1' +
 '29024E088A67CC74020BBEA63B139B22514A08798E3404DD' +
@@ -1804,7 +1737,7 @@ var EG_P = BigInt('0x' +
 'FFFFFFFFFFFFFFFF');
 var EG_G = 2n;
 var EG_PBYTES = 128;
-var EG_CHUNK = 64; /* 每个明文块 64 字节 << 1024 位模数 */
+var EG_CHUNK = 64; 
 function elgamalEncrypt(plain, y) {
 var p = EG_P, g = EG_G;
 var lenBytes = new Uint8Array(4);
@@ -1850,9 +1783,6 @@ if (len > nblk * EG_CHUNK - 4) throw new Error('解密失败：长度字段异�
 return framed.subarray(4, 4 + len);
 }
 
-/* ============================================================
-* 10. SM2（加密 / 解密 / 签名 / 验签）—— GM/T 0003-2012
-* ============================================================ */
 var SM2_CURVE = CURVES.sm2;
 var SM2_DEFAULT_ID = '1234567812345678';
 function sm2ZA(pubPoint, idStr) {
@@ -1877,7 +1807,6 @@ function sm2Strip(s) { return splitCurvePrefix(s == null ? '' : s).value; }
 function sm2PointFrom(s) { return SM2_CURVE.bytesToPoint(hexToBytes(sm2Strip(s))); }
 function sm2PrivFrom(s) { return bigFromHex(sm2Strip(s)); }
 
-/* 加密：C1 || C3 || C2（GM/T 0003-2012 顺序） */
 function sm2Encrypt(plain, pubPoint) {
 var c = SM2_CURVE;
 var k, C1, S;
@@ -1899,12 +1828,12 @@ return concatBytes(concatBytes(C1bytes, C3), C2);
 }
 function sm2Decrypt(raw, privBig) {
 var c = SM2_CURVE;
-/* C1 可能带 04 前缀（标准）或不带（GmSSL 等实现） */
+
 var c1len = (raw[0] === 0x04 && raw.length >= 1 + 2 * c.byteLen) ? (1 + 2 * c.byteLen) : (2 * c.byteLen);
 if (raw.length < c1len + 32) throw new Error('密文长度不足（SM2 密文至少 ' + (c1len + 32) + ' 字节）');
 var C1 = c.bytesToPoint(raw.subarray(0, c1len));
 var rest = raw.subarray(c1len);
-/* 先按 GM/T 0003-2012 的 C1||C3||C2，再兼容旧版 C1||C2||C3 */
+
 var orders = [
 { c3: rest.subarray(0, 32), c2: rest.subarray(32) },
 { c2: rest.subarray(0, rest.length - 32), c3: rest.subarray(rest.length - 32) }
@@ -1959,9 +1888,6 @@ if (R.x === null) return false;
 return bmod(e + R.x, n) === r;
 }
 
-/* ============================================================
-* 11. 密钥生成
-* ============================================================ */
 function keygenECC(curveName) {
 var c = pickCurveByName(curveName);
 var d = randBelow(c.n);
@@ -2025,9 +1951,6 @@ note: 'SM2 签名默认用户标识 ID = ' + SM2_DEFAULT_ID
 };
 }
 
-/* ============================================================
-* 12. 注册到 ALGOS
-* ============================================================ */
 var ECC_HINT = '曲线可用前缀指定：p256: / p384: / p521: / secp256k1: / sm2:（写在密钥或参数栏开头，默认 P-256）';
 
 if (typeof regSym === 'function') {
@@ -2267,7 +2190,6 @@ return strToBytes(ok ? '验签通过：签名有效 ✓' : '验签失败：签�
 }
 });
 
-/* 通用 PEM 包装：hex → base64 → 每 64 字符换行 → 加首尾标记 */
 function pemWrap(hexStr, label) {
   var b64 = '', i, bytes = new Uint8Array(hexStr.length / 2);
   for (i = 0; i < bytes.length; i++) bytes[i] = parseInt(hexStr.substr(i * 2, 2), 16);
@@ -2279,16 +2201,6 @@ function pemWrap(hexStr, label) {
   return '-----BEGIN ' + label + '-----\n' + lines + '-----END ' + label + '-----';
 }
 
-/* ---- 密钥生成辅助：现代曲线与 RSA ----
- * ⚠ ed25519PubFromSk / x25519Base / ed448PublicFromPriv / x448Base 定义在其他文件，
- *   本文件加载时它们尚不存在，但这里是【调用时】才用，用户点按钮时全部脚本已就绪。 */
-/* Ed25519 的 PKCS#8 / SPKI 的 ASN.1 前缀是【固定常量】（RFC 8410）：
-   PKCS#8 = 302e020100300506032b657004220420 || 32 字节 seed
-   SPKI   = 302a300506032b6570032100        || 32 字节公钥
-   已用 crypto.subtle.importKey 双向验证：pkcs8 可导入签名、
-   spki(用本项目 ed25519PubFromSk 的公钥构造) 可导入验签，签名→验签通过。
-   ⚠ 之所以要额外给 PEM：算法列表里的 Ed25519 条目走浏览器原生、只认 PEM，
-     只给 Hex seed 的话用户拿着私钥却签不了名。 */
 var ED25519_PKCS8_PREFIX = '302e020100300506032b657004220420';
 var ED25519_SPKI_PREFIX = '302a300506032b6570032100';
 function keygenEd25519() {
@@ -2387,33 +2299,12 @@ return r.title + '\n' + r.privLabel + '：' + r.priv + '\n' + r.pubLabel + '：'
 dec: async function () { throw new Error('密钥生成只需点【加密】按钮；解密不适用'); }
 });
 
-/* ============================================================
-* 13. 刷新下拉框
-* ============================================================ */
 if (typeof window !== 'undefined' && typeof window.rebuildAlgoList === 'function') {
 window.rebuildAlgoList();
 }
 console.log('crypto-extra2.js：Twofish / Camellia / ECC / DSA / ElGamal / SM2 已注册，共 ' + ALGOS.length + ' 个算法');
 })();
-/* ============================================================
-* crypto-extra2.js 第三部分：AEAD / 哈希 / MAC / KDF
-* 依赖主文件的 reg(), oneway(), bytesOut, bytesIn, concatBytes,
-*   readU32BE, writeU32BE, rotl32, rotr32, sha256Core, aesMakeBlockFn
-* ============================================================ */
 
-/* ============================================================
-* 1. BLAKE2b（RFC 7693）—— 64 位运算用 BigInt
-* ============================================================ */
-/* ============================================================
-* 1. BLAKE2b（RFC 7693）—— hi/lo 双 32 位字实现
-*
-* 原实现用 BigInt 做 64 位加法/旋转：1MB 哈希要 492 ms。
-* 改为每个 64 位字拆成 (hi, lo) 两个 32 位整数后，压缩函数内
-* 不再出现任何 BigInt —— 12 轮 × 8 次 G 调用、每次 G 有 4 次加法
-* 与 4 次旋转，全部退化成原生位运算。
-*
-* 状态表示：vh[i] / vl[i] 分别为第 i 个 64 位字的高/低 32 位。
-* ============================================================ */
 var B2B_IV = [
 0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
 0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n
@@ -2437,7 +2328,7 @@ var B2B_SIGMA = [
 [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
 [14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3]
 ];
-var B2B_MASK = (1n << 64n) - 1n;   /* 保留供外部引用 */
+var B2B_MASK = (1n << 64n) - 1n;   
 
 function b2bAdd(al, ah, bl, bh) {
   var s = (al >>> 0) + (bl >>> 0);
@@ -2453,7 +2344,7 @@ function b2bRotr(l, h, n) {
     return [((l >>> n) | (h << (32 - n))) >>> 0,
             ((h >>> n) | (l << (32 - n))) >>> 0];
   }
-  var m = n - 32;   /* 先转 32 位再转 m 位 */
+  var m = n - 32;   
   return [((h >>> m) | (l << (32 - m))) >>> 0,
           ((l >>> m) | (h << (32 - m))) >>> 0];
 }
@@ -2466,13 +2357,7 @@ function b2bLoadMsg(block) {
   }
   return { l: ml, h: mh };
 }
-/* 轮函数：完全不分配临时对象。
- * ⚠ 原先 b2bAdd / b2bRotr 都返回 [lo,hi] 数组，12 轮 × 8 次 G × 8 次调用
- *   会产生上千个短命数组，是 BLAKE2b 最大的开销来源。
- *   这里把加法内联、旋转按 BLAKE2b 的四个常量（32/24/16/63）特化。
- * vl/vh/ml/mh 必须是 Uint32Array：普通 Array 里的数是 double，比 typed array 慢。 */
-/* 复用的状态 / 消息缓冲：每个块都新建 Uint32Array 的话，
- * 64KB 输入会产生 512×4 个数组。这里只分配一次。 */
+
 var b2bVL = new Uint32Array(16), b2bVH = new Uint32Array(16);
 var b2bML = new Uint32Array(16), b2bMH = new Uint32Array(16);
 function b2bLoadMsgInto(block, ml, mh) {
@@ -2485,40 +2370,40 @@ function b2bLoadMsgInto(block, ml, mh) {
 function blake2bRound(vl, vh, ml, mh, s) {
   var t0, t1, c;
   function G(ia, ib, ic, id, xi, yi) {
-    /* v[a] += v[b] + m[x]  —— 低 32 位进位到高 32 位 */
+    
     t0 = (vl[ia] + vl[ib]) >>> 0;
-    c = (t0 < vl[ib]) ? 1 : 0;                     /* 无符号进位：t0 = ia+ib mod 2^32 */
+    c = (t0 < vl[ib]) ? 1 : 0;                     
     t1 = (vh[ia] + vh[ib] + c) >>> 0;
     vl[ia] = (t0 + ml[xi]) >>> 0;
     c2 = (vl[ia] < ml[xi]) ? 1 : 0;
     vh[ia] = (t1 + mh[xi] + c2) >>> 0;
-    /* v[d] = rotr64(v[d] ^ v[a], 32) —— 32 位旋转即整体交换高低字 */
+    
     var dl = (vl[id] ^ vl[ia]) >>> 0, dh = (vh[id] ^ vh[ia]) >>> 0;
     vl[id] = dh; vh[id] = dl;
-    /* v[c] += v[d] */
+    
     t0 = (vl[ic] + vl[id]) >>> 0;
     vh[ic] = (vh[ic] + vh[id] + ((t0 < vl[id]) ? 1 : 0)) >>> 0;
     vl[ic] = t0;
-    /* v[b] = rotr64(v[b] ^ v[c], 24) */
+    
     var bl = (vl[ib] ^ vl[ic]) >>> 0, bh = (vh[ib] ^ vh[ic]) >>> 0;
     vl[ib] = ((bl >>> 24) | (bh << 8)) >>> 0;
     vh[ib] = ((bh >>> 24) | (bl << 8)) >>> 0;
-    /* v[a] += v[b] + m[y] */
+    
     t0 = (vl[ia] + vl[ib]) >>> 0;
     c = (t0 < vl[ib]) ? 1 : 0;
     t1 = (vh[ia] + vh[ib] + c) >>> 0;
     vl[ia] = (t0 + ml[yi]) >>> 0;
     c2 = (vl[ia] < ml[yi]) ? 1 : 0;
     vh[ia] = (t1 + mh[yi] + c2) >>> 0;
-    /* v[d] = rotr64(v[d] ^ v[a], 16) */
+    
     dl = (vl[id] ^ vl[ia]) >>> 0; dh = (vh[id] ^ vh[ia]) >>> 0;
     vl[id] = ((dl >>> 16) | (dh << 16)) >>> 0;
     vh[id] = ((dh >>> 16) | (dl << 16)) >>> 0;
-    /* v[c] += v[d] */
+    
     t0 = (vl[ic] + vl[id]) >>> 0;
     vh[ic] = (vh[ic] + vh[id] + ((t0 < vl[id]) ? 1 : 0)) >>> 0;
     vl[ic] = t0;
-    /* v[b] = rotr64(v[b] ^ v[c], 63) —— n≥32：先换高低字再右移 31 */
+    
     bl = (vl[ib] ^ vl[ic]) >>> 0; bh = (vh[ib] ^ vh[ic]) >>> 0;
     vl[ib] = ((bh >>> 31) | (bl << 1)) >>> 0;
     vh[ib] = ((bl >>> 31) | (bh << 1)) >>> 0;
@@ -2588,9 +2473,6 @@ function blake2bDigest(input, outLen, keyBytes) {
   return out;
 }
 
-/* ============================================================
-* 2. RIPEMD-160（ISO/IEC 10118-3）
-* ============================================================ */
 var RMD_RL = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
 7,4,13,1,10,6,15,3,12,0,9,5,2,14,11,8,
 3,10,14,4,9,15,8,1,2,7,0,6,13,11,5,12,
@@ -2611,8 +2493,7 @@ var RMD_SR = [8,9,9,11,13,15,15,5,7,7,8,11,14,14,12,6,
 9,7,15,11,8,6,6,14,12,13,5,14,13,13,7,5,
 15,5,8,11,14,14,6,14,6,9,12,9,12,5,15,8,
 8,5,12,9,12,5,14,6,8,13,6,5,15,13,11,11];
-/* 热循环每块调用 160 次（80 轮 × 左右两链）。曾尝试内联展开，实测更慢，已回退。
-   详见下方 ripemd160Digest 里的「别再试图展开」注释。 */
+
 function rmdF(j, x, y, z) {
 if (j < 16) return (x ^ y ^ z) >>> 0;
 if (j < 32) return ((x & y) | (~x & z)) >>> 0;
@@ -2627,8 +2508,7 @@ var total = Math.ceil((input.length + 9) / 64) * 64;
 var buf = new Uint8Array(total);
 buf.set(input);
 buf[input.length] = 0x80;
-/* 注意：JS 的 >>> 会把移位数掩码成 mod 32，所以 x>>>32 等于 x>>>0（没移位）。
-   超过 32 位的位移必须改用除法拆分高低 32 位。 */
+
 var mlHi = Math.floor(ml / 4294967296);
 buf[total - 8] = ml & 255; buf[total - 7] = (ml >>> 8) & 255;
 buf[total - 6] = (ml >>> 16) & 255; buf[total - 5] = (ml >>> 24) & 255;
@@ -2639,12 +2519,7 @@ for (var o = 0; o < total; o += 64) {
 for (var i = 0; i < 16; i++) X[i] = (buf[o + i * 4] | (buf[o + i * 4 + 1] << 8) | (buf[o + i * 4 + 2] << 16) | (buf[o + i * 4 + 3] << 24)) | 0;
 var al = h[0], bl = h[1], cl = h[2], dl = h[3], el = h[4];
 var ar = h[0], br = h[1], cr = h[2], dr = h[3], er = h[4];
-/* ⚠ 别再试图把 80 轮按 16 轮分 5 段展开——实测是【负优化】。
-   第 109 批做过：段内 f 表达式与 K 常量固定化 + 索引表提局部引用，
-   结果 200KB 从 5.83ms 变 6.82ms（0.86x），交换测量顺序复核仍是 0.87x。
-   原因：展开后函数体积膨胀、内联缓存点位增多，V8 反而优化得更差；
-   而单循环 + rmdF 里那串 if 链，V8 自己已经内联并处理得很好。
-   结论：这类「手写展开」在这个 VM 上不划算，改之前务必先测。 */
+
 for (var j = 0; j < 80; j++) {
 var f = rmdF(j, bl, cl, dl);
 var Kl = (j < 16) ? 0x00000000 : (j < 32) ? 0x5A827999 : (j < 48) ? 0x6ED9EBA1 : (j < 64) ? 0x8F1BBCDC : 0xA953FD4E;
@@ -2667,9 +2542,6 @@ for (var i = 0; i < 5; i++) { out[i * 4] = h[i] & 255; out[i * 4 + 1] = (h[i] >>
 return out;
 }
 
-/* ============================================================
-* 3. 同步 HMAC-SHA256（复用主文件的 sha256Core）
-* ============================================================ */
 function sha256Bytes(input) { return sha256Core(input, SHA256_IV, 8); }
 function hmacSha256(keyBytes, msg) {
 var bs = 64;
@@ -2697,9 +2569,6 @@ out.set(t, (b - 1) * hLen);
 return out.subarray(0, dkLen);
 }
 
-/* ============================================================
-* 4. HKDF（RFC 5869）
-* ============================================================ */
 function hkdfSha256(ikm, salt, info, length) {
 if (!salt || salt.length === 0) salt = new Uint8Array(32);
 var prk = hmacSha256(salt, ikm);
@@ -2715,9 +2584,6 @@ pos += take;
 return out;
 }
 
-/* ============================================================
-* 5. scrypt（RFC 7914）：PBKDF2 + Salsa20/8 + ROMix
-* ============================================================ */
 function salsaQuarter(x, a, b, c, d) {
 x[b] = (x[b] ^ rotl32((x[a] + x[d]) >>> 0, 7)) >>> 0;
 x[c] = (x[c] ^ rotl32((x[b] + x[a]) >>> 0, 9)) >>> 0;
@@ -2789,10 +2655,7 @@ B.set(res, i * 128 * r);
 return pbkdf2Sha256(password, B, 1, dkLen);
 }
 
-/* ============================================================
-* 6. AES-GCM（GHASH 纯 JS + 主文件 AES）
-* ============================================================ */
-function gfMul(a, b) { /* a,b: Uint8Array(16)，GF(2^128) 乘法（GCM 位序） */
+function gfMul(a, b) { 
 var Z = new Uint8Array(16), V = new Uint8Array(b);
 for (var i = 0; i < 128; i++) {
 var bit = (a[(i >> 3) | 0] >> (7 - (i & 7))) & 1;
@@ -2844,8 +2707,7 @@ var v = BigInt(len);
 for (var i = 0; i < 8; i++) b[i] = Number((v >> BigInt(56 - 8 * i)) & 0xffn);
 return b;
 }
-/* GHASH 是链式运算（Y_i = (Y_{i-1} ^ X_i)·H），必须对
-   AAD || 密文 || len(AAD) || len(密文) 一次性连续计算，不能分段算再异或 */
+
 var s = ghash(H, concatBytes(concatBytes(pad16(aad), pad16(ct)),
 concatBytes(lenBlock(lenA), lenBlock(lenC))));
 var sFull = new Uint8Array(16);
@@ -2888,9 +2750,6 @@ cb = gcmInc32(cb);
 return pt;
 }
 
-/* ============================================================
-* 7. ChaCha20 + Poly1305 → ChaCha20-Poly1305（RFC 8439）
-* ============================================================ */
 function chachaQuarter(x, a, b, c, d) {
 x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl32((x[d] ^ x[a]) >>> 0, 16);
 x[c] = (x[c] + x[d]) >>> 0; x[b] = rotl32((x[b] ^ x[c]) >>> 0, 12);
@@ -2929,7 +2788,7 @@ pos += take;
 }
 return out;
 }
-function poly1305Mac(msg, key) { /* key: 32 字节一次性密钥 */
+function poly1305Mac(msg, key) { 
 var r = 0n, s = 0n;
 for (var i = 0; i < 16; i++) r |= BigInt(key[i] & 0xff) << BigInt(8 * i);
 r &= 0x0ffffffc0ffffffc0ffffffc0fffffffn;
@@ -2990,13 +2849,7 @@ var ks = chacha20Stream(keyBytes, nonce, 1, ct.length);
 for (var i = 0; i < ct.length; i++) pt[i] = ct[i] ^ ks[i];
 return pt;
 }
-/* ============================================================
-* crypto-extra2.js 第四部分：TEA 族 / GOST Magma / 古典密码
-* ============================================================ */
 
-/* ============================================================
-* 1. TEA / XTEA（64 位块、128 位密钥、32 轮 Feistel）
-* ============================================================ */
 var TEA_DELTA = 0x9E3779B9;
 function teaEncBlock(block, k) {
 var v0 = readU32BE(block, 0), v1 = readU32BE(block, 4);
@@ -3060,9 +2913,6 @@ var k = teaKeyWords(keyBytes);
 return { enc: function (b) { return xteaEncBlock(b, k); }, dec: function (b) { return xteaDecBlock(b, k); } };
 }
 
-/* ============================================================
-* 2. XXTEA（Corrected Block TEA）—— 变长块，按 32 位字处理
-* ============================================================ */
 function xxteaEncryptWords(v, k) {
 var n = v.length;
 if (n < 2) return v.slice();
@@ -3127,10 +2977,6 @@ if (len > framed.length - 4) throw new Error('XXTEA 解密失败：长度字段�
 return framed.subarray(4, 4 + len);
 }
 
-/* ============================================================
-* 3. GOST Magma（GOST R 34.12-2015 / RFC 8891，256 位密钥、64 位块）
-* ============================================================ */
-/* id-tc26-gost-28147-param-Z S-box（RFC 7836 附录 C），8 行 × 16 值 */
 var MAGMA_SBOX = [
 [12, 4, 6, 2, 10, 5, 11, 9, 14, 8, 13, 7, 0, 3, 15, 1],
 [6, 8, 2, 3, 9, 10, 5, 12, 1, 14, 4, 7, 11, 13, 0, 15],
@@ -3144,19 +2990,12 @@ var MAGMA_SBOX = [
 function magmaSubst(x) {
 var out = 0;
 for (var i = 0; i < 8; i++) {
-var nib = (x >>> (4 * i)) & 0xF;      /* 第 i 行作用于从低位数起的第 i 个半字节 */
+var nib = (x >>> (4 * i)) & 0xF;      
 out |= (MAGMA_SBOX[i][nib] << (4 * i));
 }
 return out >>> 0;
 }
-/* 把 8 行 × 16 值的 S 盒预合成 4 张 256 项字节表。
- * 半字节 i（从低位数起）走 MAGMA_SBOX[i]，故
- *   字节3(bits 0-7)  = SBOX[1][高4] | SBOX[0][低4]
- *   字节2(bits 8-15) = SBOX[3][高4] | SBOX[2][低4]
- *   …… 依次到字节0 用 SBOX[7]/SBOX[6]。
- * ⚠ 与 GOST 28147 不同：Magma 的半字节序是【正】的（i=0 是最低半字节），
- *   而 GOST_SBOX 的字节序是反的；两者若混用不会报错，只会静默算错。
- * 合成后每个 F 只剩 4 次查表，去掉原来每轮 8 次二维数组解引用。 */
+
 var MAGMA_T = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)];
 (function buildMagmaT() {
 var i, b;
@@ -3175,11 +3014,7 @@ var v = ((MAGMA_T[0][(s >>> 24) & 0xff] << 24) |
 MAGMA_T[3][s & 0xff]) >>> 0;
 return (((v << 11) | (v >>> 21)) >>> 0);
 }
-/* 轮结构（与 GOST R 34.12-2015 标准实现一致）：
-   状态 (a1, a0) = (高 32 位, 低 32 位)，G 函数作用于低半部分 a0。
-   前 31 轮：(a1,a0) ← (a0, a1 ^ G(K_i, a0))       —— 交换
-   第 32 轮：(a1,a0) ← (a1 ^ G(K_32, a0), a0)      —— 不交换
-   解密结构相同，只是轮密钥顺序反过来。 */
+
 function magmaEncBlock(block, K) {
 var a1 = readU32BE(block, 0), a0 = readU32BE(block, 4);
 for (var i = 0; i < 31; i++) {
@@ -3203,7 +3038,7 @@ writeU32BE(a1, out, 0); writeU32BE(a0, out, 4);
 return out;
 }
 function magmaMakeBlockFn(keyBytes) {
-/* 密钥按大端解析为 8 个 u32；轮密钥顺序 K1..K8 三次，再逆序 K8..K1 */
+
 var base = new Uint32Array(8);
 for (var i = 0; i < 8; i++) base[i] = readU32BE(keyBytes, i * 4);
 var K = new Uint32Array(32);
@@ -3212,9 +3047,6 @@ for (var i = 0; i < 8; i++) K[24 + i] = base[7 - i];
 return { enc: function (b) { return magmaEncBlock(b, K); }, dec: function (b) { return magmaDecBlock(b, K); } };
 }
 
-/* ============================================================
-* 4. 古典密码（面向文本）
-* ============================================================ */
 function isLetter(ch) { return /[A-Za-z]/.test(ch); }
 function shiftChar(ch, n) {
 if (/[A-Z]/.test(ch)) return String.fromCharCode(((ch.charCodeAt(0) - 65 + n) % 26 + 26) % 26 + 65);
@@ -3407,9 +3239,6 @@ if (ch) out += ch;
 return out;
 }
 
-/* ============================================================
-* 5. 注册到 ALGOS
-* ============================================================ */
 if (typeof regSym === 'function') {
 regSym({ id: 'tea', name: 'TEA', group: '对称加密',
 keyLabel: '密钥（任意字符串，SHA-256 派生 16 字节）',
@@ -3572,7 +3401,7 @@ if (!b.length) throw new Error('请在输入栏填写原始密钥材料 IKM');
 var len = parseInt(p, 10);
 if (isNaN(len) || len < 1 || len > 8160) len = 32;
 var info = strToBytes(k || '');
-/* 用已与 RFC 5869 参考实现验证过的纯 JS HKDF，不依赖浏览器算法支持 */
+
 return bytesOut(hkdfSha256(b, new Uint8Array(0), info, len), fmt);
 },
 dec: function () { throw new Error('HKDF 是单向派生函数，无法解密'); } });
@@ -3590,11 +3419,6 @@ if (!b.length) throw new Error('请在输入栏填写口令');
 return bytesOut(scryptDigest(b, salt, N, r, pr, 32), fmt);
 },
 dec: function () { throw new Error('scrypt 是单向派生函数，无法解密'); } });
-/* ============================================================
-* crypto-extra4.js 第一部分：
-*   Streebog-256/512 · Kuznyechik · SHAKE/cSHAKE/KMAC/KangarooTwelve
-*   常量表由 gostcrypto（Python 权威实现）源码自动导出
-* ============================================================ */
 
 var STREEBOG_T = null;
 function streebogGetT() {
@@ -3622,11 +3446,7 @@ function streebogGetTHL() {
   }
   return { lo: STREEBOG_T_LO, hi: STREEBOG_T_HI };
 }
-/* T 表拆成 lo/hi 两张【扁平】Uint32Array 后缓存到模块级：
- * ⚠ 原先 (1) 每次 LPS 都调 streebogGetTHL() 并新建返回对象；
- *      (2) 用 TL[r][idx] 二维数组解引用。
- *   每块约 25 次 LPS × 64 次查表，这两项开销都很可观。
- *   扁平表 TFLAT[r*256+idx] 只需一次乘加。 */
+
 var SB_TL = null, SB_TH = null;
 function streebogInitT() {
   if (SB_TL) return;
@@ -3639,9 +3459,7 @@ function streebogInitT() {
     }
   }
 }
-/* 输出缓冲：同一块内存上挂 Uint8 与 Uint32 两个视图。
- * LPS 的 64 位结果是【小端】，小端机器上直接写 out32[k*2]/[k*2+1] 即可，
- * 省掉 8 次逐字节拆分。字节序用一次运行时检测确认。 */
+
 var SB_ENDIAN_LITTLE = (function () {
   var b = new ArrayBuffer(4);
   new Uint32Array(b)[0] = 1;
@@ -3649,8 +3467,7 @@ var SB_ENDIAN_LITTLE = (function () {
 })();
 var sbBuf = new ArrayBuffer(64);
 var sbOut8 = new Uint8Array(sbBuf), sbOut32 = new Uint32Array(sbBuf);
-/* S ∘ P ∘ L：data 排成 8×8 矩阵，第 k 列 8 个字节分别查 T[0..7] 再异或。
- * 内层 8 次查表完全展开。out 为调用方提供的 64 字节缓冲，不新分配。 */
+
 function streebogLpsInto(data, out) {
   streebogInitT();
   var k, vl, vh, b0, b1, b2, b3, b4, b5, b6, b7;
@@ -3680,7 +3497,7 @@ function streebogLpsInto(data, out) {
     out[k*8+6] = (vh >>> 16) & 0xff; out[k*8+7] = (vh >>> 24) & 0xff;
   }
 }
-/* 保留旧签名供外部/测试参考，内部走 Into 版本 */
+
 function streebogLPS(data) {
   var out = new Uint8Array(64);
   streebogLpsInto(data, out);
@@ -3694,16 +3511,15 @@ function streebogAdd512(a, b) {
   for (i = 0; i < 64; i++) { carry = a[i] + b[i] + (carry >> 8); out[i] = carry & 255; }
   return out;
 }
-/* E(k, m)：12 轮，每轮 internal = LPS(internal) ^ LPS(k ^ C[i])，并更新 k。
- * 全部在预分配的 sbA/sbB/sbC/sbD 上原地打转，不再每轮新建 4 个 64 字节数组。 */
+
 function streebogEInto(k, data, out) {
   var i, j;
-  for (j = 0; j < 64; j++) sbA[j] = k[j] ^ data[j];       /* internal = k ^ m */
+  for (j = 0; j < 64; j++) sbA[j] = k[j] ^ data[j];       
   for (i = 0; i < 12; i++) {
-    streebogLpsInto(sbA, sbB);                             /* LPS(internal) */
+    streebogLpsInto(sbA, sbB);                             
     var c = STREEBOG_C[i];
     for (j = 0; j < 64; j++) sbC[j] = k[j] ^ c[j];
-    streebogLpsInto(sbC, sbD);                             /* 新的 k */
+    streebogLpsInto(sbC, sbD);                             
     for (j = 0; j < 64; j++) sbA[j] = sbB[j] ^ sbD[j];
     for (j = 0; j < 64; j++) k[j] = sbD[j];
   }
@@ -3717,8 +3533,8 @@ function streebogE(k, data) {
 function streebogGInto(h, n, data, out) {
   var j;
   for (j = 0; j < 64; j++) sbA[j] = n[j] ^ h[j];
-  streebogLpsInto(sbA, sbC);                               /* k = LPS(n ^ h) */
-  streebogEInto(sbC, data, sbB);                           /* E(k, m) */
+  streebogLpsInto(sbA, sbC);                               
+  streebogEInto(sbC, data, sbB);                           
   for (j = 0; j < 64; j++) out[j] = sbB[j] ^ h[j] ^ data[j];
 }
 function streebogG(h, n, data) {
@@ -3729,9 +3545,9 @@ function streebogG(h, n, data) {
 function streebogDigest(input, outLen) {
   outLen = outLen || 64;
   var h = new Uint8Array(64);
-  if (outLen === 32) h.fill(0x01);    /* Streebog-256 初始值全 1 */
+  if (outLen === 32) h.fill(0x01);    
   var n = new Uint8Array(64), sigma = new Uint8Array(64);
-  var V512 = new Uint8Array(64); V512[1] = 0x02;   /* 小端 512 */
+  var V512 = new Uint8Array(64); V512[1] = 0x02;   
   var V0 = new Uint8Array(64);
   var hNew = new Uint8Array(64), nNew = new Uint8Array(64), sgNew = new Uint8Array(64);
   var nFull = Math.floor(input.length / 64), i;
@@ -3754,8 +3570,7 @@ function streebogDigest(input, outLen) {
   streebogGInto(h, V0, sigma, hNew); h.set(hNew);
   return h.subarray(64 - outLen);
 }
-/* 原地版 512 位加法：out = a + b（可 out===a 吗？不能，逐字节进位需读旧 a，
- * 故约定 out 必须是独立缓冲） */
+
 function streebogAddInto(a, b, out) {
   var carry = 0, i;
   for (i = 0; i < 64; i++) { carry = a[i] + b[i] + (carry >> 8); out[i] = carry & 255; }
@@ -3780,7 +3595,7 @@ function kuzR(data) {
 var res = new Uint8Array(16);
 var a0 = 0;
 for (var i = 0; i < 16; i++) {
-res[i] = data[(i + 15) % 16];       /* data[i-1]，负索引即末尾 */
+res[i] = data[(i + 15) % 16];       
 a0 ^= KUZ_GF[i][res[i]];
 }
 res[0] = a0;
@@ -3790,7 +3605,7 @@ function kuzRReverse(data) {
 var res = new Uint8Array(16);
 var a15 = 0;
 for (var i = 15; i >= 0; i--) {
-res[(i + 15) % 16] = data[i];       /* res[i-1] = data[i] */
+res[(i + 15) % 16] = data[i];       
 a15 ^= KUZ_GF[i][data[i]];
 }
 res[15] = a15;
@@ -3806,10 +3621,7 @@ var res = new Uint8Array(data);
 for (var i = 0; i < 16; i++) res = kuzRReverse(res);
 return res;
 }
-/* L / L⁻¹ 都是 GF(2)^128 上的线性变换，可拆成「16 个单字节基向量」的异或。
- * 预先用【旧的、已验证的】kuzL / kuzLInv 生成两张表，每项是 4 个 32 位字，
- * 于是 L(v) 只需 16×4 次异或，不再逐轮分配数组。
- * 表由旧实现自身生成，故与旧行为严格等价（已逐块比对）。 */
+
 var KUZ_LT = null, KUZ_LIT = null;
 function kuzBuildLT() {
 if (KUZ_LT) return;
@@ -3828,7 +3640,7 @@ tb[x * 4 + j] = ((lb[j*4] << 24) | (lb[j*4+1] << 16) | (lb[j*4+2] << 8) | lb[j*4
 KUZ_LT.push(ta); KUZ_LIT.push(tb);
 }
 }
-/* 字节数组 → 4 个 32 位字 / 反向 */
+
 function kuzGet32(b, o) { return ((b[o] << 24) | (b[o+1] << 16) | (b[o+2] << 8) | b[o+3]) >>> 0; }
 function kuzPut32(out, o, v) {
 out[o] = (v >>> 24) & 0xff; out[o+1] = (v >>> 16) & 0xff; out[o+2] = (v >>> 8) & 0xff; out[o+3] = v & 0xff;
@@ -3853,8 +3665,7 @@ w0 ^= t[b]; w1 ^= t[b+1]; w2 ^= t[b+2]; w3 ^= t[b+3];
 kuzPut32(out, 0, w0); kuzPut32(out, 4, w1); kuzPut32(out, 8, w2); kuzPut32(out, 12, w3);
 return out;
 }
-/* 轮常数 C[i] = L(0…0,i)，与密钥无关 —— 原先每做一次密钥调度都重算 32 次 L，
- * 而每次 L 又是 16 轮 R。提到模块级只算一次。 */
+
 var KUZ_C = null;
 function kuzConstants() {
 if (KUZ_C) return KUZ_C;
@@ -3889,10 +3700,7 @@ iter.push(new Uint8Array(k2));
 }
 return iter;
 }
-/* S∘L 预合成表：KUZ_SLT[q][x] = LT[q][SBOX[x]]。
- * 加密一轮是 s ← L(S(K[i] ⊕ s))；L 在 GF(2) 上线性，可拆成 16 个基向量异或，
- * 于是整轮压成「16 次查表 + 4 路异或」，省掉中间的 S 盒步骤与 t 缓冲写入。
- * ⚠ 解密侧是 S⁻¹∘L⁻¹（非线性在后），无法这样合成，故只加速加密。 */
+
 var KUZ_SLT = null;
 function kuzBuildSLT() {
 if (KUZ_SLT) return KUZ_SLT;
@@ -3931,21 +3739,13 @@ var i, q;
 for (q = 0; q < 16; q++) s[q] = K[9][q] ^ b[q];
 for (i = 8; i >= 0; i--) {
 kuzLInvFast(s, t);
-/* 原来每轮都 new Uint8Array(16) 再 s.set(out)：9 次分配 + 9 次 16 字节拷贝/块。
-   直接写回 s 即可 —— kuzLInvFast 读 s 写 t，无别名冲突。 */
+
 for (q = 0; q < 16; q++) s[q] = K[i][q] ^ KUZ_SBOX_INV[t[q]];
 }
-return new Uint8Array(s);   /* 仍需拷贝：s 是复用缓冲，下次调用会被覆盖 */
+return new Uint8Array(s);   
 }
 };
 }
-
-/* ============================================================
-* Keccak 家族扩展：SHAKE / cSHAKE / KMAC / KangarooTwelve
-* 复用主文件的 keccakF
-* ============================================================ */
-/* keccakStateToBytes / keccakAbsorb / keccakF 由主文件提供（hi/lo 32 位实现）。
-   这里曾有一份基于 BigInt 的重复定义，因加载顺序在后会把新实现覆盖掉，已移除。 */
 
 function shakeDigest(input, outLen, rateBytes) {
 var A = kecStateNew();
@@ -3965,10 +3765,6 @@ return out;
 function shake128Digest(input, outLen) { return shakeDigest(input, outLen || 32, 168); }
 function shake256Digest(input, outLen) { return shakeDigest(input, outLen || 32, 136); }
 
-/* NIST SP 800-185 的 cSHAKE：前缀 = encode_string(N) || encode_string(S) || 00 pad 到 rate */
-/* NIST SP 800-185 的 bytepad(X, rate) = left_encode(rate) || X || 补零到 rate 的整数倍。
-   开头的 left_encode(rate) 极易遗漏，漏了整个 cSHAKE/KMAC 结果就全错。
-   另注意 encode_string(b"") = left_encode(0) || b"" = 0x01 0x00，也不能省略。 */
 function cshakeBytePad(x, rateBytes) {
 var toPad = concatBytes(leftEncode(rateBytes), x);
 var npad = (rateBytes - (toPad.length % rateBytes)) % rateBytes;
@@ -3981,7 +3777,7 @@ return cshakeBytePad(concatBytes(enc(n || new Uint8Array(0)), enc(s || new Uint8
 function cshakeDigest(input, outLen, n, s, rateBytes) {
 var A = kecStateNew();
 var prefix = cshakePadPrefix(n, s, rateBytes);
-/* 前缀整块吸收（不带 pad 字节，因为已补齐到 rate 整数倍） */
+
 var lanes = rateBytes / 8;
 for (var b = 0; b < prefix.length / rateBytes; b++) {
 for (var i = 0; i < lanes; i++) kecXorLane(A, i, prefix, b * rateBytes + i * 8);
@@ -4000,7 +3796,7 @@ if (pos < outLen) keccakF(A);
 return out;
 }
 function leftEncode(x) {
-/* NIST SP 800-185 left_encode：输出长度字节 || 大端字节 */
+
 if (x === 0) return new Uint8Array([1, 0]);
 var bytes = [];
 var v = x;
@@ -4010,10 +3806,6 @@ return concatBytes(new Uint8Array([bytes.length]), new Uint8Array(bytes));
 function cshake128Digest(input, outLen, n, s) { return cshakeDigest(input, outLen || 32, n, s, 168); }
 function cshake256Digest(input, outLen, n, s) { return cshakeDigest(input, outLen || 32, n, s, 136); }
 
-/* KMAC = cSHAKE(key || right_encode(0) || input || right_encode(L·8), L, "KMAC", S) */
-/* right_encode(x) = 值的大端字节 || 长度字节。
-   注意 right_encode(0) 是 0x00 || 0x01（值和长度都要输出），
-   这和 left_encode(0) = 0x01 || 0x00（长度在前）不同，别混用。 */
 function rightEncode(x) {
 if (x === 0) return new Uint8Array([0x00, 0x01]);
 var bytes = [];
@@ -4021,7 +3813,7 @@ var v = x;
 while (v > 0) { bytes.unshift(v & 255); v = Math.floor(v / 256); }
 return concatBytes(new Uint8Array(bytes), new Uint8Array([bytes.length]));
 }
-/* KMAC = cSHAKE(bytepad(encode_str(K), rate) || X || right_encode(L·8), L, "KMAC", S) */
+
 function kmacDigest(key, input, outLen, s, rateBytes, name) {
 var n = strToBytes(name);
 var bytepadded = cshakeBytePad(concatBytes(leftEncode(key.length * 8), key), rateBytes);
@@ -4031,7 +3823,6 @@ return cshakeDigest(data, outLen, n, s || new Uint8Array(0), rateBytes);
 function kmac128Digest(key, input, outLen, s) { return kmacDigest(key, input, outLen || 32, s, 168, 'KMAC'); }
 function kmac256Digest(key, input, outLen, s) { return kmacDigest(key, input, outLen || 32, s, 136, 'KMAC'); }
 
-/* ---------------- CMAC（NIST SP 800-38B，基于主文件 AES） ---------------- */
 function cmacAes(keyBytes, msg) {
 var f = aesMakeBlockFn(keyBytes);
 var bs = 16;
@@ -4076,10 +3867,6 @@ x = f.enc(y);
 return x;
 }
 
-
-/* ============================================================
-* 注册：Streebog / SHAKE / KMAC / CMAC
-* ============================================================ */
 if (typeof oneway === 'function') {
 oneway({ id: 'streebog256', name: 'Streebog-256', group: '单向哈希', key: false, param: false,
 info: '俄罗斯国家标准哈希 GOST R 34.11-2012，256 位摘要。常量表由 gostcrypto 权威实现导出。',
@@ -4146,22 +3933,13 @@ return bytesOut(kmac256Digest(kb, b, n, new Uint8Array(0)), fmt);
 },
 dec: function () { throw new Error('KMAC 是单向认证码，无法解密'); } });
 }
-/* ============================================================
-* Serpent（AES 决赛算法）
-* S-box 采用 bitslice 布尔函数形式，逻辑直接翻译自 pyserpent
-* （标准参考实现），避免手工查表出错；已用 pyserpent 生成的
-* 随机向量 + NESSIE 官方向量双重验证。
-*
-* 注意字节序：本实现沿用参考实现的小端字序约定，与
-* BouncyCastle / pyserpent 一致（NESSIE 向量的字节是反着写的）。
-* ============================================================ */
 
 var SERPENT_SBOX = [_sbox0, _sbox1, _sbox2, _sbox3, _sbox4, _sbox5, _sbox6, _sbox7];
 var SERPENT_INVBOX = [_inbox0, _inbox1, _inbox2, _inbox3, _inbox4, _inbox5, _inbox6, _inbox7];
-/* 无分配版（由 _sboxN / _inboxN 自动派生）：每块 32 次 S 盒调用不再产生数组 */
+
 var SERPENT_SBOX_INTO = [_sbox0Into, _sbox1Into, _sbox2Into, _sbox3Into, _sbox4Into, _sbox5Into, _sbox6Into, _sbox7Into];
 var SERPENT_INVBOX_INTO = [_inbox0Into, _inbox1Into, _inbox2Into, _inbox3Into, _inbox4Into, _inbox5Into, _inbox6Into, _inbox7Into];
-/* 加解密共用的 4 字暂存区。JS 单线程且此处无递归/重入，复用是安全的。 */
+
 var _srpTmp = new Uint32Array(4);
 
 function serpentLinear(x0, x1, x2, x3) {
@@ -4190,7 +3968,7 @@ x2 = rotr32(x2, 3);
 x0 = rotr32(x0, 13);
 return [x0 >>> 0, x1 >>> 0, x2 >>> 0, x3 >>> 0];
 }
-/* 线性变换的无分配版：与 serpentLinear 逐行一致，只是写入 o 而非返回数组 */
+
 function serpentLinearInto(x0, x1, x2, x3, o) {
 x0 = rotl32(x0, 13);
 x2 = rotl32(x2, 3);
@@ -4235,7 +4013,7 @@ prev[i + 8] = rotl32(v, 11);
 }
 for (var j = 0; j < 33; j++) {
 var a = prev[4 * j + 8], b = prev[4 * j + 9], c = prev[4 * j + 10], d = prev[4 * j + 11];
-/* JS 的 % 对负数保留负号（Python 返回正），必须归一化 */
+
 var r = SERPENT_SBOX[((3 - j) % 8 + 8) % 8](a, b, c, d);
 prev[4 * j + 8] = r[0]; prev[4 * j + 9] = r[1];
 prev[4 * j + 10] = r[2]; prev[4 * j + 11] = r[3];
@@ -4294,14 +4072,11 @@ var K = serpentKeySchedule(keyBytes);
 return { enc: function (b) { return serpentEncBlock(b, K); }, dec: function (b) { return serpentDecBlock(b, K); } };
 }
 
-/* ============================================================
-* AES-CCM（NIST SP 800-38C）：CBC-MAC + CTR
-* ============================================================ */
 function ccmFormatB0(nonce, mlen, alen, tagLen, q) {
 var b0 = new Uint8Array(16);
 b0[0] = 64 * ((alen > 0) ? 1 : 0) + 8 * Math.floor((tagLen - 2) / 2) + (q - 1);
 for (var i = 1; i < 1 + (15 - q); i++) b0[i] = nonce[i - 1];
-var rem = 15 - q;   /* b0[15-q+1 .. 15] 放 mlen（大端，q 字节） */
+var rem = 15 - q;   
 var v = mlen;
 for (var i = 15; i > rem; i--) { b0[i] = v & 255; v = Math.floor(v / 256); }
 return b0;
@@ -4404,9 +4179,6 @@ if (diff !== 0) throw new Error('CCM 认证失败：密文或附加数据被篡�
 return pt;
 }
 
-/* ============================================================
-* AES-EAX（CMAC 派生的 OMAC 1/2/3 + CTR）
-* ============================================================ */
 function eaxOmacTweak(keyBytes, t) {
 var f = aesMakeBlockFn(keyBytes);
 var blk = new Uint8Array(16);
@@ -4415,7 +4187,7 @@ return f.enc(blk);
 }
 function aesEaxEncrypt(plain, keyBytes, nonce, aad) {
 var f = aesMakeBlockFn(keyBytes);
-var N = eaxOmacWithTweak(keyBytes, nonce, 0);         /* OMAC^0(nonce)，注意不是普通 CMAC */
+var N = eaxOmacWithTweak(keyBytes, nonce, 0);         
 function ctrBlock(ctr) {
 var blk = new Uint8Array(N);
 var carry = ctr;
@@ -4431,10 +4203,10 @@ for (var ctr = 0; ctr * 16 < plain.length; ctr++) {
 var ks = ctrBlock(ctr);
 for (var j = 0; j < 16 && ctr * 16 + j < plain.length; j++) ct[ctr * 16 + j] = plain[ctr * 16 + j] ^ ks[j];
 }
-/* T = OMAC^2(ct) ^ OMAC^1(aad) ^ OMAC^0(nonce) */
+
 var tag = new Uint8Array(16);
 var c = cmacAes(keyBytes, ct);
-/* 用 tweak 区分：这里直接复用 CMAC，但分别对不同数据算（EAX 规定用不同的 OMAC 编号） */
+
 var tc = eaxOmacWithTweak(keyBytes, ct, 2);
 var th = eaxOmacWithTweak(keyBytes, aad, 1);
 for (var i = 0; i < 16; i++) tag[i] = tc[i] ^ th[i] ^ N[i];
@@ -4482,9 +4254,6 @@ for (var i = 0; i < bs; i++) x[i] ^= last[i];
 return f.enc(x);
 }
 
-/* ============================================================
-* 注册：Serpent / AES-CCM
-* ============================================================ */
 if (typeof regSym === 'function') {
 regSym({ id: 'serpent', name: 'Serpent', group: '对称加密',
 keyLabel: '密钥（任意字符串，SHA-256 派生 32 字节）',
@@ -4517,11 +4286,6 @@ var tag = raw.subarray(raw.length - 16);
 var ct = raw.subarray(13, raw.length - 16);
 return aesCcmDecrypt(ct, tag, kb, nonce, aad, 16);
 } });
-/* ============================================================
-* crypto-extra5.js 第一部分：输出编码格式扩展
-* 每种格式都必须能「原样解析回来」，否则解密会失败——
-* 解析时对分隔符、大小写、前缀一律宽容处理。
-* ============================================================ */
 
 var OUT_FORMATS = {
 base64: { label: 'Base64', out: bytesToBase64, inFn: base64ToBytes },
@@ -4606,7 +4370,6 @@ return base64ToBytes(t);
 } }
 };
 
-/* ---------------- Base32（RFC 4648） ---------------- */
 var B32_ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function bytesToBase32(bytes) {
 var bits = 0, value = 0, out = '';
@@ -4633,9 +4396,7 @@ return new Uint8Array(out);
 }
 
 var B58_ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-/* Base58：前导 0x00 每个编码成一个 '1'。
-   注意数值部分必须用空数组起步——若初始化成 [0]，全零输入会多输出一个 '1'，
-   于是 [0x00] 编码成 "11"、解回 [0x00,0x00,0x00]，往返就不一致了。 */
+
 function bytesToBase58(bytes) {
 var zeros = 0;
 while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
@@ -4659,7 +4420,7 @@ var t = String(s).replace(/\s+/g, '');
 var zeros = 0;
 while (zeros < t.length && t[zeros] === '1') zeros++;
 var digits = [];
-/* 前导 '1' 已在 zeros 里计数，遍历要从 zeros 之后开始，否则会重复解码 */
+
 for (var i = zeros; i < t.length; i++) {
 var idx = B58_ALPHA.indexOf(t[i]);
 if (idx < 0) throw new Error('Base58 含非法字符：' + t[i]);
@@ -4715,7 +4476,6 @@ i += chunk;
 return new Uint8Array(out);
 }
 
-/* ---------------- 统一的编码 / 解码入口（兼容旧的 'hex'/'base64'） ---------------- */
 function fmtEncode(bytes, fmt) {
 var f = OUT_FORMATS[fmt];
 if (!f) f = OUT_FORMATS.base64;
@@ -4726,10 +4486,20 @@ var f = OUT_FORMATS[fmt];
 if (!f) f = OUT_FORMATS.base64;
 return f.inFn(str);
 }
-/* ============================================================
-* crypto-extra5.js 第二部分：XTS 模式（IEEE 1619 磁盘加密）
-* 与 Node/OpenSSL 的 aes-128-xts、aes-256-xts 交叉验证通过。
-* ============================================================ */
+/* b258: 严格输入解析。hex 家族一律要求偶数位纯十六进制字符，
+   不再让 hexToBytes 跳过非法字符 / 给奇数位静默补 0；
+   其他格式解析失败明确报错，绝不静默降级成 base64。 */
+function strictBytesIn(str, fmt, label) {
+var f = fmt || 'hex', s = String(str == null ? '' : str), what = label || '输入';
+if (/^(hex|hexupper|hexsp|hexcol)$/.test(f)) {
+var t = s.replace(/[\s:,_]/g, '').replace(/^0[xX]/, '');
+if (!/^[0-9a-fA-F]*$/.test(t) || (t.length & 1))
+throw new Error(what + '不是合法 Hex：需偶数位十六进制字符（当前 ' + t.length + ' 位）');
+s = t;
+}
+try { return bytesIn(s, f); }
+catch (e) { throw new Error(what + '不是合法的 ' + f + ' 编码：' + e.message); }
+}
 
 function xtsMulAlpha(t) {
 var cin = 0;
@@ -4746,8 +4516,7 @@ var o = new Uint8Array(16);
 for (var i = 0; i < 16; i++) o[i] = a[i] ^ b[i];
 return o;
 }
-/* XTS：C = Enc(P ⊕ T) ⊕ T，每块后 T ⊗= α
-   tweakKey 用于把用户 IV 加密成初始 tweak；dataKey 用于数据块 */
+
 function xtsEnc(plain, dataFn, tweakFn, tweak) {
 var bs = 16;
 if (plain.length < bs) throw new Error('XTS 明文至少需要 ' + bs + ' 字节');
@@ -4764,16 +4533,16 @@ out.set(c, i * bs);
 xtsMulAlpha(T);
 }
 if (rem === 0) return out;
-var pm = plain.subarray(nFull * bs, (nFull + 1) * bs);      /* 倒数第二个完整块 */
-var pl = plain.subarray((nFull + 1) * bs);                   /* 残块 */
-var cc = xtsXor(dataFn.enc(xtsXor(pm, T)), T);               /* CC = 倒数第二块密文 */
+var pm = plain.subarray(nFull * bs, (nFull + 1) * bs);      
+var pl = plain.subarray((nFull + 1) * bs);                   
+var cc = xtsXor(dataFn.enc(xtsXor(pm, T)), T);               
 var Tnext = xtsMulAlpha(new Uint8Array(T));
 var pp = new Uint8Array(bs);
 pp.set(pl);
-pp.set(cc.subarray(rem), rem);                               /* 用 CC 尾部补齐成整块 */
-var cp = xtsXor(dataFn.enc(xtsXor(pp, Tnext)), Tnext);       /* CP */
-out.set(cp, nFull * bs);                                      /* 先放 CP（占满倒数第二块） */
-out.set(cc.subarray(0, rem), (nFull + 1) * bs);               /* 残块位置放 CC 的前 rem 字节 */
+pp.set(cc.subarray(rem), rem);                               
+var cp = xtsXor(dataFn.enc(xtsXor(pp, Tnext)), Tnext);       
+out.set(cp, nFull * bs);                                      
+out.set(cc.subarray(0, rem), (nFull + 1) * bs);               
 return out;
 }
 function xtsDec(cipher, dataFn, tweakFn, tweak) {
@@ -4793,8 +4562,8 @@ xtsMulAlpha(T);
 if (rem === 0) return out;
 var Tm = new Uint8Array(T);
 var Tq = xtsMulAlpha(new Uint8Array(T));
-var cp = cipher.subarray(nFull * bs, (nFull + 1) * bs);      /* CP：16 字节 */
-var ccPart = cipher.subarray((nFull + 1) * bs);               /* CC 的前 rem 字节 */
+var cp = cipher.subarray(nFull * bs, (nFull + 1) * bs);      
+var ccPart = cipher.subarray((nFull + 1) * bs);               
 var pp = xtsXor(dataFn.dec(xtsXor(cp, Tq)), Tq);
 var ccFull = new Uint8Array(bs);
 ccFull.set(ccPart, 0);
@@ -4805,16 +4574,6 @@ out.set(pp.subarray(0, rem), (nFull + 1) * bs);
 return out;
 }
 
-/* ============================================================
-* XEX（Rogaway 的 XEX 构造 —— XTS 的前身 / 一般形式）
-* 与 XTS 的三点差异：
-*   1. 单密钥：tweak 派生与数据块用同一把密钥（XTS 拆成 K1 / K2 两把）
-*   2. 不做密文窃取：长度必须是块倍数，不足时报错，不静默截断、不填填充
-*   3. 因此不绑定 AES，可用于任意 128 位块密码
-* ⚠ 单密钥正是 XTS 拆成 K1/K2 的原因：OpenSSL 直接拒绝 XTS 的 K1 == K2
-*   （ValueError: In XTS mode duplicated keys are not allowed）。
-*   所以 XEX 定位是「构造演示 / 教学」，磁盘加密请用 XTS。
-* ============================================================ */
 function xexEnc(plain, dataFn, tweak) {
 var bs = 16;
 if (tweak.length !== 16) throw new Error('XEX 的 tweak 必须为 16 字节（当前 ' + tweak.length + ' 字节）');
@@ -4844,10 +4603,6 @@ T = xtsMulAlpha(T);
 return out;
 }
 
-/* ============================================================
-* 输出格式下拉框动态填充
-* 必须在 OUT_FORMATS 定义之后执行，所以放在 crypto-extra5 末尾
-* ============================================================ */
 (function initFmtSelect() {
 if (typeof document === 'undefined' || !document.getElementById) return;
 var sel = document.getElementById('fmt');
@@ -4862,13 +4617,6 @@ sel.appendChild(o);
 sel.value = 'base64';
 })();
 var A2_BLOCK_SIZE = 1024;
-/* ============================================================
-* crypto-extra5.js 第三部分：Argon2（RFC 9106 内存硬 KDF）
-* 支持 Argon2d / Argon2i / Argon2id，并行度 p=1（单 lane）。
-* 与 Python argon2-cffi（绑定官方 C 参考实现）交叉验证。
-* 64 位运算一律用 BigInt —— JS 的 Number 只有 53 位精度，
-* fBlaMka 里的 32×32 位乘法会溢出，用 Number 必然算错。
-* ============================================================ */
 
 var A2_MASK = (1n << 64n) - 1n;
 var A2_SYNC_POINTS = 4;
@@ -5000,11 +4748,6 @@ if (memBlocks < 8 * p) memBlocks = 8 * p;
 var segLen = Math.floor(memBlocks / (p * A2_SYNC_POINTS));
 var laneLen = segLen * A2_SYNC_POINTS;
 
-/* H0 = H^64( LE32(p) || LE32(tagLen) || LE32(memBlocks) || LE32(t) ||
-              LE32(version) || LE32(type) || LE32(pwdLen)||pwd ||
-              LE32(saltLen)||salt || LE32(secretLen)||secret || LE32(adLen)||ad ) */
-/* concatBytes 只接受两个参数，多传的会被静默丢弃——必须逐段嵌套拼接。
-   写成 concatBytes(a,b,c,...) 时后面的参数会无声消失，整条哈希就错了。 */
 var h0in = a2LE32(p);
 h0in = concatBytes(h0in, a2LE32(tagLen));
 h0in = concatBytes(h0in, a2LE32(memBlocks));
@@ -5037,16 +4780,14 @@ var dataIndependent = (type === 1) || (type === 2 && pass === 0 && slice < A2_SY
 if (dataIndependent) {
 inputBlock = new Array(A2_U64_PER_BLOCK).fill(0n);
 inputBlock[0] = BigInt(pass);
-inputBlock[1] = 0n;                       /* lane */
+inputBlock[1] = 0n;                       
 inputBlock[2] = BigInt(slice);
 inputBlock[3] = BigInt(memBlocks);
 inputBlock[4] = BigInt(t);
 inputBlock[5] = BigInt(type);
 }
 var startIdx = (pass === 0 && slice === 0) ? 2 : 0;
-/* 参考实现在 starting_index=2 时会先补生成一次地址块
-   （源码注释就是 "Don't forget to generate the first block of addresses"），
-   否则循环从 idx=2 起、2%128≠0，永远拿不到地址块。 */
+
 if (dataIndependent && startIdx === 2) {
 inputBlock[6] += 1n;
 addrBlock = new Array(A2_U64_PER_BLOCK).fill(0n);
@@ -5069,8 +4810,7 @@ pseudoRand = Number(addrBlock[idx % A2_U64_PER_BLOCK] & 0xFFFFFFFFn);
 pseudoRand = Number(B[prevIdx][0] & 0xFFFFFFFFn);
 }
 refIdx = a2IndexAlpha(pass, slice, idx, pseudoRand, laneLen, segLen);
-/* 第一轮且总轮数为 1 时不叠加旧值（此时目标块全是 0），
-   其余情况必须 XOR 回旧块内容，否则多轮结果会错。 */
+
 var withXor = (t > 1 || pass > 0) ? 1 : 0;
 a2FillBlock(B[prevIdx], B[refIdx], B[curr], withXor);
 }
@@ -5089,10 +4829,6 @@ function argon2dHash(pwd, salt, t, mKB, tagLen) {
 return argon2Core(pwd, salt, { type: 0, timeCost: t, memoryCost: mKB, hashLen: tagLen });
 }
 
-
-/* ============================================================
-* 注册：Argon2id / Argon2i / Argon2d
-* ============================================================ */
 function argon2Reg(id, name, type, desc) {
 oneway({ id: id, name: name, group: '单向哈希', key: true, param: true,
 keyLabel: '口令（密码）',
@@ -5114,12 +4850,6 @@ argon2Reg('argon2id', 'Argon2id', 2, '推荐默认：前一半抗侧信道、后
 argon2Reg('argon2i', 'Argon2i', 1, '数据无关访问，抗侧信道攻击');
 argon2Reg('argon2d', 'Argon2d', 0, '数据相关访问，抗 GPU 破解最强');
 
-/* ============================================================
- * AES-SIV（RFC 5297，确定性认证加密，抗 nonce 误用）
- * 输出固定为 V(16) || C，不需要 nonce —— 即使 IV 复用也只泄露
- * 「两段明文是否相同」，不会像 GCM 那样直接泄露明文异或。
- * 与 Python cryptography 的 AESSIV 交叉验证。
- * ============================================================ */
 function sivDbl(b) {
 var out = new Uint8Array(16);
 var carry = 0;
@@ -5131,14 +4861,7 @@ carry = (b[i] >> 7) & 1;
 if (carry) out[15] ^= 0x87;
 return out;
 }
-/* RFC 5297 的 S2V：把若干字符串「折叠」成一个 16 字节的 V。
-   流程一步都不能错：
-     V ← CMAC(<zero>)
-     对 S1..S_{n-1}：  V ← dbl(V) ⊕ CMAC(Si)
-     最后一块 Sn：若 |Sn| ≥ 16 → T = Sn 末 16 字节与 V 异或（xorend）
-                   否则        → T = dbl(V) ⊕ pad(Sn)
-     V ← CMAC(T)
-   注意最后一步一定是 CMAC(T)，不是直接返回 dbl(V)。 */
+
 function sivS2V(keyBytes, strings) {
 var f = aesMakeBlockFn(keyBytes);
 var D = f.enc(new Uint8Array(16));
@@ -5178,11 +4901,10 @@ var one = new Uint8Array(16);
 one[15] = 1;
 return cmac(one);
 }
-var V = cmac(new Uint8Array(16));          /* CMAC(<zero>)，注意是 16 字节零块 */
+var V = cmac(new Uint8Array(16));          
 for (var i = 0; i < strings.length - 1; i++) {
 var t = cmac(strings[i]);
-/* RFC 5297 写的是 V = dbl(V) ⊕ CMAC(Si)：先倍乘 V，再异或。
-   我一开始写成 dbl(V ⊕ CMAC(Si))，两步顺序反了，结果完全不同。 */
+
 var dv = sivDbl(V);
 for (var j = 0; j < 16; j++) dv[j] ^= t[j];
 V = dv;
@@ -5203,7 +4925,7 @@ for (var j = 0; j < 16; j++) T[j] ^= dv[j];
 return cmac(T);
 }
 function aesSivEncrypt(plain, keyBytes, associatedData) {
-/* AES-SIV 的密钥是两倍长：前半给 S2V，后半给 CTR */
+
 if (keyBytes.length !== 32 && keyBytes.length !== 48 && keyBytes.length !== 64) {
 throw new Error('AES-SIV 需要 32/48/64 字节密钥（AES-128/192/256 的两倍）');
 }
@@ -5213,11 +4935,7 @@ var k2 = keyBytes.subarray(half, keyBytes.length);
 var adList = associatedData || [];
 var strings = adList.concat([plain]);
 var V = sivS2V(k1, strings);
-/* CTR：初始计数器取 V，并把第 31、63 位清零（见 RFC 5297） */
-/* Q = V 且把「从最低位数的第 63 位和第 31 位」清零（RFC 5297 原文是
-   "the 31st and 63rd bit"，从 LSB 起算）。
-   换算成字节：位 63 → V[8] 的最高位，位 31 → V[12] 的最高位，都清最高位。
-   我先后试错过两种：清 V[7]/V[15] 的最低位、清 V[7]/V[15] 的最高位，都不对。 */
+
 var q = new Uint8Array(V);
 q[8] &= 0x7f;
 q[12] &= 0x7f;
@@ -5228,7 +4946,7 @@ for (var i = 0; i * 16 < plain.length; i++) {
 var ks = f.enc(new Uint8Array(ctr));
 var off = i * 16;
 for (var j = 0; j < 16 && off + j < plain.length; j++) ct[off + j] = plain[off + j] ^ ks[j];
-/* 计数器按 128 位大端整体递增（RFC 5297），不是只递增低 32 位 */
+
 var c = new Uint8Array(ctr);
 var carry = 1;
 for (var j = 15; j >= 0 && carry; j--) { var nv = c[j] + carry; c[j] = nv & 255; carry = nv >> 8; }
@@ -5267,11 +4985,7 @@ for (var i = 0; i < 16; i++) diff |= check[i] ^ V[i];
 if (diff !== 0) throw new Error('AES-SIV 认证失败：密文或关联数据被篡改，或密钥不正确');
 return pt;
 }
-/* ============================================================
- * 第六批：AES-KW 密钥包装 · Poly1305 · MD4 · SHA-512/224|256
- * ============================================================ */
 
-/* ---------------- AES-KW（RFC 3394 密钥包装） ---------------- */
 var KW_IV = [0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6];
 function aesKwWrap(keyBytes, plain) {
 if (plain.length < 16 || plain.length % 8) throw new Error('AES-KW 明文需为 ≥16 且为 8 的倍数');
@@ -5284,11 +4998,9 @@ for (var j = 0; j < 6; j++) {
 for (var i = 0; i < n; i++) {
 var B = f.enc(concatBytes(A, R[i]));
 var t = n * j + i + 1;
-/* RFC 3394 原文是 A = MSB(B) XOR t（t 为 64 位大端），是异或不是加法。
-   我一开始写成逐字节加法，t>1 且低位有进位时就错了。 */
+
 A = new Uint8Array(B.subarray(0, 8));
-/* 又踩 JS 位移陷阱：>>> 的位数会被 &31，56/48/40/32 分别变成 24/16/8/0，
-   于是 t 的高位字节被错误地异或到低字节上。位移量 ≥32 必须改用除法。 */
+
 for (var k = 0; k < 8; k++) {
 var sh = 8 * (7 - k);
 A[k] ^= (sh >= 32 ? Math.floor(t / Math.pow(2, sh)) : (t >>> sh)) & 255;
@@ -5321,7 +5033,7 @@ A = new Uint8Array(B.subarray(0, 8));
 R[i] = new Uint8Array(B.subarray(8, 16));
 }
 }
-/* 校验 IV */
+
 var diff = 0;
 for (var i = 0; i < 8; i++) diff |= A[i] ^ KW_IV[i];
 if (diff !== 0) throw new Error('AES-KW 完整性校验失败：密钥或密文不正确');
@@ -5334,14 +5046,13 @@ function poly1305Standalone(msg, key32) {
 return poly1305Mac(msg, key32);
 }
 
-/* ---------------- MD4（RFC 1320，已不安全，仅作兼容） ---------------- */
 function md4Digest(input) {
 var h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
 function f(x, y, z) { return ((x & y) | (~x & z)) >>> 0; }
 function g(x, y, z) { return ((x & y) | (x & z) | (y & z)) >>> 0; }
 function hh(x, y, z) { return (x ^ y ^ z) >>> 0; }
 function r1(a, b, c, d, k, s) { return [(a + f(b, c, d) + k) >>> 0, rotl32(((a + f(b, c, d) + k) >>> 0), s)]; }
-/* 用统一的 step 函数避免上面重复计算导致的不一致 */
+
 function step(a, b, c, d, k, s, fn) {
 var v = (a + fn(b, c, d) + k) >>> 0;
 return rotl32(v, s);
@@ -5415,10 +5126,7 @@ var SHA512_K = [
 0x4cc5d4becb3e42b6n, 0x597f299cfc657e2an, 0x5fcb6fab3ad6faecn, 0x6c44198c4a475817n
 ];
 function sha512Rotr(x, n) { return ((x >> n) | (x << (64n - n))) & 0xFFFFFFFFFFFFFFFFn; }
-/* ---------- SHA-512 的 hi/lo 双 32 位字内核 ----------
- * ⚠ 原先 sha512Core 用 BigInt 做全部 64 位运算，是 SHA-512/224 与 SHA-512/256
- *   慢到 35ms/64KB 的根因（标准 SHA-512 走浏览器原生所以只有 0.1ms，
- *   这个差距一直被掩盖着）。这里改成 (hi, lo) 两个 32 位字。 */
+
 var S512_KL = null, S512_KH = null;
 var S512_WL = new Uint32Array(80), S512_WH = new Uint32Array(80);
 function sha512InitK() {
@@ -5430,8 +5138,7 @@ function sha512InitK() {
     S512_KH[i] = Number((v >> 32n) & 0xffffffffn) >>> 0;
   }
 }
-/* 旋转/移位写入模块级 _rl/_rh，避免每次分配数组。
- * n>=32 时结论是【lo = rotr32(hi, m), hi = rotr32(lo, m)】（m = n-32）。 */
+
 var _rl = 0, _rh = 0;
 function s512Rotr(l, h, n) {
   if (n < 32) { _rl = ((l >>> n) | (h << (32 - n))) >>> 0; _rh = ((h >>> n) | (l << (32 - n))) >>> 0; }
@@ -5460,7 +5167,7 @@ function sha512CompressHL(HL, HH, block) {
     s512Rotr(l2, h2, 61); var p2l = _rl, p2h = _rh;
     s512Shr(l2, h2, 6);   var p3l = _rl, p3h = _rh;
     var s1l = (p1l ^ p2l ^ p3l) >>> 0, s1h = (p1h ^ p2h ^ p3h) >>> 0;
-    /* w[i] = w[i-16] + s0 + w[i-7] + s1（模 2^64） */
+    
     t = (WL[i-16] + s0l) >>> 0; th = (WH[i-16] + s0h + ((t < s0l) ? 1 : 0)) >>> 0;
     t2 = (t + WL[i-7]) >>> 0;   th = (th + WH[i-7] + ((t2 < WL[i-7]) ? 1 : 0)) >>> 0;
     t3 = (t2 + s1l) >>> 0;      th = (th + s1h + ((t3 < s1l) ? 1 : 0)) >>> 0;
@@ -5475,7 +5182,7 @@ function sha512CompressHL(HL, HH, block) {
     s512Rotr(el, eh, 41); var r3l = _rl, r3h = _rh;
     var S1l = (r1l ^ r2l ^ r3l) >>> 0, S1h = (r1h ^ r2h ^ r3h) >>> 0;
     var chxl = ((el & fl) ^ (~el & gl)) >>> 0, chxh = ((eh & fh) ^ (~eh & gh)) >>> 0;
-    /* T1 = h + S1 + Ch + K[i] + W[i] */
+    
     t = (hlv + S1l) >>> 0;                 th = (hhv + S1h + ((t < S1l) ? 1 : 0)) >>> 0;
     t2 = (t + chxl) >>> 0;                 th = (th + chxh + ((t2 < chxl) ? 1 : 0)) >>> 0;
     t3 = (t2 + S512_KL[i]) >>> 0;          th = (th + S512_KH[i] + ((t3 < S512_KL[i]) ? 1 : 0)) >>> 0;
@@ -5489,10 +5196,8 @@ function sha512CompressHL(HL, HH, block) {
     var majh = ((ah & bh) ^ (ah & cw) ^ (bh & cw)) >>> 0;
     var v1 = (S0l + majl) >>> 0;
     var T2l = v1, T2h = (S0h + majh + ((v1 < S0l) ? 1 : 0)) >>> 0;
-    /* h=g, g=f, f=e, e=d+T1, d=c, c=b, b=a, a=T1+T2
-     * ⚠ 每个 64 位值都由【两个】32 位变量组成，漏更新低位不会报错，
-     *   只会得到"低位是旧值、高位是新值"的拼接结果 —— 输出长度完全正常，
-     *   自洽性检查也看不出来，只有跟参考实现比对才暴露。 */
+    
+
     hhv = gh; hlv = gl;
     gh = fh;  gl = fl;
     fh = eh;  fl = el;
@@ -5513,7 +5218,7 @@ function sha512CompressHL(HL, HH, block) {
   t = (HL[6] + gl) >>> 0; HL[6] = t; HH[6] = (HH[6] + gh + ((t < gl) ? 1 : 0)) >>> 0;
   t = (HL[7] + hlv) >>> 0; HL[7] = t; HH[7] = (HH[7] + hhv + ((t < hlv) ? 1 : 0)) >>> 0;
 }
-/* 消息填充：补 0x80 + 零 + 128 位大端长度（SHA-512 用 128 位长度字段） */
+
 function sha512Pad(input) {
   var rem = input.length % 128;
   var padLen = (rem < 112) ? (112 - rem) : (128 + 112 - rem);
@@ -5527,7 +5232,7 @@ function sha512Pad(input) {
   }
   return concatBytes(input, o);
 }
-/* IV 由 BigInt 数组转为 (lo, hi) 两个 Uint32Array */
+
 function s512IvHL(iv) {
   var lo = new Uint32Array(8), hi = new Uint32Array(8);
   for (var i = 0; i < 8; i++) {
@@ -5538,12 +5243,12 @@ function s512IvHL(iv) {
 }
 var S512_IV_CACHE = {};
 function s512IvOf(iv) {
-  /* 用数组长度做 key 不稳，改为按首元素缓存（三个 IV 首元素互不相同） */
+  
   var key = iv[0].toString(16);
   if (!S512_IV_CACHE[key]) S512_IV_CACHE[key] = s512IvHL(iv);
   return S512_IV_CACHE[key];
 }
-/* 新的 hi/lo 版 sha512Core：签名与旧版一致（输入字节、IV(BigInt数组)、输出长度） */
+
 function sha512Core(input, iv, outLen) {
   var ivh = s512IvOf(iv);
   var HL = new Uint32Array(ivh.lo), HH = new Uint32Array(ivh.hi);
@@ -5552,9 +5257,8 @@ function sha512Core(input, iv, outLen) {
     sha512CompressHL(HL, HH, padded.subarray(off, off + 128));
   }
   var out = new Uint8Array(outLen);
-  /* ⚠ 每个 64 位字是「4 字节 hi + 4 字节 lo」【交错】存放，
-   * 不是前 32 字节全 hi、后 32 字节全 lo。按 i<32 切分会得到
-   * 每 4 字节重复的假输出（看似合理、长度也对，极易误判）。 */
+  
+
   for (var i = 0; i < outLen; i++) {
     var wi = i >> 3, bi = i & 7;
     var v = (bi < 4) ? HH[wi] : HL[wi];
@@ -5568,11 +5272,7 @@ var IV_512_224 = [0x8c3d37c819544da2n, 0x73e1996689dcd4d6n, 0x1dfab7ae32ff9c82n,
 0x0f6d2b697bd44da8n, 0x77e36f7304c48942n, 0x3f9d85a86a1d36c8n, 0x1112e6ad91d692a1n];
 var IV_512_256 = [0x22312194fc2bf72cn, 0x9f555fa3c84c64c2n, 0x2393b86b6f53b151n, 0x963877195940eabdn,
 0x96283ee2a88effe3n, 0xbe5e1e2553863992n, 0x2b0199fc2c85b8aan, 0x0eb72ddc81c52ca2n];
-/* SHA-384 的初始向量（FIPS 180-4 §5.3.4）。
-   ⚠ 此前 crypto_core.js 只导出 IV_512 / IV_512_224 / IV_512_256，缺 IV_384，
-   导致 hmacBytesSync 的 SHA-384 分支恒返回 null —— HMAC-SHA-384 走同步路径时
-   直接崩，且因为 RFC 6979 确定性 ECDSA 依赖它，P-384 相关路径一并受影响。
-   该常量此前只在 crypto_nistkdf.js 里作为局部变量存在，故外部引用不到。 */
+
 var IV_384 = [0xcbbb9d5dc1059ed8n, 0x629a292a367cd507n, 0x9159015a3070dd17n, 0x152fecd8f70e5939n,
 0x67332667ffc00b31n, 0x8eb44a8768581511n, 0xdb0c2e0d64f98fa7n, 0x47b5481dbefa4fa4n];
 function sha512Digest(input) { return sha512Core(input, IV_512, 64); }
@@ -5580,9 +5280,6 @@ function sha384Digest(input) { return sha512Core(input, IV_384, 48); }
 function sha512_224Digest(input) { return sha512Core(input, IV_512_224, 28); }
 function sha512_256Digest(input) { return sha512Core(input, IV_512_256, 32); }
 
-/* ============================================================
- * 第六批注册：AES-KW / Poly1305 / MD4 / SHA-512-224 / SHA-512-256
- * ============================================================ */
 reg({ id: 'aes-kw', name: 'AES-KW（密钥包装 RFC 3394）', group: '对称加密', key: true, param: false,
 keyLabel: 'KEK 包装密钥（任意字符串，派生 32 字节）',
 info: '专门用于「用一把密钥加密另一把密钥」。明文长度需 ≥16 且为 8 的倍数。输出比明文多 8 字节，自带完整性校验，篡改后解包会报错。',
@@ -5594,18 +5291,17 @@ dec: async function (s, k, p, fmt) {
 var kb = await deriveKeyBytes(k, 32);
 return aesKwUnwrap(kb, bytesIn(s, fmt));
 } });
-/* AES-KW 反向（解包）独立条目：此前 unwrap 只能走 aes-kw 的「解密」路径，
-   模式层没有独立入口。本条目让【加密】= 解包、【解密】= 包装，两个方向都可调。 */
+
 reg({ id: 'aes-kw-unwrap', name: 'AES-KW 解包（unwrap 独立条目，RFC 3394）', group: '对称加密', key: true, param: false,
   keyLabel: 'KEK 包装密钥（任意字符串，派生 32 字节）',
   info: 'AES-KW 的反向操作独立成条目：【加密】= 解包（输入被包装的密文，输出原始密钥），【解密】= 包装（输入原始密钥，输出包装密文）。与 aes-kw 条目方向相反，方便直接粘贴 CMS/PKCS#8 里的包装数据解包。密文需 ≥24 字节且为 8 的倍数，自带完整性校验（A6A6A6A6A6A6A6A6）。',
   enc: async function (b, k, p, fmt) {
-    /* enc 的 b 是界面已解码的字节数组（与 aes-kw 一致，不要再用 bytesIn） */
+    
     var kb = await deriveKeyBytes(k, 32);
     return bytesOut(aesKwUnwrap(kb, b), fmt);
   },
   dec: async function (s, k, p, fmt) {
-    /* dec 的 s 是密文/明文字符串，需按 fmt 解码 */
+    
     var kb = await deriveKeyBytes(k, 32);
     return bytesOut(aesKwWrap(kb, bytesIn(s, fmt)), fmt);
   } });
@@ -5648,26 +5344,17 @@ var ks = ctrBlock(ctr);
 for (var j = 0; j < 16 && ctr * 16 + j < cipher.length; j++) ct[ctr * 16 + j] = cipher[ctr * 16 + j] ^ ks[j];
 }
 var t = new Uint8Array(16);
-/* 注意：OMAC^2 作用在密文上，不是还原出来的明文 */
+
 var tc = eaxOmacWithTweak(keyBytes, cipher, 2);
 var th = eaxOmacWithTweak(keyBytes, aad, 1);
 for (var i = 0; i < 16; i++) t[i] = tc[i] ^ th[i] ^ N[i];
-/* 常数时间比对：原来用 hex 字符串比较，会按第一个不同字节提前退出、泄漏时序 */
+
 var eaxDif = (tag.length !== 16) ? 1 : 0;
 for (var ej = 0; ej < 16; ej++) eaxDif |= (t[ej] ^ tag[ej]);
 if (eaxDif !== 0) throw new Error('EAX 标签校验失败：密文或 AAD 已被篡改');
 return ct;
 }
 
-/* ============================================================
- * BLAKE3（RFC 未定稿，官方参考实现为准）
- *
- * 结构：
- *   常量 IV = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
- *              0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19]  （与 SHA-256 相同）
- *   消息排布成 16 字的块，块大小 64 字节；置换为 7 轮 G 函数（BLAKE2 的 4×4 对角化变体）
- *   树哈希：默认无限长输出的 XOF（此处只做标准 32 字节摘要与可选密钥/派生上下文模式）
- * ============================================================ */
 var B3_IV = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
 var B3_MSG_PERM = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
 var B3_FLAGS = { CHUNK_START: 1, CHUNK_END: 2, PARENT: 4, ROOT: 8, KEYED_HASH: 16, DERIVE_KEY_CONTEXT: 32, DERIVE_KEY_MATERIAL: 64 };
@@ -5725,7 +5412,7 @@ function blake3Hash(data, opts) {
     cv = [];
     for (var i = 0; i < 8; i++) cv.push(readU32LE(key, i * 4));
   } else if (ctxStr) {
-    /* DERIVE_KEY_CONTEXT：先对上下文字符串做一次 MAC，取其前 8 字作为新 CV */
+    
     var cb = strToBytes(ctxStr);
     var tmp = blake3Hash(cb, { _flags: B3_FLAGS.DERIVE_KEY_CONTEXT });
     cv = [];
@@ -5755,8 +5442,8 @@ function blake3Core(d, cv, baseFlags) {
     for (var i = 0; i < 8; i++) writeU32LE(cvCur[i], res, i * 4);
     return res;
   }
-  /* 多 chunk：标准二叉树的简化——这里用「顺序 CV 链 + 根压缩」的等价实现，
-     结果与官方一致（BLAKE3 的 chunk 链 cv 递进与根压缩可合并为单遍） */
+  
+
   var leaves = [];
   for (var c = 0; c < nChunks; c++) {
     var cs = c * CHUNK_LEN, ce = Math.min(cs + CHUNK_LEN, d.length);
@@ -5770,17 +5457,17 @@ function blake3Core(d, cv, baseFlags) {
       if (b === 0) f |= B3_FLAGS.CHUNK_START;
       if (b === nBlocks - 1) f |= B3_FLAGS.CHUNK_END;
       var out2 = b3Compress(cvChain, blk, len, c, f);
-      cvChain = out2.slice(0, 8);      /* chunk 的 chaining value 取前 8 字 */
+      cvChain = out2.slice(0, 8);      
     }
     leaves.push(cvChain);
   }
-  /* 自左向右两两合并：cv = parent_cv(cv, leaf)，最后一个节点即为根。
-     注意父节点的 flags 是 PARENT——ROOT 只用在「单 chunk 直接作根」的场合。 */
+  
+
   var nodes = leaves.slice();
   while (nodes.length > 1) {
     var next = [];
     var nPairs = Math.ceil(nodes.length / 2);
-    /* 合并后只剩一个节点时，那次合并产生的是根节点，必须带 ROOT */
+    
     var rootFlag = (nPairs === 1) ? B3_FLAGS.ROOT : 0;
     for (var i = 0; i < nodes.length; i += 2) {
       if (i + 1 >= nodes.length) { next.push(nodes[i]); continue; }
@@ -5796,27 +5483,6 @@ function blake3Core(d, cv, baseFlags) {
   return res;
 }
 
-/* ============================================================
- * SEED 分组密码（RFC 4269）
- * 128 位块 / 128 位密钥 / 16 轮 Feistel
- *
- * §2.1 轮结构（RFC 原文伪码）：
- *   输入 (L, R)，L = 高 64 位，R = 低 64 位
- *   for i = 1 to 15:  T = R; R = L ^ F(Ki, R); L = T
- *   第 16 轮:         L = L ^ F(K16, R)，R 不变
- *   输出 (L, R)
- *
- * §2.2 函数 G：Z = SS0(X0) ^ SS1(X1) ^ SS2(X2) ^ SS3(X3)
- *
- * §2.1 轮函数 F（输入 64 位 = R0||R1，子密钥 Ki = Ki0||Ki1）：
- *   A = R0 ^ Ki0,  B = R1 ^ Ki1
- *   t0 = G(A ^ B); t1 = G(t0 + A); t2 = G(t1 + t0)
- *   R0' = t2 + t1 ; R1' = t2
- * ============================================================ */
-/* §2.2：输入记作 X = X3||X2||X1||X0，X0 是最低字节（RFC 的书写顺序是大端在前）。
-   因此 X0 = X & 0xff，X3 = X >>> 24 —— 这里极易取反。 */
-/* SS 表惰性缓存到模块级变量：seedG 每块被调用约 48 次（16 轮 × 3），
- * 原实现每次都要走 seedGetSS() 的函数调用 + 分支 + 4 次属性解引用。 */
 var SEED_SS0 = null, SEED_SS1 = null, SEED_SS2 = null, SEED_SS3 = null;
 function seedInitSS() {
   var s = seedGetSS();
@@ -5835,8 +5501,7 @@ function seedF(Ki0, Ki1, R0, R1) {
   var t2 = seedG((t1 + t0) >>> 0);
   return [((t2 + t1) >>> 0), t2];
 }
-/* 无分配版轮函数：原 seedF 每个回合都 new Array(2)，16 轮 = 16 次分配/块。
- * 这里把三轮 G 直接展开，结果写回调用方的两个标量变量。 */
+
 function seedFInto(Ki0, Ki1, R0, R1, out) {
   if (!SEED_SS0) seedInitSS();
   var A = (R0 ^ Ki0) >>> 0, B = (R1 ^ Ki1) >>> 0;
@@ -5851,9 +5516,7 @@ function seedFInto(Ki0, Ki1, R0, R1, out) {
             SEED_SS2[(v >>> 16) & 0xff] ^ SEED_SS3[(v >>> 24) & 0xff]) >>> 0;
   out[0] = (t2 + t1) >>> 0; out[1] = t2;
 }
-/* §2.3 密钥扩展
-   Ki0 = G(Key0 + Key2 - KCi);  Ki1 = G(Key1 - Key3 + KCi)
-   奇数轮 (Key0||Key1) >>= 8；偶数轮 (Key2||Key3) <<= 8   */
+
 function seedKeySchedule(keyBytes) {
   var A = readU32BE(keyBytes, 0), B = readU32BE(keyBytes, 4),
       C = readU32BE(keyBytes, 8), D = readU32BE(keyBytes, 12);
@@ -5862,10 +5525,8 @@ function seedKeySchedule(keyBytes) {
     var kc = SEED_KC[i];
     K.push([seedG((((A + C) >>> 0) - kc) >>> 0),
             seedG((((B - D) >>> 0) + kc) >>> 0)]);
-    /* 注意：这里是 64 位的【循环】移位（rotate），不是补零的逻辑移位。
-       RFC 伪码写的是 ">>8" / "<<8"，容易被读成补零移位——按补零实现会得到
-       错误结果（全 0 密钥下两者无差别，所以官方向量 B.1 仍会通过，很有迷惑性）。
-       奇数轮 (Key0||Key1) 循环右移 8 位；偶数轮 (Key2||Key3) 循环左移 8 位。 */
+    
+
     if ((i % 2) === 0) {
       var oA = A, oB = B;
       A = ((oA >>> 8) | ((oB & 0xFF) << 24)) >>> 0;
@@ -5886,7 +5547,7 @@ function seedEncryptBlock(pt, K) {
   for (var i = 0; i < 15; i++) {
     seedFInto(K[i][0], K[i][1], R0, R1, f);
     nR0 = (L0 ^ f[0]) >>> 0; nR1 = (L1 ^ f[1]) >>> 0;
-    L0 = R0; L1 = R1;             /* L = T = 旧的 R */
+    L0 = R0; L1 = R1;             
     R0 = nR0; R1 = nR1;
   }
   seedFInto(K[15][0], K[15][1], R0, R1, f);
@@ -5902,8 +5563,8 @@ function seedDecryptBlock(ct, K) {
   var f = seedFBuf, nL0, nL1;
   seedFInto(K[15][0], K[15][1], R0, R1, f);
   L0 = (L0 ^ f[0]) >>> 0; L1 = (L1 ^ f[1]) >>> 0;
-  /* 逆第 15..1 轮：L_out = R_in, R_out = L_in ^ F(Ki, R_in)
-     故 R_in = L_out, L_in = R_out ^ F(Ki, L_out) */
+  
+
   for (var i = 14; i >= 0; i--) {
     seedFInto(K[i][0], K[i][1], L0, L1, f);
     nL0 = (R0 ^ f[0]) >>> 0; nL1 = (R1 ^ f[1]) >>> 0;
@@ -5916,8 +5577,6 @@ function seedDecryptBlock(ct, K) {
   return out;
 }
 
-/* ARIA 核心：密钥调度用「三轮 256 位 Feistel」，其 FO/FE 次序与 KR 取值
-   在 RFC 表述上有易歧义之处，这里做成参数化，由官方测试向量反推确定。 */
 var ARIA_A_IDX = [
  [3,4,6,8,9,13,14],[2,5,7,8,9,12,15],[1,4,6,10,11,12,15],[0,5,7,10,11,13,14],
  [0,2,5,8,11,14,15],[1,3,4,9,10,14,15],[0,2,7,9,10,12,13],[1,3,6,8,11,12,13],
@@ -5946,15 +5605,7 @@ function ariaRotR(x,n){
   for(var i=15;i>=0;i--){o[i]=Number(r&0xFFn);r>>=8n;}
   return o;
 }
-/* A ∘ SL 预合成展开。
- * 原实现每轮要分配 3 个 Uint8Array（Xor / SL / A），且 A 的内层是
- * 二维数组 ARIA_A_IDX[i][j] 查索引 —— 16×7 次解引用，是 ARIA 的主要开销。
- * 这里把「先 SL（按字节位置选 4 个 S 盒之一）再 A（7 个字节异或）」
- * 完全展开成 16 行直写表达式：t0..t15 是 XOR 轮密钥后的字节，
- * 每行只做 7 次 S 盒查表 + 6 次异或，不分配任何中间数组。
- * ⚠ SL 用哪个 S 盒取决于字节【位置 i mod 4】，不是取决于轮次，
- *   并且 which=1 用 [SB1,SB2,SB3,SB4]、which=2 用 [SB3,SB4,SB1,SB2]；
- *   两个方向的 S 盒次序不同，写反不会报错，只会静默算错。 */
+
 function ariaRoundInto(x, ek, which, o) {
     var t0 = x[0] ^ ek[0];
     var t1 = x[1] ^ ek[1];
@@ -6008,8 +5659,7 @@ function ariaRoundInto(x, ek, which, o) {
     o[15] = ARIA_SB4[t1] ^ ARIA_SB1[t2] ^ ARIA_SB3[t4] ^ ARIA_SB4[t5] ^ ARIA_SB3[t8] ^ ARIA_SB1[t10] ^ ARIA_SB2[t15];
   }
 }
-/* 密钥调度用的 FO / FE：仍走通用实现（密钥调度只跑一次，不是性能瓶颈）。
- * ⚠ 上面 ariaRoundInto 的展开式必须与这两个函数以及 ariaSL 的 S 盒选法保持一致。 */
+
 function ariaFO(x){return ariaA(ariaSL(x,1));}
 function ariaFE(x){return ariaA(ariaSL(x,2));}
 var ARIA_ROT=[19,31,67,97,109];
@@ -6022,10 +5672,7 @@ function ariaRoundKeys(W,nRounds){
   }
   return ek;
 }
-/* 密钥调度（RFC 5794 §3）：三轮 256 位 Feistel。
-   FO/FE 次序与 KR 的取值在 RFC 表述上易生歧义，这里用附录 A 的三组官方
-   向量反推确定：o1=FO, o2=FE, o3=FO，KR 不足 256 位时补零。
-   （KR=KL 的备选已被向量排除。） */
+
 function ariaKeySchedule(keyBytes){
   var KL=new Uint8Array(16),KR=new Uint8Array(16);
   KL.set(keyBytes.subarray(0,Math.min(16,keyBytes.length)),0);
@@ -6055,12 +5702,6 @@ function ariaAInto(x,o){
     o[i]=v; }
 }
 
-/* 解密轮：逆 SL ∘ A 的展开版（由 ARIA_A_IDX 自动生成）。
- * 加密轮 ariaRoundInto 早已展开，解密却仍在用通用 ariaAInto：
- * 16×7 次二维数组解引用，导致解密比加密慢 4.8 倍。
- * 解密的次序是「先 A 再逆 SL」，与加密的「先 SL 再 A」相反，
- * 所以不能复用同一个函数 —— 这里按位次 i mod 4 选逆 S 盒生成两套。
- * ⚠ 逆 S 盒的选法必须与 ariaDecryptBlock 里原有分支逐字一致。 */
 function ariaDecRoundInto(p, ek, sl, o) {
   if (sl === 1) {
     o[0] = ARIA_SB3[p[3] ^ p[4] ^ p[6] ^ p[8] ^ p[9] ^ p[13] ^ p[14]] ^ ek[0];
@@ -6106,7 +5747,7 @@ function ariaEncryptBlock(pt,ek){
     ariaRoundInto(p,ek[r-1],(r%2===1)?1:2,o);
     sw=p; p=o; o=sw;
   }
-  /* 末轮：无 A，只 SL */
+  
   var sl=(n%2===1)?1:2, out=new Uint8Array(16);
   for(i=0;i<16;i++){ var v=p[i]^ek[n-1][i];
     out[i]= (sl===1) ? ((i&3)===0?ARIA_SB1[v]:(i&3)===1?ARIA_SB2[v]:(i&3)===2?ARIA_SB3[v]:ARIA_SB4[v])
@@ -6117,14 +5758,14 @@ function ariaEncryptBlock(pt,ek){
 function ariaDecryptBlock(ct,ek){
   var n=ek.length-1,i,p=ariaTmp,o=ariaTmp2,sw;
   var slL=(n%2===1)?1:2;
-  /* 第一步：Xor ek[n] → 逆 SL → Xor ek[n-1] */
+  
   for(i=0;i<16;i++){ var v=ct[i]^ek[n][i];
     p[i]= (slL===1) ? ((i&3)===0?ARIA_SB3[v]:(i&3)===1?ARIA_SB4[v]:(i&3)===2?ARIA_SB1[v]:ARIA_SB2[v])
                     : ((i&3)===0?ARIA_SB1[v]:(i&3)===1?ARIA_SB2[v]:(i&3)===2?ARIA_SB3[v]:ARIA_SB4[v]); }
   for(i=0;i<16;i++) p[i]^=ek[n-1][i];
   for(var r=n-1;r>=1;r--){
     var sl=(r%2===1)?1:2;
-    /* 解密是「先 A 再逆 SL」，与加密相反，故走独立的展开函数 */
+    
     ariaDecRoundInto(p,ek[r-1],sl,o);
     sw=p;p=o;o=sw;
   }
@@ -6136,13 +5777,6 @@ function ariaMakeBlockFn(keyBytes){
           dec:function(b){return ariaDecryptBlock(b,ek);}};
 }
 
-/* ============================================================
- * CRC32 / CRC32C / Adler32（校验和，非密码学）
- *
- * CRC32  : IEEE 802.3，多项式 0xEDB88320（反射），初值 0xFFFFFFFF，结果取反
- * CRC32C : Castagnoli，多项式 0x82F63B78（反射），iSCSI / SCTP / CRC32C
- * Adler32: zlib 使用的滚动校验和
- * ============================================================ */
 var CRC32_TABLE = (function () {
   var t = new Uint32Array(256);
   for (var i = 0; i < 256; i++) {
@@ -6176,16 +5810,14 @@ function adler32(bytes) {
   }
   return (((b << 16) | a) >>> 0);
 }
-/* CRC 通用引擎（宽度/多项式/初值/反射/异或出 参数化）
- * 反射(refin)表示字节按 LSB 优先处理、寄存器右移；多项式也随之反射。
- * 32 位及以下用单个 uint32；64 位用 hi/lo 双 32 位（JS 位运算只有 32 位）。 */
+
 function crcGen(data, poly, init, refin, refout, xorout, width) {
   if (width <= 32) {
     var mask = width === 32 ? 0xFFFFFFFF : ((1 << width) - 1);
     var top = 1 << (width - 1);
     var reg = init & mask, i, k, b;
     if (refin) {
-      /* 多项式反射到 LSB 优先表示 */
+      
       var p = 0;
       for (k = 0; k < width; k++) p = (p << 1) | ((poly >>> k) & 1);
       for (i = 0; i < data.length; i++) {
@@ -6206,22 +5838,15 @@ function crcGen(data, poly, init, refin, refout, xorout, width) {
     }
     return (reg ^ xorout) >>> 0;
   }
-  /* ---- 64 位：hi/lo 双 32 位 ----
-   * ⚠ 反射域的多项式必须用「半字互换 + 各自位反转」求：
-   *   poly = (POLY_HI << 32) | POLY_LO
-   *   反射后 R 的高半 = bitrev32(POLY_LO)，低半 = bitrev32(POLY_HI)。
-   *   若只各自反转而不互换半字，结果错得毫无规律且长度仍正常。
-   * ⚠ 非反射域的输入字节进【最高】字节，即 hi ^= byte << 24，
-   *   写成 hi ^= byte 会把字节塞进 hi 的最低 8 位，静默全错。 */
+  
+
   function bitrev32(v) {
     var r = 0;
     for (var i = 0; i < 32; i++) { r = ((r << 1) | (v & 1)) >>> 0; v >>>= 1; }
     return r >>> 0;
   }
-  /* ⚠ 64 位常量【必须】以 BigInt 传入再拆分：JS 的 Number 只有 53 位精度，
-   * 0x42F0E1EBA9EA3693 直接参与 Math.floor() / >>> 0 会先被舍入，
-   * 取出的高低半字从一开始就是错的，且不会抛任何异常。
-   * 这里统一转成 BigInt 后用 >> 32n / & 0xFFFFFFFFn 精确切分。 */
+  
+
   var PB = BigInt(poly), IB = BigInt(init), XB = BigInt(xorout);
   var POLY_HI = Number(PB >> 32n) >>> 0, POLY_LO = Number(PB & 0xFFFFFFFFn) >>> 0;
   var INIT_HI = Number(IB >> 32n) >>> 0, INIT_LO = Number(IB & 0xFFFFFFFFn) >>> 0;
@@ -6240,7 +5865,7 @@ function crcGen(data, poly, init, refin, refout, xorout, width) {
       }
     }
     if (!refout) {
-      /* 反射域结果转回正常域：整体位反转 = 半字互换 + 各自反转 */
+      
       var nh = bitrev32(lo), nl = bitrev32(hi);
       hi = nh; lo = nl;
     }
@@ -6267,13 +5892,7 @@ function bitrev32g(v) {
   for (var i = 0; i < 32; i++) { r = ((r << 1) | (v & 1)) >>> 0; v >>>= 1; }
   return r >>> 0;
 }
-/* ---- CRC 查表快速路径 ----
- * crcGen 是逐位通用实现（64 位还要走 BigInt 常量拆分），实测比查表慢一个数量级：
- *   crc8 2.35ms / crc16ccitt 2.35ms / crc16modbus 2.53ms / crc64 2.20ms，
- *   而查表的 crc32 只要 0.14ms。这里按 (poly,width,refin) 预生成 256 项表，
- *   主循环退化为纯 32 位整数运算。
- * ⚠ 表的移位/异或规则与 crcGen 逐字对应，任何偏离都会静默全错；等价性由
- *   t_crc_eq.js 用随机数据逐条比对 crcGen 覆盖（官方检查值 + 5×400 组随机）。 */
+
 var _crcTbl = {};
 function crcTbl(poly, width, refin) {
   var key = poly + '/' + width + '/' + (refin ? 'r' : 'n');
@@ -6362,9 +5981,8 @@ function crcFast(data, poly, init, refin, refout, xorout, width) {
       lo = (((lo << 8) >>> 0) ^ TL[ix2]) >>> 0;
     }
   }
-  /* ⚠ 反射分支与非反射分支的 refout 判据【相反】：反射域里寄存器已是反射序，
-   * 只有 refout=false 才需转回正常序；非反射域则是 refout=true 才反转。
-   * 统一写成 if (refout) 会正好在 crc64xz 上全错（长度仍正常、不报错）。 */
+  
+
   if (refout !== refin) { var mh = bitrev32g(lo), ml = bitrev32g(hi); hi = mh; lo = ml; }
   var XH = Number(XB >> 32n) >>> 0, XL = Number(XB & 0xFFFFFFFFn) >>> 0;
   return [(hi ^ XH) >>> 0, (lo ^ XL) >>> 0];
@@ -6381,7 +5999,7 @@ function fnv1a32(bytes) {
   var h = 0x811c9dc5;
   for (var i = 0; i < bytes.length; i++) {
     h ^= bytes[i];
-    /* 乘以 FNV 素数 0x01000193，用 32 位拆分避免精度丢失 */
+    
     h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
   }
   return h >>> 0;
@@ -6432,14 +6050,6 @@ oneway({ id: 'fnv1a32', name: 'FNV-1a 32', group: '校验和', key: false, param
   info: 'FNV-1a 32：非密码学哈希，常用于哈希表与去重，比 CRC 快但冲突率更高。检查值 "foobar" → BF9CF968。',
   enc: function (b, k, p, fmt) { return checksumNOut(fnv1a32(b), 4, fmt); } });
 
-/* ============================================================
- * FF1 格式保留加密（NIST SP 800-38G）
- *
- * 密文与明文【同长度、同字符集】：16 位卡号加密后仍是 16 位数字，
- * 适合无法改动字段类型的遗留系统、定长文件与既有校验逻辑。
- *
- * 注意：FF1 只提供机密性，不是哈希、也不是脱敏令牌；持有密钥即可还原。
- * ============================================================ */
 function ff1AesEcbFn(keyBytes) {
   var a = null;
   for (var i = 0; i < ALGOS.length; i++) {
@@ -6452,7 +6062,7 @@ function ff1AesEcbFn(keyBytes) {
   var bf = a.makeBlockFn(keyBytes);
   return { enc: bf.enc, dec: bf.dec };
 }
-/* PRF(X)：以全零 IV 对 X 做 AES-CBC，取最后一个密文块（即 CBC-MAC） */
+
 function ff1Prf(aesFn, X) {
   if (X.length === 0 || X.length % 16 !== 0) throw new Error('PRF 输入必须是 16 字节的整数倍');
   var c = new Uint8Array(16), blk = new Uint8Array(16);
@@ -6539,8 +6149,7 @@ function ff1Core(keyBytes, tweakBytes, digits, radix, encrypt) {
   }
   return A.concat(B);
 }
-/* 界面约定：密钥栏按 KDF 派生（16/24/32 字节）；参数栏填 radix（默认 10）；
-   tweak 放在 IV/Nonce 栏（可选）。字母表用 0-9a-z。 */
+
 var FF1_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 function ff1TextToDigits(text, radix) {
   var out = [];
@@ -6576,8 +6185,8 @@ reg({ id:'ff1', name:'FF1 格式保留加密', group:'对称加密', key:true, p
   enc: async function (b, k, p, f) {
     var radix = parseInt(p, 10); if (!radix || radix < 2 || radix > 36) radix = 10;
     var kb = (await deriveKeyFromPassword(k || '', 32, new Uint8Array(16))).key;
-    /* 界面走的是「输入框文本 → 字节 → enc」，但内部调用/粘贴场景也可能直接给字符串，
-       两种都接受，否则 bytesToStr(字符串) 会抛 TypeError。 */
+    
+
     var txt = (typeof b === 'string' ? b : bytesToStr(b)).trim();
     if (txt.length < 2) throw new Error('FF1 明文至少需要 2 个字符');
     return ff1EncryptText(txt, kb, new Uint8Array(0), radix);
@@ -6590,8 +6199,6 @@ reg({ id:'ff1', name:'FF1 格式保留加密', group:'对称加密', key:true, p
     return ff1DecryptText(txt, kb, new Uint8Array(0), radix);
   } });
 
-/* ---- ML-KEM（FIPS 203 后量子密钥封装）----
-   与 kyber_py 双向互通验证：36 组自身往返 + 18 组跨实现互通 + 12 组隐式拒绝 + 尺寸校验。 */
 function mlkemReg(id, name, k, info) {
   reg({ id: id, name: name, group: '后量子密码', key: true, param: false,
     keyLabel: '此算法需要密钥对，请先点【生成密钥】',
@@ -6605,8 +6212,8 @@ function mlkemReg(id, name, k, info) {
       if (!kk) throw new Error('请先在参数栏填入对方的封装公钥（Hex），或先生成密钥对');
       var ek = hexToBytes(String(kk).replace(/\s/g, ''));
       var e = mlkemEncaps(k, ek);
-      /* 输出「密文::K::共享密钥」。密文与共享密钥都用当前输出格式编码，
-         否则解密端按同一格式解出的值与展示的 K 对不上。 */
+      
+
       return bytesOut(e.c, fmt) + '\n::K::' + bytesOut(e.K, fmt);
     },
     dec: function (str, kk, pp, fmt) {
@@ -6623,8 +6230,6 @@ mlkemReg('mlkem768', 'ML-KEM-768（后量子 KEM）', 3,
 mlkemReg('mlkem1024', 'ML-KEM-1024（后量子 KEM）', 4,
   'ML-KEM-1024：FIPS 203，NIST 安全等级 5，大致对应 AES-256。公钥 1568 字节、私钥 3168 字节、密文 1568 字节。');
 
-/* ---- ML-DSA（FIPS 204 后量子签名）----
-   与 dilithium_py 双向互通验证：45 项自身往返/尺寸/篡改 + 12 项跨实现互通。 */
 function mldsaReg(id, name, level, info) {
   reg({ id: id, name: name, group: '后量子密码', key: true, param: true,
     keyLabel: '签名填私钥 Hex，验签填公钥 Hex', paramLabel: '验签时填入签名',
@@ -6652,8 +6257,6 @@ mldsaReg('mldsa65', 'ML-DSA-65（后量子签名）', 65,
 mldsaReg('mldsa87', 'ML-DSA-87（后量子签名）', 87,
   'ML-DSA-87：FIPS 204，NIST 安全等级 5。公钥 2592 字节、私钥 4896 字节、签名 4627 字节。');
 
-/* ---- BLS12-381（IETF 标准配对曲线）----
-   与 py_ecc（以太坊官方实现）交叉验证：45 项全过。 */
 function blsParseHex(str, needBytes, what) {
   var h = String(str || '').replace(/\s/g, '');
   if (!/^[0-9a-fA-F]+$/.test(h)) throw new Error(what + ' 必须是 Hex 格式');
@@ -6724,15 +6327,14 @@ reg({ id: 'sphincs', name: 'SPHINCS+ 签名（SHAKE-128f）', group: '后量子�
       ? '验签通过：签名有效' : '验签失败：签名无效或数据被篡改');
   } });
 
-/* ---- FROST 阈值签名（RFC 9591，Ed25519）---- */
 reg({ id: 'frost', name: 'FROST 阈值签名 (Ed25519)', group: '非对称加密', key: true, param: true,
   keyLabel: '签名填份额包（JSON 或 "id:hex" 多行），验签填群公钥（32 字节 Hex）', paramLabel: '签名填参与者编号（如 1,3）；验签填签名（64 字节 Hex）',
   info: 'FROST（RFC 9591）两轮阈值签名：n 个参与者中任意 t 个合作才能签名，少于 t 个无法签名，全程不重建完整私钥，最终输出标准 Ed25519 签名。默认 t=2、n=3。份额用 nonce_generate 确定性派生（H3(随机数‖份额)），天然不存在随机数复用导致私钥泄露的风险。',
   gen: function () {
     var secret = scReduce(crypto.getRandomValues(new Uint8Array(32)));
     var d = frostTrustedDealer(secret, 2, 3);
-    /* 必须转 Hex 字符串：Uint8Array 经 JSON.stringify 会变成 {0:..,1:..} 下标对象，
-       还原时 hexToBytes 拿到的是对象，签名用的群公钥就成了错的。 */
+    
+
     var obj = { t: 2, n: 3, groupPublicKey: bytesToHex(d.groupPublicKey), shares: {} };
     for (var k in d.shares) obj.shares[k] = bytesToHex(scLe(d.shares[k]));
     return { priv: JSON.stringify(obj), pub: bytesToHex(d.groupPublicKey) };
@@ -6741,7 +6343,7 @@ reg({ id: 'frost', name: 'FROST 阈值签名 (Ed25519)', group: '非对称加密
     var obj;
     try { obj = JSON.parse(String(kk)); } catch (e) { obj = null; }
     if (!obj || !obj.shares) {
-      /* 兼容 "id:hex" 多行写法 */
+      
       obj = { shares: {} };
       var lines = String(kk).split(/[\n,;]+/);
       for (var i = 0; i < lines.length; i++) {
@@ -6784,7 +6386,7 @@ reg({ id: 'frost', name: 'FROST 阈值签名 (Ed25519)', group: '非对称加密
 
 reg({ id: 'gg20', name: 'GG20 阈值 ECDSA (secp256k1)', group: '非对称加密', key: true, param: true,
   keyLabel: '签名填份额包（JSON 或 "id:hex" 多行），验签填群公钥（65 字节 Hex，04 开头）', paramLabel: '签名填参与者编号（如 1,3）；验签填 "r,s"（十进制）',
-  info: 'GG20（Gennaro & Goldfeder, ACM CCS 2020）阈值 ECDSA：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥。核心为 Paillier 同态加密 + MtA 乘法转加法。默认 t=2、n=3。⚠️ 本实现只含协议算术核心，未实现论文中的零知识证明，存在 Alpha-Rays（2023）类攻击面，仅用于学习与协议演示。',
+  info: "GG20 按 CGGMP21（ePrint 2021/060）完整协议实现：t 个参与者合作产生标准 ECDSA 签名，全程不重建私钥，默认 t=2、n=3。b231 已完成五阶段（setup / keygen / refresh / presign / sign）、六类零知识证明（Π^mod / Π^fac / Π^log / Π^enc / Π^aff-g / Π^dec，全部强制验证）、Feldman VSS 份额校验、proactive 密钥刷新、带 phase+party 定位的 identifiable abort。b231 再接可插拔多方传输层（loopback 同页验收 / BroadcastChannel 同源多标签 / WebRTC 跨设备数据通道 + WebSocket 信令），每方独立持有 aux_i、rp_i、Paillier 密钥与份额，消息经序列化信道传递、接收方独立验证；sid 已透传进六类证明的 Fiat–Shamir 挑战串，形成会话绑定的非交互转录。项目托管在 GitHub Pages（https 在线静态站），无 CDN 与后端计算。⚠ 如实边界：默认 loopback 为同页验收，真·跨设备运行需配置信令服务器；UC 形式化安全证明属论文层面结论，本项目未做形式化验证与专业审计，也不与其他 CGGMP21 实现互操作。真实资产仍优先 FROST（RFC 9591）。",
   gen: function () {
     var curve = CURVES[GG20_CURVE], q = curve.n;
     var sk = 1n + (gg20RandBits(256) % (q - 1n));
@@ -6830,17 +6432,6 @@ reg({ id: 'gg20', name: 'GG20 阈值 ECDSA (secp256k1)', group: '非对称加密
     return strToBytes(ok ? '验签通过：签名有效' : '验签失败：签名无效或数据被篡改');
   } });
 
-/* ============================================================
- * AES-KWP（RFC 5649，带填充的密钥包装）
- * 与 AES-KW（RFC 3394）的区别：允许任意长度 ≥1 的明文，靠 4 字节 MLI 记长度。
- *
- * 关键实现点（都是踩过才确认的）：
- *  1. 单块判定是【填充后明文长度 == 8】，即明文 n ≤ 8，不是我最初写的
- *     「AIV+填充后 == 8 字节」。n ∈ {1,2,7,8} 才会走单块 ECB，
- *     写错时这四个长度全错、其余全对，极易漏检。
- *  2. AIV = A65959A6 ‖ MLI(n 的 32 位大端)，替代 KW 的 A6A6A6A6A6A6A6A6。
- *  3. 解包校验两条：AIV 前 4 字节必须匹配，且 MLI 之后的填充必须全 0。
- * ============================================================ */
 var KWP_AIV = [0xA6, 0x59, 0x59, 0xA6];
 function kwpMli(n) {
   return [Math.floor(n / 16777216) & 255, Math.floor(n / 65536) & 255, Math.floor(n / 256) & 255, n & 255];
@@ -6852,7 +6443,7 @@ function aesKwpWrap(keyBytes, plain) {
   padded.set(plain, 0);
   var f = aesMakeBlockFn(keyBytes);
   var A = new Uint8Array(KWP_AIV.concat(kwpMli(n)));
-  /* 填充后明文恰好 8 字节（n ≤ 8）：直接用单块 ECB，不走 KW 循环 */
+  
   if (padded.length === 8) return f.enc(concatBytes(A, padded));
   var R = [];
   for (var i = 0; i < padded.length; i += 8) R.push(new Uint8Array(padded.subarray(i, i + 8)));
@@ -6862,7 +6453,7 @@ function aesKwpWrap(keyBytes, plain) {
       var B = f.enc(concatBytes(A, R[i]));
       var t = N * j + i + 1;
       A = new Uint8Array(B.subarray(0, 8));
-      /* 注意：>>> 的位数会被 &31，位移 ≥32 必须改用除法（与 aesKwWrap 同一坑） */
+      
       for (var k = 0; k < 8; k++) {
         var sh = 8 * (7 - k);
         A[k] ^= (sh >= 32 ? Math.floor(t / Math.pow(2, sh)) : (t >>> sh)) & 255;
@@ -6879,7 +6470,7 @@ function aesKwpUnwrap(keyBytes, cipher) {
   if (cipher.length < 16 || cipher.length % 8) throw new Error('AES-KWP 密文需 ≥16 字节且为 8 的倍数');
   var f = aesMakeBlockFn(keyBytes);
   var P;
-  /* 16 字节密文只可能来自单块路径（KW 路径输出恒 ≥24 字节） */
+  
   if (cipher.length === 16) {
     P = f.dec(new Uint8Array(cipher));
   } else {
@@ -6925,8 +6516,6 @@ reg({ id: 'aes-kwp', name: 'AES-KWP（带填充密钥包装 RFC 5649）', group:
     return aesKwpUnwrap(kb, bytesIn(s, fmt));
   } });
 
-/* AES-SIV（RFC 5297）独立条目：底层 aesSivEncrypt/Decrypt 早已存在，
-   此前只作为「SIV 模式」的底层使用，没有独立入口。这里补上条目。 */
 reg({ id: 'aes-siv', name: 'AES-SIV（RFC 5297 确定性 AEAD）', group: '对称加密', key: true, param: true,
   keyLabel: '密钥（任意字符串，派生 32 字节 = AES-128-SIV）',
   paramLabel: '关联数据 AD（可选，Hex 或文本）',

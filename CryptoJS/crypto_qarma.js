@@ -23,30 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ==========================================================================
- * QARMA-64 —— 轻量可调分组密码（tweakable block cipher）
- * --------------------------------------------------------------------------
- * 出处：Avanzi, "The QARMA Block Cipher Family" (IACR ePrint 2016/444)，
- *   ToSC 2017。ARMv8.3-A 指针认证（PAC）即基于 QARMA-64。
- *
- * 参照物（两个相互独立的实现，结论一致）：
- *   ① Phantom1003/QARMA64 的 C 参考实现（含论文 check_box 自测向量）
- *   ② dkales/qarma64-python 的 Python 参考实现（期望值与 ① 的 sbox0 一致）
- *   本实现以 ① 编译出的二进制为差分裁判。
- *
- * 参数：块 64 位、密钥 128 位（w0‖k0）、tweak 64 位、轮数 r ∈ {5,6,7}。
- *   密钥栏布局：w0(8B) ‖ k0(8B) ‖ tweak(8B) = 24 字节。
- *   （与 SKINNY 一样，把 tweak 并入 tweakey，因为引擎的 makeBlockFn 只有密钥通道。）
- *
- * ⚠ 四个易错点（改前先跑 testscript/t_qarma.js）：
- *   1. 64 位一律用 BigInt。第一版用 Number + Math.pow(256,7)，而 256^7 ≈ 7.2e16
- *      已超出 2^53 安全整数范围，nibble 提取静默丢精度——不报错，只算错。
- *   2. cell 索引是大端：cell[0] 是最高字节的高 nibble，cell[15] 是最低字节的低 nibble。
- *      AddRoundTweakey 用 (tk >> (4*(15-i))) & 0xF，与之一致；写反不报错、只静默算错。
- *   3. MixColumns 的 M 含 0 项，必须跳过（b==0 时不贡献），不能当 rot(a,0) 参与 XOR。
- *   4. forward/backward 在 r==0 那轮**不做** ShuffleCells + MixColumns（短轮），
- *      但中间轮的 forward/backward 传 r=1，是**做**的。
- * ========================================================================== */
+
 (function () {
   var M = [0, 1, 2, 1,
            1, 0, 1, 2,
@@ -56,7 +33,7 @@
   var T_INV  = [0, 5, 15, 10, 13, 8, 2, 7, 11, 14, 4, 1, 6, 3, 9, 12];
   var H_PERM = [6, 5, 14, 15, 0, 1, 2, 3, 7, 12, 13, 4, 8, 9, 10, 11];
   var H_INV  = [4, 5, 6, 7, 11, 1, 0, 8, 12, 13, 14, 15, 9, 10, 2, 3];
-  /* sbox2 = PRINCE family 轻量 S 盒，QARMA-64 实际采用（论文另给 sbox0/sbox1） */
+  
   var SBOX = [11, 6, 8, 15, 12, 0, 9, 14, 3, 7, 4, 5, 13, 2, 1, 10];
   var SBOX_INV = (function () {
     var r = new Uint8Array(16);
@@ -69,7 +46,7 @@
             0x452821E638D01377n, 0xBE5466CF34E90C6Cn,
             0x3F84D5B5B5470917n, 0x9216D5D98979FB1Bn];
   var MASK64 = 0xFFFFFFFFFFFFFFFFn;
-  /* LFSR 更新的单元下标（forward/backward 两处相同，勿删减） */
+  
   var LFSR_IDX = [0, 1, 3, 4, 8, 11, 13];
 
   function b2u64(b, off) {
@@ -83,11 +60,11 @@
     for (var i = 7; i >= 0; i--) { b[i] = Number(v & 0xffn); v >>= 8n; }
     return b;
   }
-  /* ⚠ 是 ROTR 不是 ROTL：C 参考实现写 ((w0>>1)|(w0<<63))，Python 参考实现同样。
-     第一版写成 ROTL，官方向量 3 条 + 差分全错（第 123 批）。 */
+  
+
   function rotr1(v) { return ((v >> 1n) | (v << 63n)) & MASK64; }
 
-  /* 64 位 → 16 个 nibble（cell[0] 为最高字节的高 nibble） */
+  
   function t2c(v) {
     var c = new Uint8Array(16), j, by;
     for (j = 0; j < 8; j++) {

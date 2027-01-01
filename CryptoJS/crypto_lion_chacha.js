@@ -23,35 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * LION(SHA-160,RC4,64) / ChaCha_RNG
- * ------------------------------------------------------------
- * 实现与向量均取自 Botan 2.19.5：
- *   src/tests/data/block/lion.vec        LION 官方向量（1 组）
- *   src/tests/data/rng/chacha_rng.vec    ChaCha_RNG 官方向量（21 组）
- * 语义逐行照官方 C++ 源码：
- *   src/lib/block/lion/lion.cpp + lion.h
- *   src/lib/rng/chacha_rng/chacha_rng.cpp + chacha_rng.h
- *   src/lib/rng/stateful_rng/stateful_rng.cpp
- *   src/lib/stream/rc4/rc4.cpp（SKIP=0，set_key 后 m_position=0）
- *   src/lib/stream/chacha/chacha.cpp（set_iv(nullptr,0)→初态全零）
- *
- * 【LION 三个易错点，第一版全栽过】
- *   1) left_size() = 哈希输出长度（20），不是 block_size/2；
- *      right_size() = 64 - 20 = 44。
- *   2) key_schedule 里 half = key.length/2 = 16，而 m_key1/m_key2
- *      被 resize 到 left_size()=20 并先清零，故后 4 字节恒为 0。
- *   3) 第二轮用的是【第一轮加密后的右半输出】经哈希得到的 buffer，
- *      与 key2 异或后作新密钥；解密则先 key2 后 key1。
- *
- * 【ChaCha_RNG 调用顺序（靠反推官方向量确定）】
- *   add_entropy(EI) → add_entropy(EIR) → generate(64, AI1)【丢弃】
- *   → generate(64, AI2)【= Out】
- *   即 Botan/NIST CAVS 的「连续两次生成、Out 取第二次」；第一组无
- *   AdditionalInput 时，被丢弃的第一次生成恰好消耗 64 字节，这解释
- *   了为什么 Out 落在 keystream 偏移 96 而非 32 处。
- *   update() 语义：CK' = HMAC(HK, input)；HK' = ChaCha20(CK') 前 32 字节。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -71,7 +43,7 @@
     return o;
   }
 
-  /* ============ RC4 密钥流（Botan SKIP=0，PRGA 直接从头开始） ============ */
+  
   function rc4Ks(key, n) {
     var S = new Uint8Array(256), i, j = 0, t, k;
     for (i = 0; i < 256; i++) S[i] = i;
@@ -89,7 +61,7 @@
     return outp;
   }
 
-  /* ============ LION（可变块长分组密码构造，此处 64 字节块） ============ */
+  
   var LION_BS = 64, LION_LEFT = 20, LION_RIGHT = 44;
 
   function lionSplitKey(key) {
@@ -110,7 +82,7 @@
     }
     var ks = lionSplitKey(key);
     var k1 = ks[0], k2 = ks[1];
-    /* 加密顺序 key1→key2，解密顺序 key2→key1 */
+    
     var kA = enc ? k1 : k2, kB = enc ? k2 : k1;
     var outp = new Uint8Array(inp.length);
     var off, L, R, buf, outR, h, newL, ksBytes, i;
@@ -152,18 +124,18 @@
     }
   });
 
-  /* ============ ChaCha_RNG ============ */
+  
   var ZERO12 = new Uint8Array(12);
 
   function CRNG() {
     if (!hmacSha256 || !chacha20Stream) throw new Error('HMAC-SHA256 或 ChaCha20 内核未加载');
-    this.hk = new Uint8Array(32);          /* clear_state: HMAC key = 全零 */
+    this.hk = new Uint8Array(32);          
     this.ck = hmacSha256(this.hk, new Uint8Array(0));
     this.pos = 0;
   }
   CRNG.prototype.upd = function (inp) {
-    this.ck = hmacSha256(this.hk, inp);    /* CK' = HMAC(HK, input) */
-    this.hk = chacha20Stream(this.ck, ZERO12, 0, 32);  /* HK' = ChaCha20(CK') 前 32 字节 */
+    this.ck = hmacSha256(this.hk, inp);    
+    this.hk = chacha20Stream(this.ck, ZERO12, 0, 32);  
     this.pos = 32;
   };
   CRNG.prototype.gen = function (n, addin) {
@@ -191,7 +163,7 @@
       var r = new CRNG();
       r.upd(ent);
       if (reseed.length) r.upd(reseed);
-      r.gen(64, ai1);                 /* 第一次生成被丢弃（CAVS 流程） */
+      r.gen(64, ai1);                 
       return out(r.gen(len, ai2), fmt);
     }
   });

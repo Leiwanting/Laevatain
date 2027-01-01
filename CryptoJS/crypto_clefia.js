@@ -23,28 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * CLEFIA —— 索尼 128 位轻量分组密码（ISO/IEC 29192-2 / RFC 6114 / CRYPTREC）
- *
- * 参照物：索尼官方参考代码 clefia_ref.c Version 1.0.1 (2008-08-26)
- *         用户提供，路径 /data/inputs/Sony CLEFIA ReferenceCodev1.0.1.txt
- * 本文件是那份 C 代码的逐行转写；S0/S1 两个 S 盒由脚本从官方源码直接提取
- * （256 项、已断言是双射），不手工抄写，避免抄错。
- *
- * 参数：128 位块；密钥 128/192/256 位；轮数 18/22/26。
- *
- * 用官方源码钉死的四处易错点（都是"不报错、只是密文全错"型）：
- *  1) F0/F1 不是纯函数，是【F0Xor / F1Xor】：写 8 字节 = [src 前 4 字节原样,
- *     后 4 字节 ^ F(rk, src 前 4 字节)]。只算 F 再整体 XOR 会全错。
- *  2) GFN 的字轮换在【最后一轮不做】（源码里 if(r) 守卫），
- *     末轮多轮换一次同样不报错、只是密文不同。
- *  3) 密钥调度里 con 的读取偏移是 i*16 + 4*24（128 位）/ i*16 + 4*40（192/256 位），
- *     不是从 con 数组开头读——写成 i*16 会静默算错。
- *  4) 白化密钥作用位置是【块内第 2、第 4 个 32 位字】（字节 4..7 和 12..15），
- *     不是首尾字节。
- * 另：C 的 ~ 是 unsigned char 取反，转写必须 & 0xff；
- *     ConSet 里 tmp = (t0 << 7) 也要截断到 8 位再参与拼接。
- * ============================================================ */
+
 (function () {
   var S0 = [
     0x57,0x49,0xd1,0xc6,0x2f,0x33,0x74,0xfb,0x95,0x6d,0x82,0xea,0x0e,0xb0,0xa8,0x1c,
@@ -89,7 +68,7 @@
   function mul8(x) { return mul2(mul4(x)); }
   function mulA(x) { return mul2(x) ^ mul8(x); }
 
-  /* F0Xor：dst[0..3]=src[0..3]，dst[4..7]=src[4..7] ^ F0(rk, src[0..3]) */
+  
   function f0xor(out, o, src, s, rk, k) {
     var z0 = S0[src[s] ^ rk[k]], z1 = S1[src[s + 1] ^ rk[k + 1]],
         z2 = S0[src[s + 2] ^ rk[k + 2]], z3 = S1[src[s + 3] ^ rk[k + 3]];
@@ -101,7 +80,7 @@
     out[o + 4] = src[s + 4] ^ y0; out[o + 5] = src[s + 5] ^ y1;
     out[o + 6] = src[s + 6] ^ y2; out[o + 7] = src[s + 7] ^ y3;
   }
-  /* F1Xor：同构，S 盒顺序 S1,S0,S1,S0，扩散矩阵 M1 */
+  
   function f1xor(out, o, src, s, rk, k) {
     var z0 = S1[src[s] ^ rk[k]], z1 = S0[src[s + 1] ^ rk[k + 1]],
         z2 = S1[src[s + 2] ^ rk[k + 2]], z3 = S0[src[s + 3] ^ rk[k + 3]];
@@ -114,7 +93,7 @@
     out[o + 6] = src[s + 6] ^ y2; out[o + 7] = src[s + 7] ^ y3;
   }
 
-  /* GFN_{4,r}：末轮不做字轮换（源码 if(r) 守卫） */
+  
   function gfn4(x, xs, rk, k0, r) {
     var fin = new Uint8Array(16), fout = new Uint8Array(16), i, k = k0;
     for (i = 0; i < 16; i++) fin[i] = x[xs + i];
@@ -129,7 +108,7 @@
     }
     return fout;
   }
-  /* GFN_{8,r}：密钥调度用（192/256 位密钥生成 L） */
+  
   function gfn8(x, xs, rk, k0, r) {
     var fin = new Uint8Array(32), fout = new Uint8Array(32), i, k = k0;
     for (i = 0; i < 32; i++) fin[i] = x[xs + i];
@@ -146,7 +125,7 @@
     }
     return fout;
   }
-  /* GFN^{-1}_{4,r}：轮密钥【倒序】取，字轮换方向相反，末轮同样不轮换 */
+  
   function gfn4inv(x, xs, rk, k0, r) {
     var fin = new Uint8Array(16), fout = new Uint8Array(16), i, k = k0 + (r - 1) * 8;
     for (i = 0; i < 16; i++) fin[i] = x[xs + i];
@@ -162,7 +141,7 @@
     return fout;
   }
 
-  /* DoubleSwap：16 字节整体左移 1 位，高低两字节跨接（源码逐字节拼） */
+  
   function doubleSwap(b, off) {
     var t = new Uint8Array(16), i;
     for (i = 0; i < 7; i++) t[i] = ((b[off + i] << 7) | (b[off + i + 1] >> 1)) & 0xff;
@@ -172,9 +151,6 @@
     for (i = 0; i < 16; i++) b[off + i] = t[i];
   }
 
-  /* ConSet：由 2 字节 IV 生成 8*lk 字节常量。
-     IV 取三次根的小数部分：128->0x428a(立方根2) 192->0x7137(立方根3) 256->0xb5c0(立方根5)。
-     P16=0xb7e1(自然对数) Q16=0x243f(圆周率)，T 的更新多项式是 0xa830。 */
   function conSet(iv0, iv1, lk) {
     var con = new Uint8Array(8 * lk), t0 = iv0, t1 = iv1, idx = 0, tmp;
     for (var n = 0; n < lk; n++) {
@@ -196,37 +172,37 @@
   }
 
   function keySet128(sk) {
-    var con = conSet(0x42, 0x8a, 30);          /* CON^(128)：60 个 32 位字 */
-    var lk = gfn4(sk, 0, con, 0, 12);          /* GFN_{4,12} 由 K 生成 L */
+    var con = conSet(0x42, 0x8a, 30);          
+    var lk = gfn4(sk, 0, con, 0, 12);          
     var rk = new Uint8Array(8 * 18 + 16), o = 0, i, j;
-    for (i = 0; i < 8; i++) rk[o++] = sk[i];   /* WK0, WK1 */
+    for (i = 0; i < 8; i++) rk[o++] = sk[i];   
     for (i = 0; i < 9; i++) {
       for (j = 0; j < 16; j++) rk[o + j] = lk[j] ^ con[i * 16 + (4 * 24) + j];
       if (i % 2) for (j = 0; j < 16; j++) rk[o + j] ^= sk[j];
       doubleSwap(lk, 0);
       o += 16;
     }
-    for (i = 0; i < 8; i++) rk[o++] = sk[8 + i]; /* WK2, WK3 */
+    for (i = 0; i < 8; i++) rk[o++] = sk[8 + i]; 
     return rk;
   }
 
   function keySet192(sk) {
     var skey256 = new Uint8Array(32), i, j;
     for (i = 0; i < 24; i++) skey256[i] = sk[i];
-    for (i = 0; i < 8; i++) skey256[i + 24] = (~sk[i]) & 0xff;  /* 后 8 字节 = 前 8 字节取反 */
+    for (i = 0; i < 8; i++) skey256[i + 24] = (~sk[i]) & 0xff;  
     var con = conSet(0x71, 0x37, 42);
     var lk = gfn8(skey256, 0, con, 0, 10);
     var rk = new Uint8Array(8 * 22 + 16), o = 0;
     for (i = 0; i < 8; i++) rk[o++] = skey256[i] ^ skey256[16 + i];
     for (i = 0; i < 11; i++) {
       var base = i * 16 + (4 * 40);
-      if (((i / 2) | 0) % 2) {                  /* 用 LR（lk 高半） */
+      if (((i / 2) | 0) % 2) {                  
         for (j = 0; j < 16; j++) rk[o + j] = lk[16 + j] ^ con[base + j];
-        if (i % 2) for (j = 0; j < 16; j++) rk[o + j] ^= skey256[j];      /* 混入 KL */
+        if (i % 2) for (j = 0; j < 16; j++) rk[o + j] ^= skey256[j];      
         doubleSwap(lk, 16);
-      } else {                                  /* 用 LL（lk 低半） */
+      } else {                                  
         for (j = 0; j < 16; j++) rk[o + j] = lk[j] ^ con[base + j];
-        if (i % 2) for (j = 0; j < 16; j++) rk[o + j] ^= skey256[16 + j]; /* 混入 KR */
+        if (i % 2) for (j = 0; j < 16; j++) rk[o + j] ^= skey256[16 + j]; 
         doubleSwap(lk, 0);
       }
       o += 16;
@@ -257,7 +233,7 @@
     return rk;
   }
 
-  /* 白化只作用于块内第 2、第 4 个 32 位字（字节 4..7 / 12..15） */
+  
   function clefiaEncBlock(pt, rk, r) {
     var rin = new Uint8Array(16), i;
     for (i = 0; i < 16; i++) rin[i] = pt[i];
@@ -270,10 +246,8 @@
   function clefiaDecBlock(ct, rk, r) {
     var rin = new Uint8Array(16), i;
     for (i = 0; i < 16; i++) rin[i] = ct[i];
-    /* 解密先剥 WK2/WK3。注意：Encrypt 里是 rk 先 +=8 再取 rk[r*8]（绝对 8+r*8），
-       Decrypt 里是在 rk +=8 【之前】取 rk[r*8+8]（绝对同样是 8+r*8）——两者绝对
-       偏移相同但写法不同。我第一版照搬 Encrypt 的"已 +8"口径写成 r*8+16，
-       结果加密全对、解密全错，且不报错。 */
+    
+
     var w = 8 + r * 8;
     for (i = 0; i < 4; i++) { rin[4 + i] ^= rk[w + i]; rin[12 + i] ^= rk[w + 4 + i]; }
     var rout = gfn4inv(rin, 0, rk, 8, r);

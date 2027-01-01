@@ -23,12 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 轻量 / 经典分组密码统一注册入口
- *   依赖：crypto_gift.js / crypto_shacal2.js / crypto_noekeon.js
- *        crypto_misty1.js / crypto_kasumi.js / crypto_skipjack.js
- * 本文件只做注册，算法实现分别在各自文件里。
- * ============================================================ */
+
 (function () {
   'use strict';
   function G(n) { return (typeof window !== 'undefined' ? window : globalThis)[n]; }
@@ -40,9 +35,6 @@
     };
   }
 
-  /* GIFT 专用：轮密钥序列只跟密钥有关，在 makeBlockFn 里算一次复用。
-     ⚠ 原来走通用 mk()，每个块都要重算 28/40 轮密钥状态（含每轮一次 slice 分配），
-       是 GIFT 成为全项目最慢算法的重要原因之一。 */
   function mkGift(gift, rounds) {
     var enc = rounds === 28 ? gift.gift64Enc : gift.gift128Enc;
     var dec = rounds === 28 ? gift.gift64Dec : gift.gift128Dec;
@@ -53,7 +45,7 @@
     };
   }
 
-  /* 通用「密钥编排只算一次」包装：makeKs 由调用方给出，encKS/decKS 接受预计算结果 */
+  
   function mkKs(makeKs, fnEnc, fnDec) {
     return function (keyBytes) {
       var ks = makeKs(keyBytes);

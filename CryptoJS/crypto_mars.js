@@ -23,32 +23,10 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * MARS —— IBM 提交的 AES 竞赛候选算法（128 位分组，128/192/256 位密钥）
- *   设计：IBM，Coppersmith 等，1998；进入 AES 决赛五强但未中选
- *   结构：8 轮前向混合 → 8 轮核心（含 16 轮异或-乘混合）→ 8 轮后向混合
- *
- * 参照物（两个独立来源一致）：
- *   1. Crypto++ 8.9.0 的 TestVectors/mars.txt（10 组 Encrypt 向量，
- *      覆盖 16/24/32 字节密钥；加解密双向各 20 项全部通过）
- *   2. 从 Crypto++ mars.cpp / marss.cpp 抽出的独立 C 参照实现，
- *      与 JS 实现在 6 种密钥长度 × 随机明文上交叉比对一致
- *
- * 三个最易写错处（本实现均按官方源码核对）：
- *   · 核心轮第 i 轮用 K[2i+4]、K[2i+5]；解密时索引改为 K[34-2i]、K[35-2i]
- *   · 前 8 轮（i<8）改 b、异或 d；后 8 轮（i>=8）反过来改 d、异或 b
- *   · 乘法密钥修正只作用于 K[5]、K[7] … K[35]（步长 2），
- *     且 w = K[i]|3，掩码 m 的与/或链顺序不能颠倒
- *
- * 字节序：分组按 32 位小端字读取（与 Crypto++ Block::Get<LittleEndian> 一致）。
- *
- * 状态：历史教学用。MARS 未中选 AES，无已知实用攻击，但从未被广泛部署。
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
-  /* S 盒：512 个 32 位字，由规范给定的生成过程产生。
-     校验点 Sbox[0]=0x09d0c479、Sbox[265]=0xa4a8d57b、Sbox[511]=0x19af70ee */
   var Sbox = new Uint32Array([
     0x09d0c479, 0x28c8ffe0, 0x84aa6c39, 0x9dad7287, 0x7dff9be3, 0xd4268361, 0xc96da1d4, 0x7974cc93,
     0x85d0582e, 0x2a4b5705, 0x1ca16a62, 0xc3bd279d, 0x0f1f25e5, 0x5160372f, 0xc695c1fb, 0x4d7ff1e4,
@@ -118,18 +96,18 @@
 
   function rotl(x, n) { return (((x << n) | (x >>> (32 - n))) >>> 0); }
   function rotr(x, n) { return (((x >>> n) | (x << (32 - n))) >>> 0); }
-  /* 旋转量取自数据本身（r 的低 5 位），必须是「模 32」的旋转 */
+  
   function rotlMod(x, y) { var n = y & 31; return (((x << n) | (x >>> (32 - n))) >>> 0); }
 
   function S(a) { return Sbox[a & 0x1ff]; }
   function S0(a) { return Sbox[a & 0xff]; }
   function S1(a) { return Sbox[(a & 0xff) + 256]; }
 
-  /* ---- 密钥编排：40 个 32 位字 ---- */
+  
   function marsKeySchedule(keyBytes) {
     var T = new Uint32Array(15), K = new Uint32Array(40);
     var i, j, k, len = keyBytes.length;
-    /* T[] 先清零，再按小端装入密钥字节（不足 60 字节补零） */
+    
     var buf = new Uint8Array(60);
     buf.set(len > 60 ? keyBytes.subarray(0, 60) : keyBytes);
     for (i = 0; i < 15; i++) {
@@ -145,7 +123,7 @@
       }
       for (i = 0; i < 10; i++) K[10 * j + i] = T[4 * i % 15];
     }
-    /* 乘法密钥修正：保证参与乘法的字低位为 11₂ 且无连续同值位 */
+    
     for (i = 5; i < 37; i += 2) {
       var w = K[i] | 3, m;
       m = ((~w ^ (w << 1)) & (~w ^ (w >>> 1)) & 0x7ffffffe) >>> 0;
@@ -169,7 +147,7 @@
     var a = ldw(b, 0), c = ldw(b, 2), d = ldw(b, 3), bb = ldw(b, 1);
     var l, m, r, t, i;
     a = (a + K[0]) >>> 0; bb = (bb + K[1]) >>> 0; c = (c + K[2]) >>> 0; d = (d + K[3]) >>> 0;
-    /* 前向混合 8 轮 */
+    
     for (i = 0; i < 8; i++) {
       bb = ((bb ^ S0(a)) + S1(a >>> 8)) >>> 0;
       c = (c + S0(a >>> 16)) >>> 0;
@@ -179,7 +157,7 @@
       if (i % 4 === 1) a = (a + bb) >>> 0;
       t = a; a = bb; bb = c; c = d; d = t;
     }
-    /* 核心 16 轮 */
+    
     for (i = 0; i < 16; i++) {
       t = rotl(a, 13);
       r = rotl(Math.imul(t, K[2 * i + 5]) >>> 0, 10);
@@ -190,7 +168,7 @@
       else { d = (d + l) >>> 0; bb = (bb ^ r) >>> 0; }
       a = bb; bb = c; c = d; d = t;
     }
-    /* 后向混合 8 轮 */
+    
     for (i = 0; i < 8; i++) {
       if (i % 4 === 2) a = (a - d) >>> 0;
       if (i % 4 === 3) a = (a - bb) >>> 0;
@@ -207,7 +185,7 @@
   }
 
   function marsDecryptBlock(b, K) {
-    /* 解密按 (d,c,b,a) 顺序装载——与加密的 (a,b,c,d) 相反 */
+    
     var d = ldw(b, 0), c = ldw(b, 1), bb = ldw(b, 2), a = ldw(b, 3);
     var l, m, r, t, i;
     d = (d + K[36]) >>> 0; c = (c + K[37]) >>> 0; bb = (bb + K[38]) >>> 0; a = (a + K[39]) >>> 0;
@@ -252,7 +230,7 @@
     decryptBlock: marsDecryptBlock
   };
 
-  /* ---- 注册 ---- */
+  
   if (typeof reg === 'function') {
     function marsMakeBlockFn(keyBytes) {
       var K = marsKeySchedule(keyBytes);

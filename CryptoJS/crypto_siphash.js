@@ -23,20 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SipHash-2-4 —— 带密钥的短输入 PRF（Jean-Philippe Aumasson / Daniel J. Bernstein）
- *
- * 用途：哈希表防碰撞攻击（Python / Rust / Redis 都用它），不是加密哈希。
- * 必须带 16 字节密钥，因此这里的"输入内容"是消息、"密钥栏"是 key。
- *
- * 64 位运算用 hi/lo 双 32 位字表示。为什么不用 BigInt：SipHash 的典型场景是
- * 海量短键，BigInt 的开销会盖过算法本身。但为了不重蹈"优化后静默出错"，
- * 文件里同时保留一份 BigInt 参考实现 SIP.big() 仅用于自检，不参与注册。
- *
- * 向量来源：官方 vectors.h（key = 000102…0f，输入 = 前 n 个字节）
- *   并由 Python siphash 0.0.1 交叉复算一致（注意：该库 digest() 是大端，
- *   官方值是小端，必须反转 8 字节后才可比——这一步当初差点判成"实现错"）
- * ============================================================ */
+
 (function () {
   var M64 = 0xffffffff;
   function u64(hi, lo) { return { hi: hi >>> 0, lo: lo >>> 0 }; }
@@ -65,7 +52,7 @@
     v[0] = add(v[0], v[3]); v[3] = rotl(v[3], 21); v[3] = xor(v[3], v[0]);
     v[2] = add(v[2], v[1]); v[1] = rotl(v[1], 17); v[1] = xor(v[1], v[2]); v[2] = rotl(v[2], 32);
   }
-  /* c = 压缩轮数，d = 终结轮数；SipHash-2-4 即 c=2, d=4 */
+  
   function siphash(key, msg, c, d) {
     if (key.length !== 16) throw new Error('SipHash 密钥必须 16 字节');
     var k0 = fromBytesLE(key, 0), k1 = fromBytesLE(key, 8);
@@ -81,7 +68,7 @@
     var tail = new Uint8Array(8);
     var rem = n - i;
     for (var j = 0; j < rem; j++) tail[j] = msg[i + j];
-    tail[7] = n & 0xff;                       /* 长度打在最高字节（小端下即最高 8 位） */
+    tail[7] = n & 0xff;                       
     var b = fromBytesLE(tail, 0);
     v[3] = xor(v[3], b);
     for (r = 0; r < c; r++) sipround(v);
@@ -95,7 +82,7 @@
     return o;
   }
 
-  /* BigInt 参考实现：只用于自检，验证 hi/lo 版没有算错。不对外注册。 */
+  
   function sipBig(key, msg, c, d) {
     var MSK = 0xffffffffffffffffn;
     function le(b, o) { var x = 0n; for (var i = 7; i >= 0; i--) x = (x << 8n) | BigInt(b[o + i]); return x; }

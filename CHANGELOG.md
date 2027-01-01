@@ -1,3 +1,733 @@
+# b233–b252 增量索引（与根 CHANGELOG 一致）
+
+> 根 `CHANGELOG.md` 此前停在 b232，本批补齐索引；完整历史条目与 b253–b258 条目见本文件。
+
+| 批次 | 版本 | 主题 |
+|---|---|---|
+| b233 | 4.6.1 | Worker 回退路径 `.then` 崩溃修复、超时 30s |
+| b234 | 4.6.2 | Worker 双向零拷贝、ready/ack 握手、错误码与索引 |
+| b235 | 4.6.3 | 全包长注释清理（首轮） |
+| b236 | 4.7.0 | CME sk/pk 分流、SHAKE 双字、注释清理收口（14 项优化） |
+| b237 | 4.7.1 | CME 消元内层提速、full/pk 进 Worker、paramOptional |
+| b238 | 4.7.2 | Argon2 三条允许切换口令派生方式 |
+| b239 | 4.7.3 | Worker 12 项能力（取消/dec/批量/元信息/资源护栏/预热等） |
+| b240 | 4.7.4 | importScripts 失败门控、控制平面不带 id |
+| b241 | 4.7.5 | 预热扩到 44 项（CME 五档 / Verkle 等） |
+| b242 | 4.7.6 | 预热抢跑、排序副本、进度污染、内存口径修复 |
+| b243 | 4.7.7 | 预热关闭语义、CME 短路、分片取消、批量回包 transfer |
+| b244 | 4.7.8 | 批量回包零拷贝 + 异步算法项空结果修复 |
+| b245 | 4.7.9 | 批量入参 transfer（双向全零拷贝） |
+| b246 | 4.8.0 | 批量并发子 Worker、取消检查点 |
+| b247 | 4.8.1 | 取消错误归类、单一进度钩、timer 去重 |
+| b248 | 4.8.2 | 预算语义、单任务取消、256×256 消元 |
+| b249 | 4.8.3 | 预热消元换 u32 M4RI |
+| b250 | 4.8.4 | 生成耗时显示（ms/s 可切）、CME 重试诊断 |
+| b251 | 4.8.5 | CME 消元选主元简化（1.27x，差分裁判） |
+| b252 | 4.8.6 | Worker 审查 15 项 + 安全随机数 P0（统一 CSPRNG） |
+| b253 | 4.8.7 | 深度自查、SPDX 头复原、注释分层与交付物规范 |
+| b254 | 4.8.8 | 口令派生方式在全部有密钥框条目上可切换 |
+| b255 | 4.8.9 | BIP-39 NFKD/口令空格修复 + BLS12-377 深度优化 |
+| b256 | 4.8.10 | CryptoJS 逐文件人工复核：6 组真 bug |
+| b257 | 4.8.11 | CryptoJS 全目录输入语义收口、清理尾巴与半成品交付补全 |
+| b258 | 4.8.12 | CryptoJS 通读前 50 文件：静默降级与非法参数收口 |
+
+---
+
+# b258 · CryptoJS 通读前 50 文件：静默降级与非法参数收口（2027-01-01，635 → 635）
+
+类别 **PATCH**（`4.8.12`，批次 `b258`）：把逐文件人工通读前 50 个源文件时读出的确认 bug 与清理项统一修掉，并重建 bundle / index.html / 版本衍生文件 / 交付双包。无算法条目增删、无官方向量口径变化、无输出字节变化。
+
+## 六组输入语义修复（14 个文件 / 19 处）
+
+1. **E 组 · 流密码 dec 静默 base64 降级（7 处）**：`crypto_chacha_reduced.js` / `crypto_zuc256.js` / `crypto_rabbit.js` / `crypto_chacha_b203.js`×2 / `crypto_snow3g.js` / `crypto_zuc.js` 的 dec 都写着 `try{bytesIn}catch{base64ToBytes}`，Hex 下非法输入被宽松 `hexToBytes` 吞掉字符、奇数位静默补 0，照样返回「成功」。现统一改走 `strictBytesIn(b, fmt)`：偶数位纯十六进制校验 + 解析失败明确报错，不再降级。
+2. **F 组 · Base45 逐字符校验**：`crypto_outfmt.js` 的 `inBase45` 原来只校验组合值 `v` 的范围，非法字符（`indexOf` = -1）可被其他位抵消后静默接受。现逐字符查 `B45.indexOf`，与同文件 `inZ85` 对齐。
+3. **G 组 · ZUC 参数非法静默归 0**：`zucModeParse` 的 `parseInt(...,16)` 遇非法值产生 NaN，经 `>>>0` / `&0x1f` / `&1` 静默归 0，用户填错参数拿到「另一份正确结果」。现统一走 `hx()` 严格十六进制解析并检查范围（COUNT 32 位 / BEARER 5 位 / DIRECTION 1 位 / LENGTH 有限非负），越界明确报错。
+4. **H 组 · Ed25519 ctx / 签名 Hex**：`ed25519SplitParam` 的 ctx 与验签签名走全局宽松 `hexToBytes`，非法字符被吞。现两处均走 `strictBytesIn`。
+5. **I 组 · FF3 radix / tweak 静默默认值**：`crypto_fpe.js` 的 `parseInt(parts[0],10) || 10` 让非法 radix 静默回落到 10；短 tweak 被右侧补 0 后照常出结果。现 radix 严格十进制整数 + 2..65536 范围检查，tweak 严格 Hex 且长度不足一律报错。
+6. **J 组 · Falcon 私有 h2b**：`crypto_falcon_kg.js` / `crypto_falcon_kg2.js` 自带的 `h2b` 用 `parseInt(h.substr(i*2,2),16)`，不校验 Hex、奇数位用 `h.length>>1` 静默截掉末位、非法字符变 NaN 后写入 Uint8Array 成 0。现统一走 `strictBytesIn`。
+
+新增底座函数 `strictBytesIn(str, fmt, label)`（`crypto_core.js`，先于所有 CryptoJS 源文件加载），供上述各处复用；hex 家族一律要求偶数位纯十六进制字符，其他格式解析失败明确报错、绝不静默降级成 base64。
+
+## 清理项
+
+- `crypto_falcon_kg.js`：删除从未被调用、且引用本文件并不存在的 offset 版辅助函数的 `ffSampling_fft_dyntree` 残段与空 `copyWithin`；去掉硬编码 `/data/workspace/dist/...` 的 require 回退，改为明确报错。
+- `crypto_frodo.js`：不再在 3 组参数循环里反复覆盖裸 `FrodoKEM` 别名，只保留按参数集具名的 `FrodoKEM_<ID>`。
+
+## 验收
+
+- `t_b257.js`：52/52 全绿（b257 四组输入语义、截图 3 个真 bug、清理尾巴、加载完整性）。
+- `t_b258.js`：73/73 全绿（本批六组 + 清理项，含动态抛错 / 合法输入不误伤 / 官方向量往返抽样）。
+- ALGOS 635 条、脚本顺序 226 项、加载错误 0；`index.html` 12 个 `<script>`，`bundle-algo.js` 156 个源文件 / 2372 KB 已重建，版本衍生文件由 `_ver.js` / `_genver.js` / `_genver_md.js` 刷新。
+
+## 如实说明
+
+- 本批修的是**通读前 50 个文件**（清单 1–50）时读出的确认 bug；清单 51–162 共 112 个文件仍未逐文件人工通读，不能宣称「CryptoJS 全部 bug 已找完」。
+- 记录为候选、需 KAT 确认的两项未动：`crypto_falcon_kg.js` 与 `crypto_falcon.js` 的 l2bound 不一致；`reg` 未加载时的静默降级包装（属打包兼容写法）。
+
+# b257 · CryptoJS 全目录输入语义收口与半成品交付补全（2027-01-01，635 → 635）
+
+类别 **PATCH**（`4.8.11`，批次 `b257`）：全目录复核的输入契约修复 + 清理尾巴 + 把停在半成品的 b257 源码改动收成可交付包。无算法条目增删、无官方向量口径变化、无输出字节变化。
+
+## 四组输入语义修复（15 个文件）
+
+1. **A 组 · 奇数位 Hex 静默前补 0（11 处）**：`blake2p` / `blake2x` / `det_sig` / `drbg` / `kdf_addr` / `kdf_nist3` / `merkle` / `nistkdf` / `pc_eax` / `srp6` / `xts_multi` 的局部 Hex 解析都写着 `if (s.length % 2) s = '0' + s;`，用户少填一位时被悄悄左移，还照样给出"成功"结果。现统一改为明确报错（带实际位数），与 b256 修掉的 `merkle` 声称树根同类。
+2. **B 组 · 解析失败静默降级（2 文件 3 处）**：`crypto_aegis.js` 把 `catch` 降级成空 `Uint8Array`，`crypto_kasumi_mode.js` 把失败回退到 `u8(s.replace(...))`。现输入前先用 `chkHex` 严格校验偶数位十六进制（含逗号分段的 AD/数据两段），非法字符与奇数位直接报错，不再产出"合法"空结果。
+3. **C 组 · 版本字节/地址前缀越界截断**：`crypto_b207.js` 的 strkey 版本字节与 ss58 前缀经 `Uint8Array` 隐式模 256 截断，填 999 与填 231 得到同一地址。现统一校验 `0~255` 并注明本实现为单字节前缀。
+4. **D 组 · nhpoly1305 假参数栏**：`crypto_adiantum.js` 的 `nhpoly1305` 条目声明了「tweak」参数栏却完全不读（tweak 属于 Adiantum 层的 `adiHash`）。删掉该声明并在 info 里写明原因。
+
+## 截图复核与"不活跃"清理
+
+- 复核前轮逐文件读出的 3 个真 bug：`crypto_decaf448.js` 的字面 `\n`、`crypto_hpke.js` 写死 base64 导致 Hex 输出解不回来、`crypto_b227.js`（GIFT-COFB）`parts()` 不校验密钥/nonce 长度使短密钥与全零密钥同密文——三处均已修好，本批用动态断言固化（短密钥/短 nonce 抛错、同参数密文稳定）。
+- 按"不管活不活跃"要求清掉 4 处尾巴：`crypto_b227.js` 的 `if(ml>0||m.length>0){}` 占位空语句、`crypto_obf_common.js` 里 `lsctVersion()` 硬编码 `'Version4.8.7 b253'`（改为中性回退）、`crypto_tiger.js` 的 `padLen` 死代码，以及删注释脚本留下的成片空行（79 个自有文件压成单空行，第三方 `luaparse.js` 原样保留）。
+
+## 半成品收口
+
+上一批 `dist/CryptoJS` 源文件已改、`_bundle_manifest.json` 已更新，但**未重建 bundle、未同步 index.html、未写验收、未升版本、未打包**，页面实际加载的仍是旧 bundle。本批执行 `node _build_bundle.js && node _sync_html_bundle.js`，刷新 `dist/VERSION` / `version.js` / 四语 README 徽章 / `SECURITY.md` / `version.md`，并按 `Laevatain_sky's Cryptography Toolbox v4.8.11+b257 Release.zip/.7z` 双包发出。
+
+## 验收
+
+新增 `t_b257` **52/0**：加载零错误、`ALGOS = 635`、顺序清单 226；四组 15 文件静态断言；`chkHex` / `decIn` / 越界校验 / nhpoly1305 条目契约；GIFT-COFB 短密钥与短 nonce 动态抛错；4 处清理尾巴；自有文件连续 3+ 空行归零；关键条目与 KEM 类条目存在性抽样。前轮"约 50 项检查剩 2 项对不上"已查清是断言口径不准（切片跨到下一 `reg` 条目、`ml-kem-768`/`bip39` 拼写与实际 id 不符），不是修复没生效，修正后全绿。全目录 `node --check` 通过。
+
+**如实边界**：162 个 CryptoJS 文件仍未逐字人工读完，本批是「全目录输入契约静态复核 + 关键路径动态验收」；未做逐文件行为对拍。
+
+# b256 · CryptoJS 逐文件人工复核：6 组真 bug（2027-01-01，635 → 635）
+
+类别 **PATCH**（`4.8.10`，批次 `b256`）：逐个人工通读 CryptoJS 源文件后的输入语义与校验修复，无算法条目增删、无官方向量口径变化、无输出变化。
+
+## 逐文件查到并修掉的 bug
+
+1. **`crypto_otp.js` — `raw:` 共享密钥首尾空格被吞**：`parseSecret()` 一进来就对整串 `.trim()`，导致 `raw:` 前缀密钥的尾随空格（密钥字节）被静默删除，与 b255 修掉的 BIP-39 口令空格是同一类错误。现在先识别 `raw:` 前缀、只剥掉前缀前的排版空白，其余原样交给 `strToBytes`；`raw:` 的死分支一并清掉。
+2. **`crypto_kdf_addr.js` — Shamir 门限缺范围校验**：`sss-split` 的 `t,n` 只判 NaN，填 `0,5` 会产出全零份额、填 `3,2` 则永远凑不齐；`parseShares` 的编号正则允许到 999，超出 GF(256) 会破坏拉格朗日插值。现在统一 `1 ≤ t ≤ n ≤ 255`，编号上限 255，`sss-recover` 的 t 同样限 1~255，报错带实得值。
+3. **`crypto_ascon.js` — CXOF 定制串非法 Hex 静默降级**：`ascon-cxof128` 里 `hexToBytes` 被 `try/catch` 包住，失败即 `z = 空`，用户以为的域分隔其实没生效却拿到"合法"输出。现在先严格校验偶数位 Hex（允许 `0x` 前缀与两侧空白），不合法直接报错。
+4. **`crypto_spake2p.js` — 注册条目忽略密钥栏口令**：`spake2p-register` 的 `keyLabel` 写「口令（任意字符串）」且 `key: true`（主逻辑强制要求填写），但 `enc` 只从输入区 `b` 取口令，`k` 完全没用。现在优先取密钥栏，密钥栏为空时回退输入区，既有 KAT 调用方式不变。
+5. **`crypto_merkle.js` — 声称树根奇数位 Hex 被补 0**：`h2b()` 会对奇数长度自动前补 0，`merkle-proof` 的参数栏「声称的树根 Hex」没有先校验，63 位输入会被悄悄左移再参与比对。现在严格校验偶数位 Hex 后才解析。
+6. **`crypto_luaobf_adv.js` — 多态种子仍走 `Math.random`**：`O.seedFor('ultra')` 是 CryptoJS 里最后一处 `Math.random`，b252 统一 CSPRNG 后留了尾巴。现改由 `lsctRandomBytes(4)` 拼 32 位种子（并保证非零），纯混淆种子、不涉及密钥或熵，官方向量不受影响。
+
+顺手把 `crypto_bip.js` 里子密钥序列化前缀 `0x00` 改成显式赋值并注明用途，主节点只计算一次；`crypto_bip39.js` / `b377_gen.js` / `b377_h2c.js` 逐行复核无新增问题。
+
+## 验收
+
+新增 `t_b256` 固化 6 组修复行为；既有核对：BIP-32 24/0、Ascon XOF/CXOF 10/0、Ascon-Hash256 官方向量 1025/0、Bech32 输入 14/14、Lua 混淆 b222 44/0、SPAKE2+ 界面 11/0、`t_b255` 38/0、`t_b254` 47/0、`t_b377_vec` 73/0，核心回归全绿。
+
+交付物按 `Laevatain_sky's Cryptography Toolbox v4.8.10+b256 Release.zip/.7z` 双包发出。
+
+# b255 · BIP-39 NFKD/口令空格修复 + BLS12-377 深度优化（2027-01-01，635 → 635）
+
+类别 **PATCH**（`4.8.9`，批次 `b255`）：纯输入语义修复与代数内核提速，无算法条目增删、无官方向量口径变化、无输出变化。
+
+## 深度查到的 bug（CryptoJS 全目录 162 文件扫描）
+
+1. **BIP-39 passphrase 被 `.trim()`**：`bip39-seed` 参数栏口令走 `String(p||'').trim()`，前后空格被吞，BIP-39 规定口令原样进入 salt。现改为 `nfkd(p||'')` 保留全部空白。
+2. **缺 NFKD 统一化**：`mnemonicToSeed` 的 password 与 salt 都未做 NFKD，全角/组合字符口令派生出错种子。现助记词句与口令统一走 `String.prototype.normalize('NFKD')`（老 WebView 异常时原样回退）。
+3. **`mnemonicToSeed` 未规范化助记词**：大小写、多空格、NBSP、全角空格、换行输入会产出不同种子。现 `normMnemonic()` = NFKD → 空白折叠单空格 → 去外层空白 → 小写 → 再 NFKD，PBKDF2 password 与词表查找共用同一规范句；`mnemonicToEntropy` 与 `bip39-mnemonic` 解密入口同口径。
+4. **BIP-32 助记词路径同源 bug**：`crypto_bip.js` 的 `bip39ToSeedSync` 用裸 `trim().replace(/\s+/g,' ')`（无 NFKD），且 `bip32` 条目的第二密钥栏 passphrase 又被 `String(k2||'').trim()` 吞掉空格。现两处均与 `bip39-seed` 同源，官方向量不变。
+
+## BLS12-377 深度优化（b377_gen.js / b377_h2c.js）
+
+- `b3f12mul`：12×12 朴素卷积（144 bigint 乘）→ **Karatsuba 分治** 12→3×6→9×3（81 乘）+ 单次 `b3Fold` 归约，实测 **3.3x**。
+- `b3f12sqr`：专用对称平方（78 乘，无中间求和），不再走 `b3f12mul(a,a)`。
+- `b3f12inv`：多项式扩展欧几里得主路径 → **Itoh–Tsujii 加法链**（`E=1+p+…+p¹¹`，11=6+5、6=3+3、5=3+2、3=2+1、2=1+1），9 次 FQ12 乘 + 1 次 FQ 逆；利用 `p≡1 (mod 12)` 得 `w^p = (-5)^((p-1)/12)·w`，Frobenius 退化为**对角系数乘** `c^(ik)`，实测 **4.3x**。EEA 保留为 `b3f12invEEA` 作交叉裁判与异常回退，零元素显式报错。
+- `b3f12pow`：二进制法 → **4-bit 固定窗口**（预计算 16 项，每窗口 4 次平方 + 至多 1 次乘）。
+- `b3g1Mul` / `b3g2Mul`：裸 double-and-add → **width-4 固定窗口**；抽出 `b3g1MulWindow` / `b3g2MulWindow`（不做 mod r），`b377_h2c.js` 的 `b3g1MulRaw` / `b3g2MulRaw` cofactor clearing 复用同一核心。
+- 配对端到端 `183ms → 105ms`（1.76x，本机 Node），输出与 b254 逐字节一致。
+
+## 验收
+
+新增 `t_b255` **38/0**：BIP-39 官方 TREZOR 种子、Node 独立裁判（带空格 / 全角 / 组合字符口令）、6 种助记词变体、BIP-32 两条路径同源、30 组随机 FQ12 差分（ITI 逆 == EEA 裁判、`Frob == a^(p³)`、`mul(inv)=1`）、配对输出一致。
+`_diff377.js` 以 b254 发布包中的旧 `b377_gen.js` 为原版裁判，**245/0** 差分（f12mul/sqr/inv/div/pow、Frob、g1Mul/g2Mul）；`t_b377_entry` 6/0、`t_b377_vec` 73/0 官方向量全绿。
+
+交付物按 `Laevatain_sky's Cryptography Toolbox v4.8.9+b255 Release.zip/.7z` 双包发出。
+
+# b254 · 口令派生方式在全部有密钥框条目上可切换（2027-01-01，635 → 635）
+
+类别 **PATCH**（`4.8.8`，批次 `b254`）：纯 UI 输入编码修复，无算法条目增删、无官方向量口径变化、无输出变化。
+
+## 用户反馈
+在 BIP-85 等非对称条目上点「原始密钥 · Hex（不经 KDF）」后下拉立刻被改回「口令（走 KDF 派生）」，视觉上等于点不动；同类问题覆盖所有非对称、编码、KDF、MAC 与后量子条目。
+
+## 根因与修复
+1. `keyInputEncoding()` 原白名单只有 `argon2id|argon2i|argon2d` 三条（b238），`syncKeyModeUI()` 对其余条目把 `els.keyMode.value` 强制归 `pw`。现改为「凡 `a.key` 且非对称 KDF（非 `keyModeCapable`）」均放行，覆盖下拉实际可见的全部 313 个非对称条目。
+2. 新增三路分流：`keyArgon2Enc()` 保持 Argon2 三条返回 `Uint8Array` 字节口令（b238 语义不变）；`keyInputAsHex()` 依 `keyLabel` 判定 Hex 语义条目，解码字节经 `keyBytesToAlgoKey()` 归一为 **hex 字符串**，文本/口令语义条目归一为 UTF-8 字符串（非法 UTF-8 回退 Latin-1），避免 `String(Uint8Array)` 变成逗号串破坏 `hexToBytes(String(k))`。
+3. 下拉文案按三态分派：Argon2「仍经 Argon2 派生」、其它条目「按算法语义输入」、对称条目「不经 KDF」；非对称条目禁用「随机生成」。
+4. 切算法时统一归一 `pw`（原先只归非 capable 条目），修掉从非对称 raw 态切回 AES 会残留原始密钥模式的问题；全局 `KEY_MODE` 在非对称条目上恒为 `pw`，不污染对称加密路径。
+5. **顺带真 bug**：解密入口 `runDecrypt()` 原先漏调 `keyInputForAlgo()`（b238 只接了加密），非对称条目解密时所选编码不生效，本批补齐。
+
+## 验收
+新增 `t_b254` **47/0**：复现 BIP-85 点击、BIP-85 官方向量（Python 独立裁判 `a8117f2b…`）、raw/rawb64/rawdec 同字节等价、11 个其它条目可切、Hex/文本两类归一、非法输入报错、Salsa20 enc→dec 往返、Argon2 与 AES 回归。`t_pro_mode_all` 断言同步到新语义后 **26/0**（1905 态无异常）；`t_b238` 31/0、`t_b253` 27/0、`t_b252` 42/0、`t_b248` 24/0、`t_b203` 37/0、`t_b210` 37/0 全绿。
+
+交付物按 `Laevatain_sky's Cryptography Toolbox v4.8.8+b254 Release.zip/.7z` 双包发出。
+
+# b253 · 深度自查、SPDX 头复原、注释分层与交付物规范（2026-12-27，635 → 635）
+
+类别 **PATCH**（`4.8.7`，批次 `b253`）：修 bug、复原合规头、文档与打包规范。
+无算法条目增删、无官方向量口径变化、无输出变化。
+
+## 深度自查：两个真 bug
+
+1. **dec 通道回退错调 enc（严重）**：`wwRun(a, bytes, key, param, fmt, 'dec')`
+   供 CME「由 sk 展开 pk」使用，但 `wwFallback()` 不接收 `op`，5 个回退入口
+   （ack 超时、busy 超时、fatal、错误码降级、postMessage 失败）一律调 `algo.enc`，
+   且把 `Uint8Array` 直接喂给期望字符串的 `dec`。结果是 Worker 一旦回退，
+   「导出公钥」会变成重新生成密钥对。现 `wwFallback` 与 `wwRun` 的直接分支
+   均按 `op` 选 `dec`/`enc`，dec 时先用 `bytesToStr` 复原字符串参数；
+   `pending` 登记 `op` 以便回退时复原。
+2. **首任务预热进度冒用任务 id**：首任务触发 `wwWarmRun` 时该 job 已注册，
+   预热分片内 `__LSCT_PROGRESS` 经 `wwActiveCtx()` 找到真实任务上下文，
+   把预热进度以任务 id 发到状态栏。现 `step()` 执行期把 `WW_CTX` 换为
+   `{warm:true}` 并用 `finally` 恢复，进度钩据此静音计数。
+
+另修：四语 README 的 badge `alt` 长期停在 `4.7.0 b236`；根 `CHANGELOG.md`
+停在 b232，与 `dist/CHANGELOG.md` 不同步。
+
+## 删注释脚本的两个后遗症（本批复原）
+
+- **SPDX 头丢失**：此前批量删注释把「无关紧要的注释」与许可头一起删了，
+  并留下大量连续空行。现给 57 个文件复原标准 AGPL-3.0-only 头（含 §13 网络条款），
+  覆盖 `UI/`、`Multilingual/`、进包的 5 个根 JS；生成器给 `bundle-i18n.js` /
+  `bundle-ui.js` 生成头补 SPDX 行（`bundle-algo.js` 顶层不加，其 156 份成员头
+  原样进入产物，许可核验精确计数不变）。
+- **连续空行**：进包 JS 中 >=3 连续换行压成一个空行，共清理 170+ 个文件；
+  生成 bundle 的拼接段与第三方 `luaparse.js` 原文保持不动。
+- **重要注释恢复**：按「哪一层在哪里」的口径，`crypto_worker.js` 加 13 条单行
+  分层导航注释（依赖加载 / 全局状态 / job 生命周期 / 进度与取消检查点 /
+  算法索引 / 能力探针 / 编解码 / 错误分类 / 预热 / 批量 / 单任务 / 消息入口），
+  四个根大文件各加 3–6 条分区注释。仍不写长块设计说明。
+
+## 交付物规范（面向 GitHub Release）
+
+- 同时产出 `.zip` 与 `.7z`；命名统一为
+  `Laevatain_sky's Cryptography Toolbox v{MAJOR.MINOR.PATCH}+b{批次} Release.zip/.7z`
+- `_pack.sh` 从 `dist/VERSION` 读版本与批次动态生成文件名；
+  `_verify_zip.py` / `_verify_license.py` 同步按新命名定位产物
+
+## 文档同步
+
+`CHANGELOG.md`（根 + dist）、四语 `README`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、
+`NOTICE`、`THIRD_PARTY_NOTICES.md`、`版本规则.md`（新增交付物命名节）、
+`b205_roadmap_scope.md`（b253 路线图余量）全部同步到本批。
+
+## 验收
+
+新增 `t_b253` **27/0**：动态验证 dec 回退真调 dec 且收到字符串、enc 回退不受影响、
+Worker 不可用直分支按 op、预热进度不冒用任务 id 而真实任务进度照常、
+SPDX/-only 口径/空行/分层注释/文档 alt 静态核验。全套回归异常脚本 0，
+许可 92/0，zip/7z 独立核验，干净解压复跑全绿。
+
+
+# b232 · 路线图可落地批次：BLAKE2X / Paillier / XTS 多扇区（2026-12-18，629 → 635）
+
+本批类别 **MINOR**（`4.5.4 → 4.6.0`，批次 `b231 → b232`）：净增 6 个算法条目，
+全部按「有官方参考实现 / 独立裁判」口径落地，未动任何既有条目。
+
+## 落地（算法侧 5 条 + 模式侧 1 条）
+
+- **算法 F**：`blake2xs` / `blake2xb`（BLAKE2X 可变长度 XOF）。官方
+  `BLAKE2-master/ref/blake2xs-ref.c` / `blake2xb-ref.c` 编译成包外 C 裁判，
+  **576 组**（2 算法 × 2 密钥态 × 18 种输出长度 × 8 种消息长度）逐字节通过。
+  实现要点：根节点参数块 fanout=1/depth=1、xof_length 绑定目标长度；
+  输出块参数由根参数 memcpy 而来且 xof_length 不变，逐块按 node_offset 派生。
+- **算法 G**：`paillier-keygen` / `paillier-enc` / `paillier-hom`
+  （Paillier 加法同态三职责）。包外独立 Python 裁判 **75 组**
+  （密钥生成 3 / 加密 63 / 同态加·标量乘·解密 9）逐项对拍。
+  明确标注「非标准官方 KAT，独立双实现交叉对拍」；固定随机数 r 仅用于确定性验收，
+  info 写明实际应用须用安全随机数且不可复用。
+- **模式 M**：`aes-xts-multi`（IEEE 1619 完整多扇区）。复用 `crypto_xts.js` 导出的
+  `XTS.xtsCrypt` 内核，新增分单元与扇区号递增；包外独立 Python 裁判
+  （pycryptodome AES-ECB 另写 XTS + CTS + 多扇区链）**64 组**双向逐字节对拍，
+  含 32/64 字节密钥、起始扇区 0/1/7/255、长度 32..1536 与非整块尾部（CTS）。
+  明确标注「非 IEEE 官方 KAT 文件」，不声称与厂商实现互操作。
+
+## 验收
+
+新增 `t_b232` **18/0**、`t_b232b` **23/0**；核心回归 30 套全绿，
+许可 92/0，zip 独立核验 `INDEPENDENT_OK`，干净解压复跑全绿。
+KAT 落在 `testvectors/b232_blake2x_kat.txt`（576 行）与
+`testvectors/b232_paillier_xts_kat.txt`（139 行）。
+纯 JS，零 TypeScript / WASM / CDN / 联网依赖。
+
+## 如实边界
+
+路线图其余条目（UMAC/VMAC、HAVAL、PSBT/Taproot、LWC 其余决赛族、
+Fortuna/Yarrow、COLM/CLOC/OTR、chunked AEAD 等）**本批未做**：
+本地无官方向量或参考实现锚点，按「拿不到官方向量不上线」留白。
+本批把两份路线图中所有「本地锚点确凿、可独立裁判」的条目一次做完。
+
+
+# b231 · GG20 完整 CGGMP21 多方传输层（2026-12-18，629 → 629）
+
+本批类别 **PATCH**（`4.5.3 → 4.5.4`，批次 `b230 → b231`）。纠正一处口径错误：
+项目托管在 GitHub Pages（https 在线静态站），此前把「零联网依赖（构建口径）」
+误写成「file:// 单机运行」，并据此宣称无真实多方信道 —— 该理由不成立。
+静态页同样可以有 BroadcastChannel / WebRTC 组网，本批把多方层补齐。
+
+## 落地
+
+- **FS 会话域分离**：六个 ZK 构件的 `challenge / prove / verify` 增加**可选**
+  `sid` 参数，前缀 `sid|<sid>|` 进入 Fiat–Shamir 挑战串；不传时与旧版逐字节
+  一致（629 条目、全部既有向量与回归零影响）。分布式路径全程带 sid。
+- **可插拔传输层**（`CryptoJS/crypto_gg20_net.js` → `GG20_NET`）：
+  - `loopback()` 同页多 party 实例，消息深拷贝隔离；
+  - `broadcastChannel(sid)` 同源多标签页广播；
+  - `webrtc(signaling, opts)` 跨设备 `RTCPeerConnection` 数据通道；
+  - `websocket(url)` 信令适配器；`createSession` 每方独立 inbox。
+- **消息完整性 + accountability**：消息带 `sid / phase / party / seq / digest`；
+  `collect` 抓 sid 不匹配、摘要篡改、同阶段双播（equivocation）、缺席丢包，
+  一律 `identifiable abort` 定位到具体参与方；`adjudicate` 供各方独立复核
+  同一证据得出同一 culprit。
+- **分布式编排** `runDistributed`：每方独立持有 `aux_i / rp_i / pk_i / x_i`，
+  消息经 BigInt→字符串序列化走传输层，接收方独立验证 Π^enc / Π^aff-g /
+  Π^dec（含 sid 挑战重算）；keygen 广播 Π^log + Π^mod/Π^fac、
+  refresh 用各方零常数项刷新多项式相加 + VSS 校验 + Paillier 轮换、
+  presign/sign 两轮 MtA 拆分到双方、δ 与 s 由各方独立聚合。
+  2-of-3 与 3-of-3 均产出标准可验证的 ECDSA 签名。
+- 文案全面改口径：八语算法说明、`sec.gg20` 八语提示、`_build_bundle.js`
+  与 `crypto_threshold.js` 注释、`生产可用性清单.md`、README 的 `file://`
+  兼容性措辞。
+
+## 如实边界
+
+默认 `loopback` 是同页验收；真·跨设备运行需配置 WebRTC 信令服务器。
+UC 形式化安全证明属论文层面结论，本项目未做形式化验证与专业审计，
+也不与其他 CGGMP21 实现互操作。真实资产仍优先 FROST（RFC 9591）。
+
+## 验收
+
+新增 `t_gg20net` **48/0**：序列化与 digest、sid 隔离 / 篡改定位 /
+双播定位 / 缺席定位、六类证明 sid 域分离生效（换 sid 验证失败）、
+四种适配器形态、2-of-3 / 3-of-3 分布式端到端签名、分布式消息篡改
+定位到 party。既有 `t_gg20full` 59/0、`t_gg20zk` 65/0、核心回归
+30 套全绿，许可 92/0，zip 独立核验 `INDEPENDENT_OK`，干净解压复跑全绿。
+纯 JS，零 TypeScript / WASM / CDN / 联网依赖。
+
+
+# b230 · GG20 完整 CGGMP21 协议层编排（2026-12-18，629 → 629）
+
+本批类别 **PATCH**（`4.5.2 → 4.5.3`，批次 `b229 → b230`）：把既有 `gg20`
+从「一堆证明堆在签名函数里」重构为按论文阶段编排的协议层，输出格式与
+条目语义均不变（仍为十进制 `r,s`），无新增、无删除条目。
+
+## 落地：五阶段协议层
+
+- **setup**：`gg20Setup` 为每方生成**独立的 verifier-provided** `aux_i`
+  （供 Π^fac）与 `rp_i`（供本方 MtA 证明），两者分离；生成 128 hex 的 `sid`
+  绑定会话，并进入各方广播摘要与 presign 一致性哈希。
+- **keygen**：`gg20KeyGenFull` 在 b229 的 Π^mod / Π^fac 之上接 **Π^log**
+  （把 `c=Enc_pk(x_i)` 与 `X_i=x_i·G` 绑死，并校验承诺点与份额 EC 点一致）。
+  新增 `gg20PolyFromShares`（拉格朗日插值还原真实多项式系数）、
+  `gg20GroupPublic`（`p(0)=Σλ_i(0)·share_i`，**纠正了「ΣX_i 即群公钥」的误解**）、
+  `gg20VssCommit` / `gg20VssVerifyShare`（Feldman VSS，逐份校验
+  `g^{s_i} == ∏ C_j^{i^j}`，篡改份额或承诺立即失败）。
+- **refresh（proactive）**：`gg20RefreshFull` 用**常数项为 0** 的刷新多项式
+  更新份额、做新份额 VSS 校验、轮换各方 Paillier 密钥并重做 Π^mod / Π^fac，
+  最后校验群公钥与群私钥常数项均不变。
+- **presign / sign**：两轮 MtA 沿用 b229 的 `gg20MtAZK`（Π^enc / Π^aff-g /
+  Π^dec），新增 presign 一致性哈希 `preHash`（绑 `sid / r / Gamma / bcHash`）。
+- **identifiable abort**：`gg20Abort(phase, party, why)` 抛带
+  `code=CGGMP_ABORT` / `phase` / `party` 的错误；keygen 的 Π^log/VSS 失败定位到
+  具体参与方，presign 的 MtA 证明失败定位到 `ids[j]`。
+- 返回值 `zk` 扩为 `scheme`(六类证明) / `phases`(五阶段) / `sid` / `preHash` /
+  `abort` / `proofs`（新增 `log / refresh / rotate / vss` 计数）。
+
+## 如实边界（不谎称「完整 CGGMP21」）
+
+这是**单机演示对协议结构的完整编排**，不是 UC 安全模型下的完整 CGGMP21：
+
+- 无真实多方通信 / 广播信道、会话隔离、erasure；所有份额同页使用，
+  `aux_i` 由本机生成而非真实验证方；
+- 非交互 Fiat–Shamir 转录格式属实现选择（论文与官方实现均未规定），
+  `sid` **只在协议层**做一致性绑定，未改既有 ZK 构件的挑战串，不伪称 FS 域分离；
+- 未接 `Π^elog` / `Π^aff-g*` / `Π^enc-elg`：它们分别属 ElGamal、双 Paillier、
+  CGGMP24 变体，本架构（单 Paillier + Paillier-MtA）**无对应密文**，
+  硬接只会变成「为接证明另造密文」的假实现；
+- 无跨实现互操作、无专业审计。真实资产仍优先 FROST（RFC 9591）。
+
+## 验收
+
+新增 `t_gg20full` **59/0**：插值/群公钥恢复、VSS 真实校验与篡改拒绝、
+setup aux 独立与 sid 绑定、keygen 六类证明与作弊定位、refresh 群公钥不变、
+2-of-3 / 3-of-3 全协议端到端、presign 证明破坏时的 identifiable abort。
+`t_gg20zk` 扩到 65/0；核心回归 30 套全绿，许可 92/0，zip 独立核验
+`INDEPENDENT_OK`，干净解压复跑全绿。纯 JS，零 TypeScript / WASM / CDN / 联网依赖。
+
+
+# b229 · GG20 密钥生成期与解密份额证明落地（2026-12-18，629 → 629）
+
+本批类别 **PATCH**（`4.5.1 → 4.5.2`，批次 `b228 → b229`）：继续补齐 `gg20`
+的 CGGMP21 零知识证明，输出格式与条目语义均不变（仍为十进制 `r,s`），
+无新增、无删除条目。
+
+## 承接
+
+b228 已在 MtA 接 Π^enc + Π^aff-g 并强制验证，但条目说明如实留了边界：
+「未接密钥生成期 Π^mod / Π^fac 与签名末期 Π^dec，不构成完整 CGGMP21 实现」。
+本批把前两者与 Π^dec 的真实接线点补上。
+
+## 落地
+
+- **密钥生成期 Π^mod / Π^fac**：新增 `gg20PaillierKeyZK(bits, aux, stats)`。
+  原 `gg20PaillierKey` 用随机素数，不保证 Blum；这里改走 `GG18_MOD.genBlumModulus`
+  （p≡q≡3 mod 4），并由 `GG18_MOD.prove/verify` 自证 `N=p·q`、`gcd(N,φ(N))=1`，
+  由 `GG18_FAC.prove/verify` 自证无小因子。原函数**保留不动**，独立测试与兼容路径不受影响。
+  Ring-Pedersen 参数全轮共用一份，同时作 Π^fac 的 aux。
+- **Π^dec 接在真实密文上**：Π^aff-g 的 `Y = Enc_A(betaP, rhoY)` 本来就是
+  「β 盲化因子」的密文，且 `betaP < q < 2^ℓ` 恰好满足 Π^dec 的 `|y| < 2^ℓ` 口径。
+  于是在 `gg20MtAZK` 内由 B 方（知道 `y` 与 `rhoY`）生成 Π^dec 证明，A 方验证
+  「Y 的明文 mod q == 公开标量 X」，并钉死 `pfDec.C === pfAff.Y` 与
+  `beta = −pfDec.X (mod q)`——**β 份额声明被真实约束**，不是为接证明另造密文。
+- 返回值 `zk.proofs` 扩为五类计数 `enc / aff / dec / mod / fac`，`zk.scheme` 列全
+  五类证明；证明不过仍立即抛错中止，不返回未验证结果。
+- 文案同步：`crypto_core.js` 的 `info`、八语算法译文、`sec.gg20` 八语安全提示、
+  `securityAudit` 文案、`_algometa.json` / `version.md` 重生成。
+- 性能实测：2-of-3 带全套五类证明约 2.3 s（Π^mod 80 轮 × 2 方占主要开销），
+  3-of-3 更慢；比 b228 的 0.7 s 慢约 3 倍，已在说明中如实标注为单机演示口径。
+
+## 如实边界
+
+仍是单机演示：Ring-Pedersen 参数由本机生成、份额同页使用，非交互版
+Fiat–Shamir 的哈希输入格式属实现选择；**未做 identifiable abort 与密钥刷新**，
+不与其他实现互操作，不构成完整 CGGMP21。真实资产仍优先 FROST（RFC 9591）。
+
+## 验收
+
+`t_gg20zk` 扩到 **61/0**：新增密钥生成期 Blum/Π^mod/Π^fac、小因子作弊被范围界拒、
+Π^dec 与 Y 同源、声明标量偷换被 scalar 检查拒、三组验证钩子防假绿、
+2-of-3 / 3-of-3 五类证明计数与端到端签名。核心回归 30 套全绿，
+许可 92/0，zip 独立核验 `INDEPENDENT_OK`，干净解压复跑全绿。
+纯 JS，零 TypeScript / WASM / CDN / 联网依赖。
+
+
+# b228 · GG20 MtA 零知识证明落地（2026-12-18，629 → 629）
+
+本批类别 **PATCH**（`4.5.0 → 4.5.1`，批次 `b227 → b228`）：修复既有条目
+`gg20` 的协议实现缺陷，输出格式与条目语义均不变（仍为十进制 `r,s`），
+无新增、无删除条目。
+
+## 问题
+
+`gg20` 此前只实现 Paillier + MtA 算术核心，MtA 消息不带零知识证明。
+恶意参与方可加密 `m≈N` 的值，使 `m·(对方份额)+盲化` 在 `mod N` 下静默
+回绕，份额被污染却不报错 —— 即 Alpha-Rays（2023）类攻击面，页面原挂
+🔴 danger 提示。
+
+## 落地
+
+- 复用已有的 GG18/CGGMP21 证明套件（`GG18_ZK` 的 Π^enc、`GG18_AFF` 的
+  Π^aff-g），新增 `gg20MtAZK`：A 方发 `cA = Enc_A(a)` 附 Π^enc 证明
+  `|a| < 2^ℓ`；B 方回 `D = cA^b · Enc_A(y)` 附 Π^aff-g 证明响应正确性与
+  `x/y` 范围。A 方强制重算 Fiat–Shamir 挑战、检查全部代数等式与范围界，
+  并钉死 `pfEnc.K === cA`、`pfAff.C === cA`（防拼接攻击），证明不过立即
+  抛错中止签名，不返回未验证结果。
+- `gg20Sign` 每次签名生成一份 Ring-Pedersen 参数并共用；两轮 MtA
+  （`k·gamma` 与 `k·w`）全部改走 ZK 通道，返回值附 `zk` 统计
+  （`verified / proofs.enc / proofs.aff`），不改变 `r,s` 输出。
+- 防御性检查：`b=0` 时 Π^aff-g 的承诺点为无穷远，给明确报错而非底层 null 崩溃。
+- 文案同步：`crypto_core.js` 的 `info`、八语算法译文、`sec.gg20` 八语安全提示、
+  `securityAudit` 的 `danger → info`、`_algometa.json` / `version.md` 重生成。
+- 性能实测：`gg20Sign` 2-of-3 带全套证明约 0.7 s，与原算术核心同量级。
+
+## 如实边界
+
+仍是单机演示：Ring-Pedersen 参数由本机生成、所有份额在同一页面内使用；
+**未接**密钥生成期 Π^mod / Π^fac 与签名末期 Π^dec，Fiat–Shamir 非交互版
+哈希格式属实现选择，因此不构成完整 CGGMP21 实现，也不声称与其他实现互操作。
+真实资产仍优先 FROST（RFC 9591）。
+
+## 验收
+
+`t_gg20zk` 41/0（含 Alpha-Rays 机理复现、篡改拒绝、拼接攻击、防假绿、2-of-3
+与 3-of-3 端到端、条目 UI 往返）；`t_thresh` 11/0、`t_bundle` 22/0、
+`t_i18n_sec` 25/0、`t_version` 27/0、`t_obf_head` 35/0 等正式回归全绿。
+纯 JS，零 TypeScript / WASM / CDN / 联网依赖。
+
+
+# b227 · GIFT-COFB 落地（2026-12-18，628 → 629）
+
+本批类别 **MINOR**（`4.4.0 → 4.5.0`，批次 `b226 → b227`）：新增 1 个条目，
+无既有条目语义变化。补上了 b226 留白的算法 J / 模式 H 组。
+
+## 锚点
+
+- `gift-cofb.zip`：NIST LWC 决赛提交包，含 `ref/encrypt.c`、`ref/gift128.c`
+  与 **1089 条** `LWC_AEAD_KAT_128_128.txt`。
+- `GIFT-COFB-spec.pdf`（v1.0）与 `gift-cofb-spec-final.pdf`（v1.1）规格全文，
+  §2.5 COFB Authenticated Encryption Mode 已取全。
+
+## 落地（1 条）
+
+- `gift-cofb`：COFB 模式 + GIFT-128，128 位密钥 / nonce / 标签，rate 1、逆免除密。
+  G 反馈、`GF(2^64)` 上 `2=α` / `3=1+α` 倍乘 mask、`Pad 10*`、AD 与消息末块
+  `3^2` 域分离、标签生成与验证全部按官方 `ref/encrypt.c` 逐行移植。
+  **官方 1089 条 KAT 全量逐字节通过**；同时把官方参考实现编译成包外 C 裁判，
+  与 JS 实现做加解密差分对拍（含改 1 比特标签必失败）。
+- **内核口径**：既有 `gift128` 条目内核与官方参考实现字节序不同（8 组向量实测
+  全不匹配），故本条目自带按 `ref/gift128.c` 校准的 bitslice 内核；
+  **既有 gift128 条目未改**，两者产物不互换。
+- 参数格式 `nonceHex:ADHex`（nonce 默认 16 零字节、AD 可空），输出密文‖标签 Hex；
+  认证失败明确报错，不返回未验证明文。
+
+## 打包与口径
+
+`_script_order.json` 追加两个文件，bundle 重建；`_algometa.json` / `version.md` 由
+`_genver.js` / `_genver_md.js` 从运行期 ALGOS 重生成。官方 KAT 原文随包
+（`testvectors/gift_cofb_LWC_AEAD_KAT_128_128.txt`），口径分级见
+`testvectors/b227_kat.json` 的 `meta`。全批纯 JS，零 TypeScript / WASM / CDN / 联网依赖，
+`file://` 直接可用；生成器 `_gen_b227.py` 不随包分发。
+
+# b226 · 算法 E/F/K + 模式 K 落地（2026-12-18，622 → 628）
+
+本批类别 **MINOR**（`4.3.4 → 4.4.0`，批次 `b225 → b226`）：新增 6 个条目，
+无既有条目语义变化。本批选定组：算法 E/F/J/K + 模式 H/K。
+
+## 落地（6 条）
+
+- `trivium`：Trivium（eSTREAM / ISO 29192-3），288 位 NLFSR、1152 轮初始化。
+  **官方 KAT**：eSTREAM Set 1 / Set 6 两组各 64 字节密钥流逐字节通过；
+  密钥/IV 位序与 keystream 打包按官方向量校准。
+- `hc128`：HC-128（eSTREAM Profile 1），P/Q 双表、1024 步初始化。
+  **官方 KAT**：Crypto++ `TestVectors/hc128.txt`（eSTREAM `hc-128.c` 参考实现生成）5 组逐字节通过。
+- `lightmac`：LightMAC 结构的 LsCT 参数化实现（AES-128 / 12 字节块 / 4 字节索引 /
+  双密钥 / 域分离）。独立 Python 裁判逐字节对拍，**非 ISO 官方 KAT**，info 已声明不互操作。
+- `jcs`：RFC 8785 JSON 规范化，输出规范化 UTF-8 字节 Hex。
+  **官方测试数据**：§3.2.2 UTF-16 排序例 + §3.2.3 期望 hex。
+- `asn1-der`：ASN.1 DER 只读结构解析（TLV / OID / SEQUENCE 等），独立 Python 解析器交叉对拍。
+- `stream-chain`：STREAM/CHAIN 分块 AEAD，规则取自 **age v1.2.1 官方 `internal/stream/stream.go`**
+  （88 位大端块计数 ‖ 末块标志、整块倍数不多空末块、满长末块重试、末块后禁止尾随）。
+  独立裁判为 Python cryptography ChaCha20Poly1305，含 65536×2 整块边界；**非 LWC 官方 KAT**。
+
+## 两组留白（算法 J / 模式 H）
+
+GIFT-COFB 的 **NIST LWC 官方 7 条 KAT** 已写进两份路线图的 H/J 组注记，
+但 COFB §2.5 完整伪代码（G 函数、mask 2^i3^j L、反馈与域分离）未取全，
+按「拿不到可靠锚点不接线」留白，不放假实现。规格入口与 KAT 出处在留档文件里。
+
+## 打包与口径
+
+`_script_order.json` 追加两个文件，bundle 重建；`_algometa.json` / `version.md` 由
+`_genver.js` / `_genver_md.js` 从运行期 ALGOS 重生成。全批纯 JS，复用
+`aesMakeBlockFn` / `chacha20Poly1305Encrypt/Decrypt` / `sha256Bytes` 等既有内核，
+零 TypeScript / WASM / CDN / 联网依赖，`file://` 直接可用。
+期望值与口径分级见 `testvectors/b226_kat.json` 的 `meta`；生成器 `_gen_b226.py` 不随包分发。
+
+# b225 · 社区公约与安全策略文档（2026-12-17，622 条不变）
+
+本批类别 **PATCH**（`4.3.3 → 4.3.4`，批次 `b224 → b225`）：新增两份仓库级文档，
+无条目、算法语义与运行时代码变化。
+
+## 新增
+
+- `CODE_OF_CONDUCT.md`：采用 Contributor Covenant v2.1 模板全文，仅把
+  `[INSERT CONTACT METHOD]` 替换为维护者邮箱 `3660221094@qq.com`，其余逐字保留
+  （含四级 Enforcement Guidelines 与 Attribution）。
+- `SECURITY.md`：支持版本表（Latest 支持 / Older 不支持）、非公开渠道报告流程、
+  必附信息（描述 / 复现步骤 / 潜在影响）与 7 天内响应、公开披露前协同修复。
+  模板中的 `your-email@example.com` 占位符一并换成同一邮箱。
+
+## 打包
+
+`_pack.sh` 增加硬闸门：两份文档必须随包，缺一即终止；包内与 `dist/` 逐字节一致。
+
+## 验收
+
+新增 `t_docs_b225.js`：钉住 v2.1 章节完整性、邮箱与占位符、SECURITY 表格与
+报告流程、`_pack.sh` 随包闸门、根/dist/包内三处一致、版本真源与四语 README 同步。
+
+# b224 · 全条目一致性：密钥模式 UI 统一入口（2026-12-13，622 条不变）
+
+本批类别 **PATCH**（`4.3.2 → 4.3.3`，批次 `b223 → b224`）：把 b223 的 HKDF 修复
+推到全部条目并修掉切换态不一致，无新增条目、无算法语义变化。
+
+## 全量盘点结果（622 条逐条模拟「选条目 → 选原始密钥 Hex」）
+
+- 参数框隐藏 **0**、全局 `KEY_MODE` 污染 **0**、专属标签 `data-i18n-off` 锁缺失 **0**、
+  placeholder 残留 **0** —— b223 的通用化（`keyModeCapable` / `restoreAlgoKeyLabel` /
+  `applyProMode`）确实覆盖全部条目，不只是 HKDF。
+- 394 个 key 条目里有 343 个带条目专属 `keyLabel`；其中 54 个属于「对称 + 未强制
+  原始密钥」，确有口令 vs 原始密钥之分，选 raw 时按设计切成 Hex 提示。
+
+## 本批修掉的两处残留
+
+- **capable 条目切回 pw 时专属标签被顶掉**：`applyKeyMode` 在 capable 分支把 pw 态
+  标签写死「密钥 / 口令」，像 AES 的「密钥（任意字符串，SHA-256 派生 32 字节）」
+  这类说明在同一条目内切一次模式就再也回不来。现在 pw 态恢复条目自己的
+  `keyLabel` 并保留翻译锁。
+- **切换算法后界面与全局 KEY_MODE 分叉**：从「AES + raw」切到 HKDF，`updateAlgoUI`
+  把全局 `KEY_MODE` 复位为 pw，但 `keyMode.value` 仍是 raw、标签已换成条目专属派生
+  说明——界面说 raw、实际走 pw。根因是 `applyKeyMode` 是 init 局部函数，
+  `updateAlgoUI` 调不到，两条路径各写各的。现在抽出全局 `syncKeyModeUI()`，
+  切换算法与改下拉共用同一份逻辑，非 capable 条目把下拉值一并归一到 pw。
+
+## 验收
+
+新增 `t_pro_mode_all.js`：622 条逐条断言专业模式常显、专属标签与锁、raw 态标签
+口径、`KEY_MODE` 不被污染、placeholder 不残留、切换态 UI/全局一致，并复核关闭
+专业模式后逐算法显隐仍在、HKDF RFC 5869 A.3 官方向量、12 门 i18n、版本真源。
+
+# b223 · 专业模式与 HKDF info 标签修复（2026-12-13，622 条不变）
+
+本批类别 **PATCH**（`4.3.1 → 4.3.2`，批次 `b222 → b223`）：修 UI bug 与新增显示开关，
+不新增算法条目、不改任何算法输入输出语义。
+
+## 挖到并修掉的真 bug
+
+- **HKDF 的 info 标签被覆写**：`applyKeyMode` 无条件把 `keyLabel` 改成
+  「密钥（Hex 原始密钥）」/「密钥 / 口令」并替换 placeholder，而 HKDF 的
+  `keyLabel` 是「info（可选，应用标识）」。选「原始密钥 · Hex（不经 KDF）」后
+  标签被顶掉，切回「口令」也不会恢复；语言切换时还会被通用翻译覆盖。
+  现在只有「对称 + 未强制原始密钥」的条目（真正有口令/原始密钥之分）才允许
+  keyMode 接管标签，其余条目恢复条目专属标签并重新上 `data-i18n-off` 锁。
+- **KEY_MODE 全局污染**：在 HKDF 这类条目上选 raw，会把 `KEY_MODE` 留成 raw，
+  切回对称算法后口令被当作 Hex 原始密钥解析。现在切到不走口令派生的条目时
+  强制复位为 `pw`。
+- **参数框被成片隐藏**：`cipherRow` 按 `isSym` 整行隐藏，`applyKeyMode` 又隐藏
+  KDF / Salt / 迭代 / 摘要四框，`updateModePadUI` 与 `applyKdf` 再按模式隐藏
+  AAD / 标签长度 / nonce 检测 / IV 等。专业场景需要照着标准逐项核对参数，
+  隐藏等于把信息拿走。新增**专业模式**（默认开启）：各显隐判据照旧跑完，
+  最后统一摘掉 `hidden`，所有参数框常显；取消勾选才回到逐算法显隐，
+  选择存 `localStorage`。开关文案补 12 门 i18n 译文。
+
+- **宿主缺 TextEncoder/TextDecoder 时整页崩溃（深挖轮再发现）**：主逻辑第 168 行
+  无条件 `new TextEncoder()`，jsdom 与部分老 WebView 不提供该全局，页面在此抛
+  ReferenceError，后续脚本全部加载失败——表现为算法表空白、安全提示不渲染，
+  此前全量回归里 `t_i18n_switch` 的 9 个红全是这个根因，不是翻译问题。现在浏览器
+  路径不变，仅在缺失时挂等价的纯 JS UTF-8 编解码（含 surrogate pair / 4 字节序列）。
+  该修复让 `t_i18n_switch` 17/9 → **27/0**。
+- **测试自身写死旧快照**：`t_i18n_12` 钉死「主表 264 键 / 界面 260 键」，新增一个
+  界面键即假红，改为「4 段长文键 + 界面键补齐 12 列」的结构断言；`t_ui_keys` 的
+  「ALGOS 总数不变(366)」改为运行时读清单 `TOTAL|`（31/1 → **32/0**）。
+
+## 验收
+
+新增 `t_pro_mode.js`：复现「选 HKDF → 选原始密钥 Hex」操作，断言 info 标签与
+placeholder 不被覆写、20+ 个参数框全部可见、专业模式关闭后回到按算法显隐、
+HKDF 用 RFC 5869 官方向量验证 info 真实参与派生、切回对称算法后 KEY_MODE 复位、
+12 门语言下开关文案不残留中文。
+
+# b222 · Lua 混淆全档优化与深度修复（2026-12-12，622 条不变）
+
+本批类别 **PATCH**（`4.3.0 → 4.3.1`，批次 `b221 → b222`）：只把错的改对、
+只做输出等价的性能优化，不新增条目、不改输入输出语义。
+
+## 挖到并修掉的真 bug
+
+- **`seedFor` 注册断链**：`crypto_luaobf.js` 注册 `OBF.engines.lua` 时直接取
+  `API.seedFor`，而 adv 在之后才挂上该函数，引擎对象里永远是 `undefined`。
+  UI 文件输出通道据此传种子，导致 `ultra` 全量多态档的密钥、case 顺序、
+  掩码常量每次都相同。改为转发调用。
+- **`\z` 转义空白被改写**：`normalizeBareNewlines` 把短字符串里的裸换行换成
+  `\010` 文本，却把 `\z` 之后的合法空白也当成裸换行。样本 `"A\z\n   B"`
+  本应是 `"AB"`，20 档全部变成 `"A\n   B"`。现在识别 `\z` 并原样跳过其后的
+  全部空白，与 `decodeShort` 的词法口径一致。
+- **`len` 档把字节二次 UTF-8 编码**：`wideLua` 用 `O.utf8()` 写回由 `S()`（Latin-1）
+  读出的正文，中文 UTF-8 字节被逐字节再编码，产物乱码。`wideSix` 一直用的是
+  `B()`（l2b），这次把 Lua 分支对齐；`junk` 的纯 ASCII 垃圾块也一并统一。
+- **大整数转 0x 在 32 位 Lua 被截断**：`numTransform` 允许到安全整数上限，
+  `4294967296` 写成 `0x100000000` 在 32 位 Lua / fengari 里读成 `0`。
+  收紧到 31 位正整数，超界保留十进制原文。
+- **MBA 对超界数值做位运算**：`mbaNum` 与上行同一口径，超界值在 32 位 Lua 报
+  "number has no integer representation"，改为退回 `numTransform` 不改写。
+- **字典用普通对象命中原型链**：以标识符为键的字典一律用 `{}`，
+  `__proto__` / `constructor` / `toString` 这类合法 Lua 局部名会命中
+  `Object.prototype`。在 core 里表现为 `KW` / `GLOBALS` 误判成关键字或标准库全局、
+  改名静默跳过；在 adv 的 `collectScopeRenames` 里更会直接把 token `push` 到原型上
+  抛错，令 `scope` / `ultra` 档混淆失败。core 与 adv 的 `KW / GLOBALS / byName /
+  decls / used / map / groups / nu / SET / seen` 全部改 `Object.create(null)`。
+
+## 优化（逐字节等价）
+
+- `lex` 的符号最长匹配由「遍历 30 个候选做 substr」改为首字符分派表，组内
+  保持原顺序，最长匹配语义不变。
+- 数字正则此前在每个 token 起点切 96 字符窗口，标识符 / 符号全是无效尝试；
+  改为仅在数字或 `.` 后跟数字时执行。
+- 1MB Lua 源码 `lite` 档实测 317ms → 约 250ms，`rename` 档 399ms → 约 320ms。
+
+## 验收
+
+新增 `t_luaobf_b222.js`：以 fengari（独立 Lua 5.3 VM）对 24 份新边界样本 ×
+20 个 Lua 档做输出流差分，钉住 `\z`、大整数、中文 UTF-8、原型键局部名、
+`seedFor` 多态种子与 lex 优化等价性。
+
+# b221 · 优化与深度修复（2026-12-08，622 条不变）
+
+## 优化
+- `bytesToBase64` 由 `s +=` 累积改为 `parts.join`，逐字节等价；1MB ~1.2x、4MB ~1.3x。
+  此前 `bytesToHex` 已做过同类改造，base64 这条一直漏着。
+- `strToBytes` / `bytesToStr` 的字节判定由 `instanceof Uint8Array` 改为
+  `ArrayBuffer.isView` + 构造标签：跨 realm（vm / iframe / Worker 边界）不再把
+  字节数组交给 TextEncoder 转成 `"233,154,143"` 再哈希。b206 只在 sm3Digest
+  修过一处，全局入口这次补齐。
+- 单向条目点「解密」的提示按分组区分（哈希 / MAC / 只读解析），不再一律「单向哈希」。
+
+## 修复的真 bug
+- **切换算法后参数栏残留**：`names=_ovoy` 会留到下一个算法被当成自己的 param 读；
+  现在按算法 id 变化清空参数栏、输出框与状态栏，同条目内调参不受影响。
+- **报错后输出框留着上次结果**：加密 / 解密 / 混淆失败时 `#output` 仍显示上一次的
+  成功报告，容易误判。三处 catch 统一清空。
+- **连点两次【加密】出两个文件**：混淆档走捕获阶段的文件输出通道，绕过了主逻辑的
+  `busy` 防重入；通道内补 `running` 锁。
+- **变量名改名的语言词法错配**：`applyNames` 只有 Lua 词法，却包装了全部 `-obf-`
+  条目。JS 模板字符串 / `//` 行注释 / `/* */` / Python `#` 注释 / `<!-- -->` /
+  正则字面量里的 `_xxx` 文本会被误改。新增通用 scanner 按语言选择，Lua 保持原
+  `walk` 不动；关键字校验也按语言扩展。
+- **假成功提示**：多语言混淆产物本就不含 `_xxx` 辅助名，填 `names=` 静默无效，
+  状态栏却回报「变量名参数已应用」。现在按 `report.noAux` 明确写出「该语言产物
+  不含可改名的辅助变量（参数未生效）」。
+- **模板字符串 `${}` 扫描状态错乱（深挖轮再发现）**：上一轮为支持插值改名加的
+  分支处理完一个 `${}` 就跳出引号循环，导致插值之后的字面量被当成代码区改名，
+  而闭合反引号之后的整段代码反被当作未闭合字符串吞掉（末尾 `const _k64a=1` 不改名）。
+  重写为「字面量段 → 插值代码段 → 字面量段」逐段拼装，并支持嵌套模板串与转义。
+
+
+## 附：两处陈年测试断言修正（不进交付包）
+
+- `t_layout` 原写死顶层 `crypto_*.js` 仅 3 个，b210 起随包的本地
+  `crypto_worker.js` 让它一直误报；改为 4 个并说明该文件是 Worker 而非算法脚本。
+- `t_obf_native` 的 11 组固化 KAT 产物第二行含版本号，固化于 b192，之后每批
+  VERSION 递增都会全红（唯一差异就是那一行版本串，产物长度不变）。比对时剥离
+  第二行、其余仍逐字节严格，并另加断言钉住该行格式与当前 VERSION 一致；
+  `Json/rust_php_obf_kat.json` 里独立运行裁判的固化值一个字节没动。
+  已在 `b219` / `b220` 的历史解压副本上复现同样的 11 红，确认非本批引入。
+
+
+按 `版本规则.md`：新增功能入口（通用词法）且修多个行为缺陷 → MINOR，
+`4.2.7 → 4.3.0`，批次 `b220 → b221`，`v4.3.0+b221`。
+
+# b220 · 混淆参数栏真正生效 / 变量名随机化（2026-12-07，622 条不变）
+
+- **填 `names=` 没反应**：根因是【加密】按钮被 `ui_lua_obf.js` 在捕获阶段拦截，
+  直接调 `eng.obfuscate()` 走文件输出通道，绕过了 `a.enc` 与
+  `crypto_obf_custom.js` 的 `reg` 包装 —— 参数栏的值**没有任何人读**。
+  现改为在该通道内读参数栏、混淆后过 `OBF.applyNames` 再写文件；
+  92 个混淆档一次性全部生效，摘要里回报「已改名 X→Y」或「参数未生效」及原因。
+- **10 个文件都有 `_z7nb`**：不是随机函数坏了，是引擎名字由「输入 token 的
+  FNV-1a 哈希」派生，输入相同就永远同一组（设计上为验收逐字节复现）。
+  引擎层保持确定性不动，**随机化只做在 UI 输出通道**：Lua 档未自定义名字时
+  默认换一组随机辅助名，`seed=123` 可复现。密文池、段序、校验量一概不动。
+  其它语言档注释/字符串词法不同，仅在显式填参数时改名，避免误伤字面量。
+- 参数栏标签写清四种写法：`names=_z7nb:_ovoy`（改指定）、`names=_ovoy`（改首个）、
+  `prefix=Foo`（全改）、`seed=123`（复现）、`report=1`（报告）；四语 README 同步。
+- 单开的反混淆条目仍保持删除状态，还原能力归各混淆档自己的「解密」；
+  内置自检修复、文档措辞中性化均不变。
+- 按 `版本规则.md` 走 PATCH：`4.2.6 → 4.2.7`，批次 `b219 → b220`，`v4.2.7+b220`；
+  VERSION / version.js / version.md / 四语 README / 署名回退快照 / 路线图口径同步。
+
+# b219 · 自检不再卡死 / 删单开反混淆 / 参数栏可见（2026-12-07，623 → 622 条）
+
+- **内置自检**：此前点一次会把页面冻住。根因是界面默认 KDF 为 argon2id（8 MiB 内存、
+  多轮），每条往返派生两次密钥，纯 JS 实现单条约 10 秒，89 个对称条目就是十几分钟。
+  自检只验内核可逆，故临时切到 legacy 派生并在 `finally` 原样恢复；另加单条 3s 看门狗、
+  每 8 条让出事件循环、进度回调、返回结构防御与异常展开。真实加解密的 KDF 强度不受影响。
+- **删掉单开的 `deobf` 条目**：还原能力本就挂在每一个代码混淆档自己的「解密」上，
+  下拉里再放一个反向条目纯属绕路。`crypto_deobf.js` 只保留内核导出，
+  算法选择器删 `c-obf-de` 子分类，i18n 分片清空；四个端到端测试改走混淆档 `dec`。
+  清单去掉「反混淆」组，`TOTAL|623 → TOTAL|622`，四语 README / version.md / 验收脚本同步。
+- **自定义变量名框**：功能此前已实现，但所有混淆档都没开 `param`，界面参数栏是隐藏的 ——
+  等于没有入口。现给全部混淆档开 `param + paramOptional` 并挂一行短标签，
+  `names=` / `prefix=` / `rename=` / `report=1` 都能直接填；不填时产物逐字节不变。
+- 主界面加解密逻辑除自检调度外未改；AGPL-3.0-only / NOTICE / 十二门语言 / Web Worker 不动。
+- 按 `版本规则.md` 走 PATCH：`4.2.5 → 4.2.6`，批次 `b218 → b219`，`v4.2.6+b219`；
+  VERSION / version.js / version.md / 四语 README 版本行与徽章 /
+  两处署名回退快照 / 路线图口径全部同步。
+
 # b218 · 文档措辞中性化（2026-12-07，623 条不变）
 
 - 面向读者的文档统一改为中性、无主语或法条式表述，不再出现对操作方角色的直白指称：
@@ -13,251 +743,6 @@
 - 版本按 `版本规则.md` 走 PATCH：`4.2.4 → 4.2.5`，批次 `b217 → b218`，`v4.2.5+b218`；
   VERSION / version.js / version.md / 四语 README 版本行与徽章 /
   两处署名回退快照 / 路线图口径全部同步。
-
-# b217 · README 改行内互链切换 + 重命名（2026-12-07，623 条不变）
-
-- 需求是 GitHub 仓库里那种 `English | 简体中文` **行内语言互链**，不是 b216 做的
-  12 门按钮查看页。按截图落地：
-  * 徽章块下方加一条 `---` 分割线，紧接一行语言互链；当前语言加粗且不带链接，
-    其余三个可点。四份 md 各自一份，点了就跳到对应文件，无需 JS、无需额外页面。
-  * **删掉 `README.html`**，也删掉 `README.en.md` / `README.ja.md` / `README.ko.md`。
-  * 文件名按给定格式：`README.md` = **English（默认）**，
-    `README_zh-CN.md` / `README_ja-JP.md` / `README_ko-KR.md`。
-  * 四语正文、章节数、623 口径、许可与威胁模型段落全部保留，只动文件组织与顶部切换。
-- 顺手清掉 b216 生成脚本反复 prepend 导致中文版顶部**重复 3 条**旧切换条的 bug。
-- `_pack.sh` 改为只收 `README*.md`；旧生成脚本已删，避免误跑把结构退回 b216。
-- **主界面 `index.html` / bundle / ALGOS 一个字节没动**。
-- 验收脚本 `t_readme_i18n.js` 重写：钉住「徽章 → 分割线 → 行内互链」顺序、
-  README.md 必须是英文、四个新文件名、旧名与 README.html 残留 0。
-- 按 `版本规则.md` 走 PATCH：`4.2.3 → 4.2.4`，批次 `b216 → b217`，`v4.2.4+b217`；
-  VERSION / version.js / version.md / 四语 README 版本行与徽章 /
-  两处署名回退快照 / 路线图口径全部同步。
-
-# b216 · README 四语 + 离线语言切换页（2026-12-07，623 条不变）
-
-- 需求：README 补英文、日文，第三门由我选；并且「可以切换语言」。
-  * 新增 `README.en.md` / `README.ja.md` / `README.ko.md`（第三门选**韩文**：界面 12 门里
-    日 / 韩的长文一直回退英文，点名补日文，顺手把韩文也补上，东亚两门成对；
-    法 / 德 / 俄留后续）。全部**真译**，不机翻：许可变更、威胁模型、徽章说明、
-    反混淆参数、自定义变量名逐节对应，代码 / 路径 / 标准编号 / 算法名原样保留。
-  * 四份 md 顶部各有一行互链切换条；`README.html` 是离线查看页，用**界面同款 12 门按钮**
-    切换，无译文的 8 门按项目回退链显示英文并提示，语言选择存 `localStorage`。
-  * `README.html` 零外链：shields.io 徽章换成 CSS 文字标签，正文里的徽章 URL 只是
-    `<pre>` 代码块文本，不加载；`file://` 直接打开可用，不依赖 CDN / TS / WASM。
-  * i18n 覆盖表补「README 文档：中简 / 英 / 日 / 韩四语」一行，不把缺译当已译。
-- `_pack.sh` 原来只 `cp README.md`，新增文件不会进包 → 改为收 `README*.md` + `README.html`。
-- **主界面 `index.html` / bundle / ALGOS 一个字节没动**，不在工具页面里塞长文档。
-- 新增 `testscript/t_readme_i18n.js` 验收（四语章节数、版本一致、切换条互链、
-  查看页 12 门按钮与零外链）。按 `版本规则.md` 走 PATCH：`4.2.2 → 4.2.3`，
-  批次 `b215 → b216`，`v4.2.3+b216`；VERSION / version.js / version.md /
-  README 四语版本行与徽章 / 两处署名回退快照 / 路线图口径全部同步。
-
-# b215 · 解密只吐一个 end（2026-12-07，623 条不变）
-
-- 复现：把一段 XOR 字符串混淆产物点「解密」，输出框只有一个 `end`，
-  状态却显示「解密完成」。根因两处：
-  * 自校验循环是**单行嵌套 for**（`local _z7nb=0 for i=…do … for j=…do … end end`），
-    剥解码器的正则 `[\s\S]*?end\s*` 非贪婪只吃到内层 `end`，外层 `end` 残留；
-  * XOR 层把解出的明文**只通过末尾调用点替换写回**，所贴的这段产物缺最后一行
-    调用，载荷没地方放回，解码器又被删光 → 净剩那个孤立 `end`。
-- 修法：自校验循环改按整行删除；`runtimeLayers` 回传已解出的载荷；主流程在
-  输出只剩孤立关键字时直接交出载荷，并附一行「产物不完整」提示（仅异常时出现，
-  不填 report 也能看到），不再静默吐 `end`。完整产物也不再带多余 `end` 行。
-- 新增 `t_b215.js` 钉住这段真实输入（残缺 / 完整两种）与正常引擎产物。
-- 版本按 `版本规则.md` 走 PATCH：`4.2.1 → 4.2.2`，批次 `b214 → b215`，
-  `v4.2.2+b215`；VERSION / version.js / version.md / README 徽章 /
-  两处署名回退快照 / 路线图口径全部同步。
-
-# b214 · 解密按钮直通还原 + 说明瘦身（2026-12-06，623 条不变）
-
-- 检出：混淆档点「解密」报「只有加密操作」，得跳到单独的「反混淆」条目；
-  而那个条目说明糊了一整屏。**两处都改**：
-  * 在 `crypto_obf_custom.js` 的 `reg` 包装里给所有 `-obf-` 条目补 `dec`，
-    惰性调用 `DEOBF.run`，不填参数自动识别档位与运行期参数，点「解密」直接还原；
-  * 反混淆条目的 `info` 从 25 行压到 3 行；删掉 b213 往每个混淆档 `info`
-    追加的「【自定义变量名】」段落；参数说明统一挪到 README「反混淆参数」。
-- `deobf` 条目保留（给需要 `report=1` / 手动参数的人），但正常点解密不再需要它。
-- 版本按 `版本规则.md` 走 PATCH（修复不生效的按钮）：`4.2.0 → 4.2.1`，
-  批次 `b213 → b214`，`v4.2.1+b214`；VERSION / version.js / version.md /
-  README 徽章 / 两处署名回退快照 / 两份路线图口径全部同步。
-
-# b213 · 版本元数据修正（补齐 b203–b213 期间漏掉的版本递增）
-
-- **检出的真问题**：包内容一直是新的（623 条、自定义变量名、反混淆运行期层
-  都在），但 UI 仍显示「v4.1.0 / b202 / 批次 202」。查证：
-  * `dist/VERSION`（唯一真源）停在 `4.1.0 / b202 / 2026-11-23`；
-  * `version.js` 由它生成，故 `window.APP_VERSION.full = "v4.1.0+b202"`、`batch: 202`；
-  * `version.md` 是 596 条时期生成的，还写着「算法条目总数 596」「当前批次 b202」
-    与 2026-11-23 的生成时间；
-  * README 徽章 `Version-4.1.0--b202`、版本行 `4.1.0 / b202`（2026-11-23）；
-  * `crypto_luaobf.js` / `crypto_obf_common.js` 的回退快照写死
-    `'Version4.1.0 b202'`——`版本规则.md` 明令「禁止在 index.html 或任何其他文件
-    里写死版本号」，这两处属于 b196 为独立测试 VM 留的历史快照，需随真源同步。
-- 之前每轮把「版本仍 4.1.0+b202 不改号」当作如实边界写进交付说明，**是错的**：
-  b203–b213 的 CHANGELOG 一直在用批次号记录，但 VERSION / version.js / version.md /
-  README / 核验脚本都没跟着递增，工作区两份路线图还写着「版本号 4.1.0+b202 不改」。
-- 按 `版本规则.md`（唯一权威定义）：b202（596 条）→ b213（623 条）净增 **27 条算法**
-  并新增功能入口（反混淆、运行期层参数化还原、自定义变量名、Web Worker 回包），
-  属 **MINOR**，`+b<批次>` 仅用于溯源到 CHANGELOG。按第六节「不编造一段看似精确
-  的历史版本序列」的精神，**不补 11 次逐批递增**，做一次汇总递增：
-  `4.1.0 → 4.2.0`（MINOR 归零 PATCH）、批次 `b202 → b213`，
-  即 **`v4.2.0+b213`**，`batch: 213`，日期 2026-12-06。
-- 同步范围：`dist/VERSION` → `node _ver.js` 重生成 `version.js`；两处回退快照
-  改为 `Version4.2.0 b213`（`t_obf_head.js` 会把它们与 VERSION 逐字钉死）；
-  `node _genver.js && node _genver_md.js` 重生成 `version.md`（596 → 623，分组
-  统计与生成时间同步）；README 徽章/版本行改 `4.2.0 / b213`（2026-12-06）；
-  `_verify_license.py` 里写死的 `'4.1.0 / b202'` 改成动态读 VERSION；两份路线图
-  的「版本号不改」口径改为「按版本规则递增」。
-- **保留不改的历史事实**：README「b202 原创部分由 MIT 改为 GPL-3.0-only」、
-  KAT 元数据里 b192 / b202 的批次描述——这些是当时真实发生的变更，不是当前版本声明。
-- `版本规则.md` 本身未改；AGPL-3.0-only / NOTICE / FSF 官方 LICENSE 全文未动。
-
-# b213 · 自定义变量名（2026-12-06，623 条不变）
-
-- 需求：混淆产物里 LsCT 会随机生成 `_k64a` / `_tb9i` / `_efuc` / `_c2yq` /
-  `_z7nb` / `_jjh7` 这类短名，希望换成指定的字符，例如
-  `local _z7nb=0` → `local myCheck=0` 或 `local LaevatainAwA=0`。
-- 新增 `CryptoJS/crypto_obf_custom.js`，插在 `crypto_obf_common.js` 之后、
-  所有 obf 引擎之前：包装全局 `reg()`，对所有 id 含 `-obf-` 的条目把 `enc`
-  包一层，从参数框第 3 个参数读 `names=` / `prefix=` / `rename=`，在产物
-  【文本层】做词法安全的标识符替换。一处包装覆盖 Lua 20 档 + 多语言全部混淆档。
-- 参数（值可含逗号/冒号）：
-  * `names=_z7nb:myCheck,_k64a:myQ` —— 精确映射 old:new
-  * `names=LaevatainAwA,Laevatain_sky` —— 按辅助名出现顺序依次命名
-  * `prefix=Laevatain` —— 全部改成 `Laevatain_1`, `Laevatain_2`, …
-  * `rename=myA,myB` —— deobf 侧同义别名，把还原结果里的乱码局部名改掉
-  * 不填参数时产物与原来**逐字节一致**，绝不偷偷改名
-- 安全约束：
-  * 词法扫描跳过短引号 / `[[..]]` / `[=[..]=]` 长字符串与注释，只改代码区
-    标识符，**载荷字节一个都不动**；
-  * 只改 `^_[A-Za-z0-9_]{2,9}$` 随机短名，排除 `_Ls*` 固定骨架（改了会让
-    反混淆认不出 Chain / VM / Onion 的解码器）与 `_G` / `_VERSION` / `_ENV`；
-  * 新名须合法 Lua 标识符、非关键字、不与已有标识符冲突、彼此不重复，
-    不合格的跳过；不往产物追加任何注释（Makefile / jq / sed 的 `--` 会破坏语法）；
-  * 反混淆侧复用同一函数，`report=1` 会把 `old→new` 写进报告行。
-- 验收 `testscript/t_b213.js` **56/0**：真实 OBF 引擎生成产物，断言精确映射 /
-  顺序分配 / prefix / 载荷字节不变 / 非法名拒绝 / 非 Lua 档位 `vm.Script`
-  语法合法 / 自定义名后反混淆仍可用 / 字符串与注释内同名文本不动 / 防假绿。
-  `t_b212` 102/0、`t_b211` 65/0 无回归。
-- 修的测试用例坑（不是实现 bug）：把「一个变量在产物里出现 5 次」误判成
-  「重复替换」；拿 Lua 样本喂 JS 档位再用 `vm.Script` 判语法；用裸 `--`
-  查追加注释，而署名头 `// --- Laevatain...` 本身就含 `--`。
-
-# b212 · 反混淆「运行期层」参数化还原（2026-12-06，623 条不变）
-
-- 上一版把「控制流平坦化 / FSM / VM / XOR / Onion / Chain / Nibble / Affine / Reader /
-  Armor / Ultra / Pack」一律列为「运行期结构需原解码器，静态逆不覆盖」——**这个判断太保守，也错了**。
-  LsCT 混淆公共层明写「可读性混淆，不是加密；解码器与原文同处一个文件」，这些层的解码器
-  和参数本来就明文留在产物里：Chain 的 `_Lsp=165`、Affine 的 `-71-` / `173*`、VM 的
-  `_LsP={1,4,3,2,5}`、XOR 的 `((KEY+Q+(o+i)*31)%256)`、Flatten 的 `_rx07=N` 状态转移。
-  静态逆不需要执行产物，按格式解析即可。
-- 新增 `runtimeLayers()`：**不填参数也能自动提取还原**；参数用于覆盖与校验（产物被截断 /
-  解码器被删 / 想强制指定时才需要）。参数写在参数框，空格或逗号分隔，数值可带 0x：
-  `xor=` `xorq=` `xorstep=` `xorpad=` `xoroff=` `iv=` `a=` `b=` `layers=` `perm=1,4,3,2,5`
-  `order=0,5,4,1,2,3` `start=` `keep=1` `report=1` `lang=lua`。
-- 显式值优先；与产物内提取值不一致时报告写「填入 X，产物内为 Y」并提示核对可读性，
-  解出不可读文本时额外告警。`report=1` 把已用参数、冲突、不可恢复项写进输出顶部。
-- **还原边界（不假称）**：这些层之前已做词法压缩 + 局部重命名，结果是「压缩/重命名后的
-  等价源码」，不是原始输入文件；标识符映射、注释、空白、原 if/while 块结构没随产物保存，
-  填任何参数都变不回来。控制流平坦化只能展开成顺序语句列表。
-- 修的真坑：
-  1. XOR 正则把 `#s-2` 写在密钥流表达式之后，而产物里它在【之前】，整层不命中；
-  2. `parseParams` 用 `[^,\s]+` 截值，把 `perm=1,4,3,2,5` 截成 `1` → 改成按下一个 `key=` 切值；
-  3. `note()` 拿填入值和自己比，差异永远检测不到 → 改成和产物内自动值比；
-  4. 恒假谓词正则写成 `if(...%2==0)then`，真实形态是 `if(...)%2==0 then` → 死代码没剥净；
-  5. Flatten 状态体尾部残留 `elseif`；
-  6. `layers=1` 被后续 `dddConst` / `stripDead` 带着继续剥，改成独立计数；
-  7. `report=1` 原依赖调用方传 `opt.report`，内核路径不出报告 → 直接从参数串读。
-- 验收 `testscript/t_b212.js` **102/0**：jsdom 加载真实页面、用现有 OBF 引擎生成 12 个
-  Lua 运行期档产物，断言装载器剥净 / 字符串常量可读 / 分派壳展开 / 参数覆盖与冲突 /
-  改 1 字节防假绿 / 不假称逐字节还原。`t_b211` 65/0 无回归。
-
-# b211 · 反混淆（LsCT 产物还原，2026-12-06，623 条）
-
-- 新增 `deobf` 条目（组「反混淆」）：把 LsCT 自家「XX 混淆」产物静态还原回原文。
-  纯 JS、零联网、零 TS/WASM/CDN，不执行产物里的任何代码。
-- 依据：混淆公共层明写「可读性混淆，不是加密；解码器与原文同处一个文件」，
-  变换只做切片替换、未触及的缩进与换行逐字节保留，输出首部固定两行 LsCT 署名
-  （含档位名）。因此按署名档位驱动逆规则，避免误伤原文自带的 `0x` 字面量。
-- 逐字节可还原：整块字节装载（py `exec(bytes([...]))` / js `Uint8Array.from([...])` /
-  php `eval(base64_decode(...))`）、`_LsCT_P`/`_LsCT_S` 字符串池内联、hex/oct/Unicode
-  字符串转义、HTML 实体、拆分字符串合并、Radix `0x` 字面量、属性改写、ANSI-C 引号、
-  `${var}`、CSS 选择器转义、纯数字不透明常量折叠。
-- **不可恢复，报告里明确列出、绝不假称还原**：注释擦除 / 词法压缩 / 空白压缩 /
-  局部重命名 / 控制流平坦化 / FSM / VM / Ultra / Armor / Onion / Chain / Reader /
-  Nibble / Affine / Junk / MBA 膨胀 / 死代码，以及颜色 / 零值 / calc / 引号 / 分隔符
-  等「等价但字节不同」的改写。
-- 参数 `report=1` 在输出顶部附语言适配的还原报告；`lang=py/js/lua/html/css/sql/sh`
-  决定报告注释符。仅针对 LsCT 自家产物，第三方混淆器不在范围。
-- 验收 `testscript/t_b211.js`：jsdom 加载真实页面，用现有 OBF 引擎生成产物，
-  与【原始输入字符串】逐字节对拍；每段带「产物去署名后必须 ≠ 原文」防恒等假绿，
-  有损档断言不假称还原；另含零联网、无 eval、改 1 字节、空输入、报告输出断言。
-
-# b210 · 手搓 Web Worker 回包（2026-12-06，622 条不变）
-
-- 找回前 Agent 手搓的**零依赖 Web Worker**：原文件 `dist/attic/crypto_worker.js`，
-  因 `_pack.sh` 的「混入 attic/ → FATAL」硬闸门一直被挡在交付包外。
-  主逻辑 `Encryption_and_decryption_logic.js` 里 `new Worker('crypto_worker.js')` 始终在，
-  但包里缺文件 → 创建失败 → 静默回退主线程，**Worker 从未真正启用过**。
-- 现把重做版放到 `dist/crypto_worker.js`（包根），`_pack.sh` 加硬闸门保证随包分发；
-  `attic/` 原件保留不动。
-- 适配当前 bundle 结构：
-  - `importScripts` 只加载 `version.js` / 主逻辑 / `crypto_tables.js` / `crypto_core.js` /
-    `crypto_modes.js` 这 5 个（注册 127 个算法，覆盖 `WW_STATELESS` 全部 36 个
-    无状态哈希 / KDF / MAC）；`bundle-algo.js` 含 DOM 调用，在 Worker 里会抛错，不加载。
-  - 加 `var window = self`，让算法文件里的 `window.__xxxTest` 等赋值落到 Worker 全局。
-  - 修回传契约：算法结果若是字符串，先 `TextEncoder` 编成 UTF-8 字节再回传；
-    主逻辑 `new Uint8Array(m.out)` → `bytesToStr` 的 `TextDecoder.decode` 才能还原。
-    旧版 `Array.prototype.slice.call(字符串)` 会把 hex 切成字符数组，`a–f` 变 0 → 乱码。
-- **口径澄清**：Web Worker 是浏览器本地线程，不需要联网，与「禁 TS / WASM / CDN」不冲突；
-  上一轮把它并列成「需要联网的东西」是错的。本批仍零联网、零 TS / WASM / CDN。
-- 降级不变：`file://` 下 Worker 被拦 / 加载失败 / 5s 超时，主逻辑自动回退主线程，结果一致。
-- 验收：`testscript/t_b210.js`（vm 模拟 Worker 全局）33/0，含加载、36 算法覆盖、
-  UTF-8 契约逐字符对拍、未知算法 / dec 拒绝、改 1 字节防假绿、零联网断言。
-
-# b209 · 模式 I 收尾三条（2026-12-06，622 条）
-
-- `xcb-v1`：AES-128 XCB v1（ePrint 2004/278 Appendix A）。链式轮密钥派生、
-  GHASH 长度块、CTR 右 32 位递增三处口径全部校准；K0–K4 / X33 / D / C1 / F / G
-  与 512 字节密文 **11 项官方中间值逐项对拍通过**。附录关联数据 Z 由 X1·K1^{-1}
-  反解为 `0…01`（GF(2^128) 逆的单位元是 1<<127）。与已上线 `xcb` 不兼容。
-- `aez-v5`：AEZ v5 规格 Figure 3/4 实现（AES4/AES10 = X⊕K0 再 4/10 次 aesenc、
-  E^{j,i}、AEZ-hash、AEZ-core 及其逆），仅 AEZ-core（X≥32 字节）。
-  david415/aez 参考 KAT 与 v5 口径不同（4320 组参数枚举未命中），**不标官方向量通过**；
-  期望值由独立 Python 裁判产出、JS 第二实现逐字节对拍，参考原文向量仅留档。
-- `fnr`：ePrint 2014/421 Algorithm 1/2（PwIP + 7 轮 Feistel + PwIP^{-1}）。
-  论文因 A/B 随机矩阵导致无确定性官方向量；本条目把 A/B 改为 key 经 SHA-256
-  确定性派生，可复现但**不兼容 Cisco libfnr**。独立双实现逐字节对拍。
-- 全批纯 JS：AES 复用全局 `aesMakeBlockFn`，SHA-256 复用 `sha256Bytes`，
-  AEZ 单轮 AES 内联 S-box/MixColumns；**零 TypeScript / WASM / CDN / 联网依赖**，file:// 直接可用。
-- 裁判与口径分级见 `testvectors/b209_kat.json` 的 `meta` 字段；生成器 `_gen_b209.py`
-  为唯一写入口，不随包分发。
-
-# b208 · 模式 I 批次（2026-12-06，619 条）
-
-- 落地：`eme`（EME 原版，Halevi–Rogaway 2003 / ePrint 2003/147）。官方向量为 Halevi EME-32 的
-  `buf9F2E` / `buf0809`（rfjakob/eme/eme32_test.go，源自 P1619 邮件 pdf00020.pdf 与 msg00218.html）；
-  独立 Python 裁判先与官方值逐字节交叉校验，再由 JS 第二实现逐字节对拍 `testvectors/b208_kat.json`。
-- 与已上线 `eme2`（IEEE 1619.2）严格区分：EME 原版无 AD、tweak 固定 16 字节、倍乘方向相反。
-- **本批未接线（按「拿不到可对拍的官方向量 / 参考实现口径对不上不接线」规矩留白）**：
-  - XCB v1（2004/278 Appendix A）：K0..K4 为链式派生且与 Algorithm 1 文字不一致，
-    附录未公开关联数据 Z 的 16 字节明文，GHASH 输入口径无法独立复现。附录全部中间值与
-    512 字节密文已固化进 `testvectors/b208_kat.json`。
-  - FNR（2014/421）：论文 §4.3 明确「results might vary due to the choice of A,B Matrices」，
-    向量不可复现；Cisco libfnr 只有往返自检、无确定性 KAT。
-  - AEZ v5（2014/793 + Rogaway 规格）：规格与 david415/aez 参考 KAT 均已取到，但降轮
-    AES4/AES10、Extract 子钥切分与 AEZ-hash 的 tweak 编码未对齐参考实现，首条 KAT 即不匹配。
-- 免费来源与链接详见 `_modeI_docs/模式I_KAT链接清单.md`（不进交付包）。
-
-# b207 · 算法 E/F/H + 模式 J/M（2026-12-06，618 条）
-
-- 算法 E：RC4-drop1536 / RC4-drop3072（丢前 N 字节密钥流的 RC4 变体）
-- 算法 F：Chaskey-12 / Chaskey-LTS（16 轮）轻量 ARX MAC
-- 算法 H：StrKey（Stellar/XRP，CRC16-XModem）、SS58（Polkadot，内联 BLAKE2b-512）
-- 模式 J：PMAC、XCBC-MAC（AES-128 并行/任意长度 MAC）
-- 模式 M：LUKS2 头只读解析、ESSIV-SHA512 salt 派生
-- 裁判：独立 Python 双实现（_gen_b207.py → testvectors/b207_kat.json），逐字节对拍；未冒充官方 KAT
-- 算法 J（LWC AEAD）与模式 I（宽块）按「拿不到官方向量不上线」留白，链接见会话
 
 # 变更记录
 

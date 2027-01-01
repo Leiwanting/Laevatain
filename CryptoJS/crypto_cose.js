@@ -23,40 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* COSE（RFC 8152，已被 RFC 9052/9053 取代但标签与结构不变）—— CBOR 对象签名与加密
- *
- * 官方测试向量来源：COSE 工作组官方示例仓库 cose-wg/Examples（github.com/cose-wg/Examples）
- * 共 323 个 JSON，本模块用到其中：
- *   hmac-examples/HMac-enc-01..05   COSE_MAC0   HS256 / HS384 / HS512 / HS256-64（截断）
- *   mac0-tests/HMac-01              COSE_MAC0   HS256
- *   aes-gcm-examples/aes-gcm-enc-01..04  COSE_Encrypt0  A128/192/256GCM
- *   chacha-poly-examples/chacha-poly-enc-01  COSE_Encrypt0  ChaCha20/Poly1305
- *   sign1-tests/sign-pass-01..03    COSE_Sign1  ES256（验签）
- *
- * 这些向量最值钱的地方是 intermediates 里的 ToMac_hex / AAD_hex / ToBeSign_hex：
- * 它们把「待签/待认证字节串」单独给出来了，所以能分层定位——
- * 结构拼错了和结构拼对了但算法算错，是两类不同的失败，不会混在一起。
- *
- * 三种结构（RFC 8152 §6）：
- *   COSE_MAC0     tag 17  [protected, unprotected, payload, tag]
- *                 MAC_structure = ["MAC0", protected, external_aad, payload]
- *   COSE_Encrypt0 tag 16  [protected, unprotected, ciphertext]
- *                 Enc_structure = ["Encrypt0", protected, external_aad]
- *   COSE_Sign1    tag 18  [protected, unprotected, payload, signature]
- *                 Sig_structure = ["Signature1", protected, external_aad, payload]
- *
- * ⚠ 三个容易写错的点（都由官方向量钉死，别凭直觉改）：
- *   1) 结构里的 protected 是【已编码的 bstr】，不是 map 本体；external_aad 恒为 h'' 参与编码。
- *   2) ES256 的 signature 是 raw r||s（64 字节），不是 DER —— Web Crypto 恰好也是这个格式。
- *   3) IV 放在 unprotected 的标签 5，而不是 protected。
- */
+
 (function () {
   var CBOR = (typeof window !== 'undefined' && window.CBOR) ||
     (typeof global !== 'undefined' && global.CBOR) || null;
   if (!CBOR) { try { CBOR = require('./crypto_cbor.js'); } catch (e) { } }
   if (!CBOR) throw new Error('crypto_cose.js 依赖 crypto_cbor.js（CBOR）');
 
-  /* ---------------- Web Crypto 取用（浏览器与 Node 通吃） ---------------- */
+  
   function subtle() {
     var c = (typeof globalThis !== 'undefined') ? globalThis.crypto : null;
     if (c && c.subtle) return c.subtle;
@@ -69,7 +43,7 @@
     return new Uint8Array(require('crypto').randomBytes(n));
   }
 
-  /* ---------------- CBOR 节点小工具 ---------------- */
+  
   function NU(n) { return { k: 'uint', v: BigInt(n) }; }
   function NI(n) { return { k: 'nint', v: BigInt(n) }; }
   function intNode(n) { return n < 0 ? NI(n) : NU(n); }
@@ -97,16 +71,16 @@
     if (!a || a.k !== 'array' || i >= a.v.length) throw new Error('COSE 结构缺第 ' + i + ' 项');
     return a.v[i];
   }
-  /* 剥掉最外层 tag（若没有 tag 就原样返回） */
+  
   function untag(n) { return n && n.k === 'tag' ? n.v : n; }
 
-  /* ---------------- 算法表（COSE IANA 注册值） ---------------- */
+  
   var MAC_ALGS = {
     'HS256': { v: 5, hash: 'SHA-256', tagLen: 32 },
     'HS384': { v: 6, hash: 'SHA-384', tagLen: 48 },
     'HS512': { v: 7, hash: 'SHA-512', tagLen: 64 },
-    /* ⚠ 凭直觉会写成 5：COSE 里 HMAC 256/256 = 5，而【截断到 64 位】是另一个注册值 4。
-       官方向量 hmac-examples/HMac-enc-05.json 的 protected 是 h'A10104'（即 {1:4}），钉死为 4。 */
+    
+
     'HS256/64': { v: 4, hash: 'SHA-256', tagLen: 8 }
   };
   var ENC_ALGS = {
@@ -121,7 +95,7 @@
     'ES512': { v: -36, crv: 'P-521', hash: 'SHA-512' }
   };
 
-  /* ---------------- 密码学小工具 ---------------- */
+  
   async function hmacBytes(hashName, keyBytes, msg) {
     var k = await subtle().importKey('raw', keyBytes, { name: 'HMAC', hash: { name: hashName } }, false, ['sign']);
     return new Uint8Array(await subtle().sign('HMAC', k, msg));
@@ -142,16 +116,14 @@
     return new Uint8Array(await subtle().encrypt(a, k, pt));
   }
 
-  /* ---------------- 结构构造器（返回待签/待认证字节串，便于分层验证） ---------------- */
-  /* MAC_structure = ["MAC0", protected_bstr, external_aad, payload] */
   function macStructure(protBstr, extAad, payload) {
     return enc(NA([NT('MAC0'), NB(protBstr), NB(extAad), NB(payload)]));
   }
-  /* Enc_structure = ["Encrypt0", protected_bstr, external_aad] */
+  
   function encStructure(protBstr, extAad) {
     return enc(NA([NT('Encrypt0'), NB(protBstr), NB(extAad)]));
   }
-  /* Sig_structure = ["Signature1", protected_bstr, external_aad, payload] */
+  
   function sigStructure(protBstr, extAad, payload) {
     return enc(NA([NT('Signature1'), NB(protBstr), NB(extAad), NB(payload)]));
   }
@@ -162,7 +134,7 @@
   }
   function empty() { return new Uint8Array(0); }
 
-  /* ---------------- COSE_MAC0 ---------------- */
+  
   async function buildMac0(algName, keyBytes, payload, extAad) {
     var A = MAC_ALGS[algName];
     if (!A) throw new Error('不支持的 MAC 算法：' + algName + '（可选：' + Object.keys(MAC_ALGS).join(' / ') + '）');
@@ -179,7 +151,7 @@
     var payload = nodeBytes(arrAt(root, 2));
     var tag = nodeBytes(arrAt(root, 3));
     var toMac = macStructure(prot, extAad || empty(), payload);
-    /* 从 protected 里读 alg；读不到就按 tag 长度猜（HS256=32 / HS384=48 / HS512=64 / 截断=8） */
+    
     var pm = CBOR.decodeOne(prot);
     var algN = mapGet(pm, 1);
     var algName = null, i;
@@ -198,7 +170,7 @@
     return { payload: payload, alg: algName };
   }
 
-  /* ---------------- COSE_Encrypt0 ---------------- */
+  
   async function buildEncrypt0(algName, keyBytes, iv, payload, extAad) {
     var A = ENC_ALGS[algName];
     if (!A) throw new Error('不支持的内容加密算法：' + algName + '（可选：' + Object.keys(ENC_ALGS).join(' / ') + '）');
@@ -232,7 +204,7 @@
     return new Uint8Array(await subtle().decrypt(a, k, sealed));
   }
 
-  /* ---------------- COSE_Sign1 ---------------- */
+  
   async function buildSign1(algName, jwk, payload, extAad) {
     var A = SIGN_ALGS[algName];
     if (!A) throw new Error('不支持的签名算法：' + algName + '（可选：' + Object.keys(SIGN_ALGS).join(' / ') + '）');
@@ -245,10 +217,8 @@
     var body = TAG(18, NA([NB(pb), NM([]), NB(payload), NB(sig)]));
     return { cborHex: hexOf(body), toBeSignHex: CBOR.toHex(toBeSign), sigHex: CBOR.toHex(sig) };
   }
-  /* 原始验签：直接对给定的 msg 验 raw r||s 签名。
-     单独抽出来是因为官方向量 sign-pass-01 的 ToBeSign_hex 与 output.cbor 里的 protected 不一致
-     （该向量标了 failures={"ChangeProtected":"a0"}：先按 protected=h'' 签名，再把 protected 换成 h'A0'），
-     此时只能用官方给的 ToBeSign_hex 去验官方签名值——否则永远验不过，也无法定位是哪一层错。 */
+  
+
   async function verifyRaw(algName, jwk, sig, msg) {
     var A = SIGN_ALGS[algName];
     if (!A) throw new Error('不支持的签名算法：' + algName);
@@ -262,7 +232,7 @@
     var payload = nodeBytes(arrAt(root, 2));
     var sig = nodeBytes(arrAt(root, 3));
     var toBeSign = sigStructure(prot, extAad || empty(), payload);
-    /* alg 可能在 protected 也可能在 unprotected（向量 sign-pass-01 就是放 unprotected） */
+    
     var pm = CBOR.decodeOne(prot);
     var algN = mapGet(pm, 1);
     if (!algN) algN = mapGet(arrAt(root, 1), 1);
@@ -286,7 +256,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   (typeof global !== 'undefined' ? global : window).COSE = api;
 
-  /* ---------------- 对外：注册 ---------------- */
+  
   var G = '认证加密';
   function hexToB(h) {
     h = String(h || '').replace(/[^0-9a-fA-F]/g, '');

@@ -23,18 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * PBKDF1 / CBC-MAC / ANSI X9.19 MAC
- * ------------------------------------------------------------
- * 实现与向量均取自 Botan 2.19.5：
- *   pbkdf/pbkdf1.vec、mac/cbcmac.vec、mac/x919_mac.vec
- * CBC-MAC 语义按官方 C++（src/lib/mac/cbc_mac/cbc_mac.cpp）：
- *   状态初值全零；填满一块即加密；收尾若有余字节【也要加密一次】
- *   （不是补零到整块后丢弃，也不是不做最后一次加密）。
- * ANSI X9.19（零售 MAC）按 src/lib/mac/x919_mac/x919_mac.cpp：
- *   用 K1 做 DES CBC-MAC，再 mac = DES1( DES2^-1( state ) )
- *   密钥 16 字节时 K2 取后 8 字节，否则 K2 = K1。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -48,7 +37,7 @@
   var OTP = G('OTP');
   var sha1 = OTP && OTP.sha1Bytes;
 
-  /* ---- PBKDF1（PKCS#5 v1.5）：T_1 = Hash(P||S)，T_i = Hash(T_{i-1}) ---- */
+  
   function pbkdf1(pwd, salt, iters, dkLen) {
     if (!sha1) throw new Error('SHA-1 内核未加载');
     if (iters < 1) throw new Error('迭代次数必须 ≥ 1');
@@ -74,7 +63,7 @@
     }
   });
 
-  /* ---- CBC-MAC 通用内核 ---- */
+  
   function cbcmacCore(key, msg, makeFn, bs) {
     var bf = makeFn(key);
     var state = new Uint8Array(bs), pos = 0;
@@ -110,7 +99,7 @@
       '用 AES-128 做 CBC 加密并取最后一个密文块作为 MAC。\n【验证】Botan mac/cbcmac.vec 中 [CBC-MAC(AES-128)] 段官方向量全过。\n【注意】CBC-MAC 只对【定长】消息安全；变长消息请用 CMAC（本项目已内置）。');
   }
 
-  /* ---- ANSI X9.19 零售 MAC ---- */
+  
   if (desMake) {
     ALGOS.push({
       id: 'x919-mac', name: 'ANSI X9.19 MAC（零售 MAC）', group: '单向哈希',
@@ -130,7 +119,7 @@
     });
   }
 
-  /* ---- ISO 18033-2 KDF1 / KDF2 ---- */
+  
   function cat(arrs) {
     var n = 0, i;
     for (i = 0; i < arrs.length; i++) n += arrs[i].length;
@@ -140,7 +129,7 @@
   }
   function be32(v) { return new Uint8Array([(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff]); }
 
-  /* KDF2：K = 串联 Hash(secret ‖ BE32(counter) ‖ label ‖ salt)，counter 从 1 起 */
+  
   function kdf2(secret, salt, label, dkLen) {
     var out = [], c = 1;
     while (out.length < dkLen && c !== 0) {
@@ -150,7 +139,7 @@
     }
     return new Uint8Array(out);
   }
-  /* KDF1：K = Hash(secret ‖ label ‖ salt) 的前 dkLen 字节（无计数器，只够一轮摘要） */
+  
   function kdf1(secret, salt, label, dkLen) {
     return sha1(cat([secret, label, salt])).slice(0, dkLen);
   }

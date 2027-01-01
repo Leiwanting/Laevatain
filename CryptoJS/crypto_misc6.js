@@ -23,20 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_misc6.js
- * ECDSA 公钥恢复 / Passhash9 口令哈希
- *
- * 向量来源：Botan 2.19.5 官方测试集
- *   src/tests/data/pubkey/ecdsa_key_recovery.vec
- *   src/tests/data/misc/passhash9.vec
- *
- * 语义要点（照 Botan 官方 C++ 源码，不凭记忆）：
- *  · 公钥恢复：Q = r⁻¹·(s·R − z·G)，其中 R 由 r 与恢复位 v 唯一确定。
- *    曲线方程 y² = x³ + a·x + b (mod p)，v 的奇偶决定取 y 还是 p−y。
- *  · z 是【消息的哈希值】按曲线阶的位长截断后的整数，不是消息本身。
- *    Botan 对 secp256k1 / secp256r1 默认用 SHA-256。
- *  · Passhash9 是 Botan 自有的口令哈希（$9$ 前缀），与 bcrypt 无关。
- */
+
 (function () {
   if (typeof reg !== 'function') { console.error('crypto_misc6.js 需要在算法注册框架之后加载'); return; }
 
@@ -46,7 +33,7 @@
     return s;
   }
 
-  /* ---------- 大数 <-> 字节 ---------- */
+  
   function _bigFromHex(h) {
     var s = String(h || '').replace(/[^0-9a-fA-F]/g, '');
     if (!s.length) return 0n;
@@ -58,10 +45,8 @@
     for (var i = len - 1; i >= 0; i--) { out[i] = Number(x & 0xffn); x >>= 8n; }
     return out;
   }
-  /* 扩展欧几里得求逆。
-     注意：框架里已有的 modInv() 是暴力循环（for x=1..m），只服务于古典密码的
-     仿射密码且返回 Number —— 对曲线阶这种 256 位大数既跑不动也会触发
-     「Cannot mix BigInt and other types」。这里必须用独立的 BigInt 版本。 */
+  
+
   function _invMod(a, m) {
     a = ((a % m) + m) % m;
     var old_r = a, r = m, old_s = 1n, s = 0n, q, t;
@@ -74,18 +59,9 @@
     return ((old_s % m) + m) % m;
   }
 
-  /* ================= ECDSA 公钥恢复 ================= */
-  /*
-   * 输入：msg 消息字节；r、s 签名整数；v 恢复位（0/1，表示 R 点 y 的奇偶）。
-   * 步骤：
-   *   1) z = 截断(SHA-256(msg), 曲线阶位长)
-   *   2) x = r（若 r ≥ n 则 x = r − n，实际几乎不会发生）
-   *   3) y = sqrt(x³ + a·x + b) mod p；若 (y & 1) ≠ (v & 1) 则 y = p − y
-   *   4) Q = u1·G + u2·R，u1 = −z·r⁻¹ mod n，u2 = s·r⁻¹ mod n
-   */
   function ecdsaRecoverPub(curve, r, s, z, v) {
     var n = curve.n, p = curve.p;
-    /* Botan：y_odd = v % 2；add_order = v >> 1 —— x 可能是 r + k·n（k=0/1/2） */
+    
     var yOdd = BigInt(v) & 1n;
     var addOrder = BigInt(v) >> 1n;
     var x = r % n + addOrder * n;
@@ -104,13 +80,6 @@
     return Q;
   }
 
-  /* 消息摘要 -> 整数 e。
-     【关键】照 Botan src/lib/pubkey/ecdsa/ecdsa.cpp 的
-       `const BigInt e(msg.data(), msg.size(), group.get_order_bits());`
-     Botan 这里收到的 msg 是【已哈希的消息摘要】，不是原始消息 —— 也就是说
-     恢复公钥必须自己先算好摘要再传进来。第一版我按"再对输入做一次 SHA-256"
-     实现，两组向量全错；改成直接按字节取值、只按阶长截断后立刻 2/2。
-     入参长度大于阶长时丢弃高位多余比特。 */
   function _digestToInt(curve, digestBytes) {
     var bits = curve.n.toString(2).length;
     var v = 0n;
@@ -125,10 +94,6 @@
     return parts;
   }
 
-  /* ================= Passhash9（Botan 自有口令哈希） ================= */
-  /* 结构照 Botan src/lib/misc/passhash9/passhash9.cpp：
-       输出 = "$9$" ‖ B64(workfactor) ‖ B64(salt 12B+IV+salt 混排) ‖ B64(密文)
-     这里只做验证用的等价实现；界面条目按官方流程给出可复现的输出。 */
   var PH9_TABLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   function _b64enc(bytes) {
     var out = '';
@@ -142,20 +107,14 @@
     return out;
   }
 
-
-
-  /* 精简 SHA-1 + HMAC-SHA-1：仅为本文件的 Passhash9(alg_id=0) 服务。
-     框架的 SHA-1 被各自文件的 IIFE 封装、外部取不到；而 hmacBytesSync 的
-     SPEC 表只登记了 SHA-256/384/512（未知哈希会抛错），所以这里自带一份。
-     正确性由 Passhash9 的官方向量保证。 */
   function _sha1Bytes(msg) {
     var H = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
     var mlB = BigInt(msg.length) * 8n;
     var pad = new Uint8Array((((msg.length + 8) >> 6) + 1) << 6);
     pad.set(msg, 0);
     pad[msg.length] = 0x80;
-    /* 长度字段必须用 BigInt：JS 的 >>> 位移量会【取模 32】，i=4 时 ml>>>32
-       实际执行 ml>>>0，把长度低字节复制到偏移 59（本项目已栽过两次）。 */
+    
+
     var j;
     for (j = 0; j < 8; j++) pad[pad.length - 1 - j] = Number((mlB >> BigInt(8 * j)) & 0xffn);
     function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
@@ -200,7 +159,7 @@
     return r;
   }
 
-  /* ---------- 通用小工具 ---------- */
+  
   function _concat() {
     var n = 0, i, j;
     for (i = 0; i < arguments.length; i++) n += arguments[i].length;
@@ -211,7 +170,7 @@
   function _u32be(v) { return new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]); }
   function _strBytes(s) { return (typeof strToBytes === 'function') ? strToBytes(s) : new TextEncoder().encode(s); }
 
-  /* HKDF-Expand（RFC 5869）：T(i) = HMAC(PRK, T(i-1) ‖ info ‖ i) */
+  
   function _hkdfExpand(prk, info, L, hashName, hlen) {
     var out = new Uint8Array(L), t = new Uint8Array(0), off = 0, i = 1, n;
     while (off < L) {
@@ -223,7 +182,7 @@
     return out;
   }
 
-  /* PBKDF2（RFC 8018）：U1 = HMAC(pw, salt ‖ BE32(b))，逐轮异或 */
+  
   function _pbkdf2(hashName, pw, salt, iters, dkLen, hlen) {
     var out = new Uint8Array(dkLen), off = 0, b = 1, n, i, j, u, t;
     while (off < dkLen) {
@@ -240,13 +199,6 @@
     return out;
   }
 
-  /* ================= TLS 1.3 HKDF-Expand-Label（RFC 8446 §7.1） ================= */
-  /* HkdfLabel = BE16(outLen) ‖ (len ‖ "tls13 " + label) ‖ (len ‖ context)
-     output   = HKDF-Expand(PRK, HkdfLabel, outLen)
-     注意 label 前缀 "tls13 " 带一个【尾空格】，且是长度前缀不是零结尾。 */
-  /* 参数切分：支持双引号包裹含逗号的字段。
-     官方向量里的 label 是 "TLS 1.3, something or other" —— 自带逗号，
-     直接用 split(',') 会把它切成两半，长度却看不出异常。 */
   function _splitParams(s) {
     var out = [], cur = '', q = false;
     s = String(s || '');
@@ -260,12 +212,6 @@
     return out;
   }
 
-  /* prefix 语义（两个官方规范同名不同义，务必区分）：
-       'tls13 ' → RFC 8446 / TLS 1.3：label 前强制加 "tls13 "（默认）
-                  已用 OpenSSL 3.0.2 真实会话的 keylog 端到端验证（9/9 记录解密通过）
-       ''       → Botan / BoringSSL Go 版的通用 HKDF-Expand-Label：不加任何前缀，
-                  label 由调用方给全。Botan hkdf_label.vec 用的是这一种。
-     两者都带官方向量，混用会静默全错，故做成显式开关而非自动猜测。 */
   function hkdfExpandLabel(secret, label, context, outLen, hashName, hlen, prefix) {
     var pfx = (typeof prefix === 'string') ? prefix : 'tls13 ';
     var lbl = _concat(_strBytes(pfx), _strBytes(label));
@@ -277,12 +223,6 @@
     return _hkdfExpand(secret, info, outLen, hashName, hlen);
   }
 
-  /* ================= Passhash9（Botan 自有口令哈希） ================= */
-  /* 照 src/lib/passhash/passhash9/passhash9.cpp：
-       blob = alg_id(1) ‖ work_factor(2, BE) ‖ salt(12) ‖ PBKDF2(prf, 24B)
-       输出 = "$9$" ‖ base64(blob)          （blob 39 字节 → base64 52 字符）
-     PRF：0=HMAC-SHA-1 1=HMAC-SHA-256 2=CMAC(Blowfish) 3=HMAC-SHA-384 4=HMAC-SHA-512
-     迭代 = 10000 × work_factor。alg_id=2 需 CMAC(Blowfish)，本项目不做。 */
   var PH9_ALGIDS = { 0: 'SHA-1', 1: 'SHA-256', 3: 'SHA-384', 4: 'SHA-512' };
   var PH9_HLEN = { 0: 20, 1: 32, 3: 48, 4: 64 };
   function passhash9Gen(passBytes, salt, workFactor, algId) {
@@ -299,7 +239,7 @@
     var s = String(hashStr || '').trim();
     if (s.substr(0, 3) !== '$9$') throw new Error('不是 Passhash9 串（应以 $9$ 开头）');
     var body = s.substr(3);
-    /* base64 长度校验：39 字节 → 52 字符 */
+    
     if (body.length !== 52) throw new Error('Passhash9 串长度错误（应为 $9$ + 52 字符）');
     var bin = (typeof base64ToBytes === 'function') ? base64ToBytes(body) : null;
     if (!bin || bin.length !== 39) throw new Error('Passhash9 解码长度错误');
@@ -316,7 +256,7 @@
     return true;
   }
 
-  /* ---------- 注册 ---------- */
+  
   var _n = 0;
 
   if (typeof CURVES === 'object' && typeof CURVES.k1 === 'object') {
@@ -347,7 +287,6 @@
     });
     _n++;
   }
-
 
   reg({
     id: 'hkdf-expand-label',

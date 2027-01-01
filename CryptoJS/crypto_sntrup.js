@@ -23,40 +23,26 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* sntrup761（Streamlined NTRU Prime，NTRU Prime 的精简参数集）
-   逐行移植自 PQClean clean 实现（liboqs 0.10.0 内置）：
-     src/kem/ntruprime/pqclean_sntrup761_clean/kem.c                     主流程 keypair / encaps / decaps
-     ..._clean/crypto_core_multsntrup761.c                               Rq 乘 small（Fq_freeze）
-     ..._clean/crypto_core_mult3sntrup761.c                              R3 乘（F3_freeze）
-     ..._clean/crypto_core_invsntrup761.c                                Rq 中 1/(3*in)
-     ..._clean/crypto_core_inv3sntrup761.c                               R3 中求逆
-     ..._clean/crypto_core_scale3sntrup761.c                             Rq 中乘 3
-     ..._clean/crypto_core_wforcesntrup761.c                             强制权重为 w
-     ..._clean/crypto_encode_761x4591.c / decode_761x4591.c              Rq 打包（1158 字节）
-     ..._clean/crypto_encode_761x1531.c / decode_761x1531.c              Rounded 打包（1007 字节）
-     ..._clean/crypto_encode_761x3.c   / decode_761x3.c                  small 打包（191 字节）
-     ..._clean/crypto_encode_761xfreeze3.c / 761x1531round.c / int16 / int32 / sort_uint32 / verify_1039
-   参考源码与官方向量生成器已随包保存在 work/ref/sntrup/。
-   规格: https://ntruprime.cr.yp.to                                                       */
+
 (function () {
   'use strict';
 
   var p = 761, q = 4591, w = 286;
   var q18 = 57, q27 = 29235, q14 = 4;
 
-  var Rq_bytes = 1158;          /* 公钥 */
-  var Rounded_bytes = 1007;     /* 密文中的 Rounded 部分 */
-  var Small_bytes = 191;        /* small 多项式打包长度 */
-  var SecretKeys_bytes = 2 * Small_bytes;  /* 382 */
-  var PublicKeys_bytes = Rq_bytes;         /* 1158 */
+  var Rq_bytes = 1158;          
+  var Rounded_bytes = 1007;     
+  var Small_bytes = 191;        
+  var SecretKeys_bytes = 2 * Small_bytes;  
+  var PublicKeys_bytes = Rq_bytes;         
   var Confirm_bytes = 32;
-  /* 注意：C 中 #define Ciphertexts_bytes Rounded_bytes（即 1007），
-     密文全长是 Ciphertexts_bytes + Confirm_bytes = 1039。两者不可混用 */
-  var Ciphertexts_bytes = Rounded_bytes;  /* 1007 */
+  
+
+  var Ciphertexts_bytes = Rounded_bytes;  
   var Hash_bytes = 32;
   var SK_BYTES = 1763, PK_BYTES = 1158, CT_BYTES = 1039;
 
-  /* ==================== SHA-512（kem.c 的 Hash 用其前 32 字节） ==================== */
+  
   var M64 = 0xFFFFFFFFFFFFFFFFn;
   var K512 = [
     0x428a2f98d728ae22n, 0x7137449123ef65cdn, 0xb5c0fbcfec4d3b2fn, 0xe9b5dba58189dbbcn,
@@ -121,7 +107,7 @@
     for (j = 0; j < rem; j++) blk[j] = input[i + j];
     blk[rem] = 0x80; rem++;
     if (rem > 112) { sha512Compress(h, blk); blk.fill(0); rem = 0; }
-    blk.fill(0, rem, 120);            /* 112..119 是长度高 64 位，必须清零 */
+    blk.fill(0, rem, 120);            
     var tv = bitlen;
     for (j = 127; j >= 120; j--) { blk[j] = Number(tv & 0xFFn); tv >>= 8n; }
     sha512Compress(h, blk);
@@ -130,13 +116,13 @@
     return out;
   }
 
-  /* kem.c: Hash(out, in, inlen) = SHA-512(in) 的前 32 字节 */
+  
   function Hash32(input, off, len) {
     var sub = (off === 0 && len === input.length) ? input : input.subarray(off, off + len);
     return sha512Bytes(sub).subarray(0, 32);
   }
 
-  /* ==================== 常量时间除法（decode_761x4591 / 761x1531 用） ==================== */
+  
   function divmod_uint14(x, m) {
     var v = Math.floor(0x80000000 / m);
     var qq = 0, qpart, mask;
@@ -156,8 +142,8 @@
   }
   function mod_uint14(x, m) { return divmod_uint14(x, m)[1]; }
 
-  /* ==================== small 打包（761x3，191 字节） ==================== */
-  function encode_761x3(f) {           /* Int8Array(761) -> Uint8Array(191) */
+  
+  function encode_761x3(f) {           
     var s = new Uint8Array(191), i, x;
     for (i = 0; i < 190; i++) {
       x = (f[i * 4] + 1) & 0xFF;
@@ -169,7 +155,7 @@
     s[190] = (f[760] + 1) & 0xFF;
     return s;
   }
-  function decode_761x3(s) {           /* Uint8Array(191) -> Int8Array(761) */
+  function decode_761x3(s) {           
     var f = new Int8Array(761), i, x;
     for (i = 0; i < 190; i++) {
       x = s[i];
@@ -182,18 +168,18 @@
     return f;
   }
 
-  /* ==================== int16 / int32 字节流 ==================== */
-  function encode_pxint16(x) {         /* Int16Array(761) -> Uint8Array(1522) */
+  
+  function encode_pxint16(x) {         
     var s = new Uint8Array(1522), i;
     for (i = 0; i < 761; i++) { var u = x[i] & 0xFFFF; s[2 * i] = u & 0xFF; s[2 * i + 1] = (u >> 8) & 0xFF; }
     return s;
   }
-  function decode_pxint16(s) {         /* Uint8Array(1522) -> Int16Array(761) */
+  function decode_pxint16(s) {         
     var x = new Int16Array(761), i;
     for (i = 0; i < 761; i++) { var u = s[2 * i] | (s[2 * i + 1] << 8); x[i] = (u & 0x8000) ? (u - 0x10000) : u; }
     return x;
   }
-  function decode_pxint32(s) {         /* Uint8Array(3044) -> Uint32Array(761) */
+  function decode_pxint32(s) {         
     var x = new Uint32Array(761), i;
     for (i = 0; i < 761; i++) {
       x[i] = (s[4 * i] | (s[4 * i + 1] << 8) | (s[4 * i + 2] << 16) | (s[4 * i + 3] << 24)) >>> 0;
@@ -201,7 +187,7 @@
     return x;
   }
 
-  /* ==================== F3_freeze / Fq_freeze / Fq_bigfreeze ==================== */
+  
   function F3_freeze(x) { return (x - 3 * ((10923 * x + 16384) >> 15)) & 0xFF; }
   function F3_freezeS(x) { var v = x - 3 * ((10923 * x + 16384) >> 15); return v > 127 ? v - 256 : (v < -128 ? v + 256 : v); }
 
@@ -221,7 +207,7 @@
   }
   function Fq_recip(a1) { var i = 1, ai = a1; while (i < q - 2) { ai = Fq_bigfreeze(a1 * ai); i += 1; } return ai; }
 
-  /* ==================== Rq 打包 761x4591（1158 字节） ==================== */
+  
   function encode_761x4591(R0) {
     var out = new Uint8Array(1158), o = 0, R = new Uint16Array(381), i, r0, r1, r2;
     for (i = 0; i < 380; i++) {
@@ -346,7 +332,7 @@
     }
 
     R1[380] = R2[190];
-    /* 注意：R1 层每次只读 1 个输入字节（不是 2 个）；多读会使总字节数超出 1158 */
+    
     for (i = 189; i >= 0; --i) {
       r2 = R2[i]; r2 = ((r2 << 8) | s[idx--]) >>> 0;
       dm = divmod_uint14(r2, 322); r1 = dm[0]; r0 = dm[1];
@@ -362,7 +348,7 @@
     return R0;
   }
 
-  /* ==================== Rounded 打包 761x1531（1007 字节） ==================== */
+  
   function encode_761x1531(R0) {
     var out = new Uint8Array(1007), o = 0, R = new Uint16Array(381), i, r0, r1, r2;
     for (i = 0; i < 380; i++) {
@@ -410,7 +396,7 @@
     return out;
   }
 
-  function encode_761x1531round(a) {   /* Round_and_encode: 先 3*round(a/1531) 再打包 */
+  function encode_761x1531round(a) {   
     var x = new Int16Array(761), i;
     for (i = 0; i < 761; i++) x[i] = 3 * ((10923 * a[i] + 16384) >> 15);
     return encode_761x1531(x);
@@ -501,8 +487,8 @@
     return R0;
   }
 
-  /* ==================== Rq 乘 small（crypto_core_multsntrup761） ==================== */
-  function Rq_mult_small(h, g) {       /* h: Int16Array(761) Fq（原地）, g: Int8Array(761) small */
+  
+  function Rq_mult_small(h, g) {       
     var f = decode_pxint16(encode_pxint16(h));
     var i, j, result;
     for (i = 0; i < p; i++) f[i] = Fq_freeze(f[i]);
@@ -520,8 +506,8 @@
     return o;
   }
 
-  /* ==================== Rq 乘 3（crypto_core_scale3sntrup761） ==================== */
-  function Rq_mult3(h) {               /* h: Int16Array(761) 原地 */
+  
+  function Rq_mult3(h) {               
     var f = new Int16Array(p), i, x;
     for (i = 0; i < p; i++) {
       x = h[i] * 3;
@@ -534,8 +520,8 @@
     return f;
   }
 
-  /* ==================== R3 乘（crypto_core_mult3sntrup761） ==================== */
-  function R3_mult(f, g) {             /* f,g: Int8Array(761) -> Int8Array(761) */
+  
+  function R3_mult(f, g) {             
     var ff = new Int8Array(p), gg = new Int8Array(p), fg = new Array(p + p - 1);
     var i, j, result;
     for (i = 0; i < p; i++) { var a = f[i], a0 = a & 1; ff[i] = a0 - (a & (a0 << 1)); }
@@ -548,7 +534,7 @@
     return out;
   }
 
-  /* ==================== R3 求逆（crypto_core_inv3sntrup761） ==================== */
+  
   function int16_nonzero_mask(x) {
     var u = x & 0xFFFF, v = (~u + 1) >>> 0;
     v = v >>> 31;
@@ -556,7 +542,7 @@
   }
   function int16_negative_mask(x) { var u = x & 0xFFFF; return -(u >>> 15); }
 
-  function core_inv3(inp) {            /* Int8Array(761) -> {out:Int8Array(761), fail:bool} */
+  function core_inv3(inp) {            
     var f = new Int8Array(p + 1), g = new Int8Array(p + 1), v = new Int8Array(p + 1), r = new Int8Array(p + 1);
     var i, loop, delta, sign, swap, t;
     for (i = 0; i < p + 1; i++) { v[i] = 0; r[i] = 0; }
@@ -588,8 +574,8 @@
     return { out: out, fail: int16_nonzero_mask(delta) !== 0 };
   }
 
-  /* ==================== Rq 中 1/(3*in)（crypto_core_invsntrup761） ==================== */
-  function core_inv(inp) {             /* Int8Array(761) -> Int16Array(761) */
+  
+  function core_inv(inp) {             
     var out = new Int16Array(p), f = new Int16Array(p + 1), g = new Int16Array(p + 1),
       v = new Int16Array(p + 1), r = new Int16Array(p + 1);
     var i, loop, delta, swap, t, f0, g0, scale;
@@ -621,8 +607,8 @@
     return out;
   }
 
-  /* ==================== 强制权重 w（crypto_core_wforcesntrup761） ==================== */
-  function core_wforce(inp) {          /* Int8Array(761) -> Int8Array(761) */
+  
+  function core_wforce(inp) {          
     var weight = 0, i, mask;
     for (i = 0; i < p; i++) weight += inp[i] & 1;
     mask = int16_nonzero_mask(weight - w);
@@ -632,7 +618,7 @@
     return out;
   }
 
-  /* ==================== 排序（crypto_sort_int32 / uint32） ==================== */
+  
   function minmax(x, ia, ib) {
     var a = x[ia], b = x[ib];
     var ab = (b ^ a) | 0;
@@ -652,13 +638,13 @@
       while (i + 2 * pp <= n) { for (j = i; j < i + pp; j++) minmax(x, j, j + pp); i += 2 * pp; }
       for (j = i; j < n - pp; j++) minmax(x, j, j + pp);
       i = 0; j = 0;
-      /* C 用 goto done 跳出到本轮 qq 末尾；此处用带标签 continue 等价实现 */
+      
       qqloop: for (qq = top; qq > pp; qq >>= 1) {
         if (j !== i) {
           for (;;) {
             if (j === n - qq) { continue qqloop; }
-            /* 注意：C 里 a 是 x[j+pp] 的副本，MINMAX 改 a 后写回；
-               等价于直接对 x[j+pp] 做 minmax 且不写回旧副本 */
+            
+
             for (r = qq; r > pp; r >>= 1) minmax(x, j + pp, j + r);
             ++j;
             if (j === i + pp) { i += 2 * pp; break; }
@@ -678,22 +664,22 @@
       }
     }
   }
-  function sort_uint32(arr) {          /* Uint32Array(761) 原地升序 */
+  function sort_uint32(arr) {          
     var n = arr.length, x = new Int32Array(n), j;
     for (j = 0; j < n; j++) x[j] = (arr[j] ^ 0x80000000) | 0;
     sort_int32(x);
     for (j = 0; j < n; j++) arr[j] = (x[j] ^ 0x80000000) >>> 0;
   }
 
-  /* ==================== 常量时间比较（crypto_verify_1039） ==================== */
+  
   function verify_1039(x, y) {
     var d = 0, i;
     for (i = 0; i < 1039; i++) d |= x[i] ^ y[i];
     return (1 & ((((d - 1) >>> 0)) >>> 8)) - 1;
   }
 
-  /* ==================== 随机 small 多项式 ==================== */
-  function Short_random(rnd) {         /* 权重恰为 w 的 small */
+  
+  function Short_random(rnd) {         
     var L = decode_pxint32(rnd(4 * p));
     var i;
     for (i = 0; i < w; i++) L[i] = (L[i] & -2) >>> 0;
@@ -704,7 +690,7 @@
     for (i = 0; i < p; i++) out[i] = ((L[i] & 3) - 1);
     return out;
   }
-  function Small_random(rnd) {         /* 均匀 small */
+  function Small_random(rnd) {         
     var L = decode_pxint32(rnd(4 * p));
     var out = new Int8Array(p), i, v;
     for (i = 0; i < p; i++) {
@@ -714,9 +700,9 @@
     return out;
   }
 
-  /* ==================== Hide ==================== */
+  
   function Hide(r, pk, cache) {
-    /* r: Int8Array(761) small；pk: Uint8Array(1158)；cache: Uint8Array(32) */
+    
     var h = decode_761x4591(pk);
     h = Rq_mult_small(h, r);
     var c = new Uint8Array(Ciphertexts_bytes + Confirm_bytes);
@@ -733,7 +719,7 @@
     return { c: c, r_enc: r_enc, x: x };
   }
 
-  /* ==================== KEM ==================== */
+  
   function keypair(rnd) {
     var sk = new Uint8Array(SK_BYTES), pk, g, vv, fb, h, i, sksave, rho;
     for (;;) {
@@ -799,7 +785,7 @@
     return Hash32(x, 0, x.length);
   }
 
-  /* ==================== 测试/调试出口 ==================== */
+  
   if (typeof globalThis !== 'undefined') {
     globalThis.__sntrup = {
       p: p, q: q, w: w, PK_BYTES: PK_BYTES, SK_BYTES: SK_BYTES, CT_BYTES: CT_BYTES,
@@ -810,7 +796,7 @@
     };
   }
 
-  /* ==================== 界面注册 ==================== */
+  
   if (typeof reg === 'function') {
     var INFO = 'sntrup761（Streamlined NTRU Prime）：NTRU Prime 的精简参数集，基于 R/q 上多项式环，' +
       '不依赖结构化格，已被 OpenSSH 9.0+ 作为默认混合后量子密钥交换（sntrup761x25519-sha512@openssh.com）。' +
@@ -821,14 +807,8 @@
     var DE_INFO = '用私钥解封装：密钥栏填 sk，输入填密文，输出 32 字节共享密钥。' +
       '密文被篡改时返回伪随机密钥（隐含拒绝），属正常行为。';
 
-  /* rndBytes 是 crypto_core.js IIFE 内的局部函数，跨文件取不到
-     （crypto_frodo.js 里已因同一原因本地定义过一次）。
-     sntrup761 的 keygen / encaps 都要用它，缺了在浏览器会直接 ReferenceError。 */
   function rndBytes(n) {
-    var b = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-    else { for (var i = 0; i < n; i++) b[i] = (Math.random() * 256) | 0; }
-    return b;
+    return lsctRandomBytes(n);
   }
 
     reg({

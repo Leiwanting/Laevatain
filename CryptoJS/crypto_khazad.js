@@ -23,33 +23,12 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================================
- * KHAZAD —— NESSIE 候选分组密码（Paulo Barreto & Vincent Rijmen，2000）
- *   64 位块 / 128 位密钥 / 8 轮 SPN，结构上是"缩小的 AES"：
- *   每轮 = 字节替换 S → MDS 扩散 → 轮密钥异或；最后一轮只有 S 盒，无扩散。
- *
- * 参照物（本实现的唯一权威来源）：
- *   github.com/red-coracle/khazad-c 的 khazad-tweak.c —— 设计者发布的原版 C 实现。
- *   S 盒与 MDS 由脚本从该文件的 T0..T7 表【反推提取】，不是手抄。
- *   验证：以 S 盒 + MDS + 多项式重建的全部 2048 个 T 表项与官方 C 源码逐位相同。
- *
- * ⚠⚠ 三处极易写错、且错了不报错只会静默算错的地方（本实现全部踩过）：
- *   1) GF(2^8) 的不可约多项式是 0x1D（x^8+x^4+x^3+x^2+1），【不是 AES 的 0x11B】。
- *      用 0x11B 时 T 表 2048 项里绝大部分对不上 —— 我第一版就是这么错的。
- *      判断依据：gmul(0x03, 0xBA) 官方 T 表给的是 0xD3，只有 poly=0x1D 算出 0xD3。
- *   2) 这是 v2.0 的【tweaked S 盒】版本（khazad-tweak.c 的注释明确写了
- *      "Original S-box replaced by the tweaked, hardware-efficient version"），
- *      与 NESSIE 提交的 v1.0 原版 S 盒【不同】。混用会全错且不报错。
- *      所以本条目不与 Khazad v1.0 的公开向量比对，只与官方 C 二进制做差分。
- *   3) 解密轮密钥是 rkD[r] = theta(rkE[R-r])，theta = 先对每字节走一遍 S 盒再走 T；
- *      两端 rkD[0]=rkE[8]、rkD[8]=rkE[0] 直接交换，【不走 theta】。
- *      只测加密会完全漏掉解密索引错位（第 112 批 HIGHT 就是栽在这）。
- * ========================================================================== */
+
 (function () {
   'use strict';
   var root = (typeof globalThis !== 'undefined') ? globalThis : this;
 
-  /* ---- S 盒：从官方 T7 表的低字节提取（已断言双射） ---- */
+  
   var SBOX = [
     0xba, 0x54, 0x2f, 0x74, 0x53, 0xd3, 0xd2, 0x4d, 0x50, 0xac, 0x8d, 0xbf, 0x70, 0x52, 0x9a, 0x4c,
     0xea, 0xd5, 0x97, 0xd1, 0x33, 0x51, 0x5b, 0xa6, 0xde, 0x48, 0xa8, 0x99, 0xdb, 0x32, 0xb7, 0xfc,
@@ -69,7 +48,7 @@
     0x4a, 0xbd, 0x8f, 0x2d, 0xbc, 0x9c, 0x6a, 0x40, 0xcf, 0xa2, 0x80, 0x4f, 0x1f, 0xca, 0xaa, 0x42,
   ];
 
-  /* ---- MDS 矩阵：MDS[k][j] = T_j[S^-1(1)] 的第 k 字节（GF 乘法单位元处取值） ---- */
+  
   var MDS = [
   [1, 3, 4, 5, 6, 8, 11, 7,],
   [3, 1, 5, 4, 8, 6, 7, 11,],
@@ -81,7 +60,7 @@
   [7, 11, 8, 6, 5, 4, 3, 1,],
   ];
 
-  /* ---- 轮常量 c[0..8]，取自官方 C 的 static const u64 c[R+1] ---- */
+  
   var C = [
   [0xba542f74, 0x53d3d24d],
   [0x50ac8dbf, 0x70529a4c],
@@ -94,22 +73,19 @@
   [0xf726ffed, 0xe89d6f8e],
   ];
 
-  /* ---- GF(2^8) 乘法，多项式 0x1D ---- */
+  
   function gmul(a, b) {
     var r = 0, i;
     for (i = 0; i < 8; i++) {
       if (b & 1) r ^= a;
       var hi = a & 0x80;
       a = (a << 1) & 0xff;
-      if (hi) a ^= 0x1d;          /* ← 0x1D，不是 0x1B */
+      if (hi) a ^= 0x1d;          
       b >>= 1;
     }
     return r;
   }
 
-  /* ---- 预计算 T_j 表（等价于官方 T0..T7，已全量 2048 项验证） ----
-     TH[j][s] / TL[j][s] = T_j[s] 的高 32 位 / 低 32 位。
-     T_j[i] 的第 k 字节 = gmul(MDS[k][j], S(i))，即"MDS 第 j 列 × S(i)"。 */
   var TH = [], TL = [];
   (function buildTables() {
     for (var j = 0; j < 8; j++) {
@@ -139,7 +115,7 @@
     out[o + 6] = (lo >>> 8) & 0xff; out[o + 7] = lo & 0xff;
   }
 
-  /* T(x)：字节替换 + MDS 扩散 */
+  
   function Tx(hi, lo) {
     var nh = 0, nl = 0, j, s;
     s = (hi >>> 24) & 0xff; s = SBOX[s]; nh ^= TH[0][s]; nl ^= TL[0][s];
@@ -153,7 +129,7 @@
     return [nh, nl];
   }
 
-  /* theta(x)：先每字节过 S 盒，再过 T（用于解密轮密钥） */
+  
   function theta(hi, lo) {
     return Tx(((SBOX[(hi >>> 24) & 0xff] << 24) | (SBOX[(hi >>> 16) & 0xff] << 16) |
                (SBOX[(hi >>> 8) & 0xff] << 8) | SBOX[hi & 0xff]),
@@ -181,11 +157,11 @@
     var st = rd64(b, 0);
     var hi = (st[0] ^ rk[0][0]), lo = (st[1] ^ rk[0][1]);
     var r, t;
-    for (r = 1; r < R; r++) {          /* R-1 = 7 个完整轮 */
+    for (r = 1; r < R; r++) {          
       t = Tx(hi, lo);
       hi = (t[0] ^ rk[r][0]); lo = (t[1] ^ rk[r][1]);
     }
-    /* 末轮：只做 S 盒替换，【不做】MDS 扩散 */
+    
     hi = ((SBOX[(hi >>> 24) & 0xff] << 24) | (SBOX[(hi >>> 16) & 0xff] << 16) |
           (SBOX[(hi >>> 8) & 0xff] << 8) | SBOX[hi & 0xff]) ^ rk[R][0];
     lo = ((SBOX[(lo >>> 24) & 0xff] << 24) | (SBOX[(lo >>> 16) & 0xff] << 16) |
@@ -212,7 +188,7 @@
     };
   }
 
-  /* ======================= 注册 ======================= */
+  
   function regKhazad() {
     var regSym = root.regSym || (typeof regSym === 'function' ? regSym : null);
     if (typeof regSym !== 'function') return false;

@@ -23,10 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* Falcon FFT/NTT 常量：从 falcon.py (Thomas Prest) 的 fft_constants.py / ntt_constants.py
- * 用 float 精确 repr 导出（JS 与 Python 均为 IEEE754 双精度，可逐位还原，不靠公式重算）。
- * fft: 只存 w[2*i]（w[2*i+1] = -w[2*i]，代码只用到偶数下标）。
- * ============================================================ */
+
 (function(){'use strict';
 var R={};
 R[4]=[[0.707106781186548,0.707106781186547],[0.707106781186548,-0.707106781186547]];

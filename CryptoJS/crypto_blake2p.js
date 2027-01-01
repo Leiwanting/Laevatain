@@ -24,28 +24,7 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 'use strict';
-/* ============================================================
- * crypto_blake2p.js —— BLAKE2bp / BLAKE2sp（BLAKE2 并行变体）
- *
- * 规范来源：BLAKE2 官方参考实现（github.com/BLAKE2/BLAKE2，ref/blake2bp-ref.c、
- *           ref/blake2sp-ref.c），常量（IV / sigma / 旋转量 / 参数块布局）
- *           均逐字节取自该源码，不凭记忆书写。
- * 验证：官方 KAT（testvectors/blake2bp-kat.txt、blake2sp-kat.txt）
- *       各 256 组，密钥 00..3f，输入长度 0..255，全部逐字节一致。
- *
- * 关键实现要点（照官方 C 逐行移植）：
- *  1. 叶子并行度：bp=4（块 128B），sp=8（块 64B）
- *  2. 消息按「128/64 字节块」轮转分配：第 i 个叶子取块 i, i+P, i+2P …
- *  3. 叶子的 outlen 被强制设为 inner_length（64/32），与 root 不同
- *  4. last_node 标记：root 恒置，仅最后一个叶子置；它决定末块 f[1] 是否全 1
- *  5. 参数块为 packed struct：b 版 node_offset@8(u32)、xof_length@12、
- *     node_depth@16、inner_length@17；s 版 xof_length@12(u16)、node_depth@14、
- *     inner_length@15
- *  6. BLAKE2s 的 G 旋转量为 16/12/8/7，与 BLAKE2b 的 32/24/16/63 不同
- *
- * 内核用 hi/lo 双 32 位字表示 64 位（BLAKE2b），避免 BigInt 开销；
- * 已用 BigInt 版本做等价对照（见 t_blake2p.js）。
- * ============================================================ */
+
 (function () {
 
   if (typeof ALGOS === 'undefined' || typeof reg !== 'function') {
@@ -53,7 +32,7 @@
     return;
   }
 
-  /* ---------- 常量：由官方 hex 字面量在运行时拆分，避免手写 hi/lo ---------- */
+  
   var BIV_HEX = ['6a09e667f3bcc908', 'bb67ae8584caa73b', '3c6ef372fe94f82b', 'a54ff53a5f1d36f1',
     '510e527fade682d1', '9b05688c2b3e6c1f', '1f83d9abfb41bd6b', '5be0cd19137e2179'];
   var BIV_LO = [], BIV_HI = [];
@@ -82,14 +61,14 @@
   var SSG = BSG.slice(0, 10);
   var SIV = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
 
-  /* 每轮 8 个 G 作用的 (a,b,c,d) 下标 */
+  
   var GIDX = [[0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15],
   [0, 5, 10, 15], [1, 6, 11, 12], [2, 7, 8, 13], [3, 4, 9, 14]];
 
   function load32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] * 0x1000000)) >>> 0; }
   function store32(v, b, o) { b[o] = v & 0xff; b[o + 1] = (v >>> 8) & 0xff; b[o + 2] = (v >>> 16) & 0xff; b[o + 3] = (v >>> 24) & 0xff; }
 
-  /* ---------------- BLAKE2b 压缩（hi/lo 双 32 位） ---------------- */
+  
   function b2bCompress(S, block) {
     var mLo = new Array(16), mHi = new Array(16), i;
     for (i = 0; i < 16; i++) { mLo[i] = load32(block, i * 8); mHi[i] = load32(block, i * 8 + 4); }
@@ -112,25 +91,25 @@
         var cL = vLo[p2], cH = vHi[p2], dL = vLo[p3], dH = vHi[p3];
         var s0 = sg[2 * j], s1 = sg[2 * j + 1], t, cy, xL, xH;
 
-        /* a = a + b + m[s0] */
+        
         t = aL + bL; cy = t > 0xFFFFFFFF ? 1 : 0; aL = t >>> 0; aH = (aH + bH + cy) >>> 0;
         t = aL + mLo[s0]; cy = t > 0xFFFFFFFF ? 1 : 0; aL = t >>> 0; aH = (aH + mHi[s0] + cy) >>> 0;
-        /* d = rotr64(d ^ a, 32) → 高低半字互换 */
+        
         xL = (dL ^ aL) >>> 0; xH = (dH ^ aH) >>> 0; dL = xH; dH = xL;
-        /* c = c + d */
+        
         t = cL + dL; cy = t > 0xFFFFFFFF ? 1 : 0; cL = t >>> 0; cH = (cH + dH + cy) >>> 0;
-        /* b = rotr64(b ^ c, 24) */
+        
         xL = (bL ^ cL) >>> 0; xH = (bH ^ cH) >>> 0;
         bL = ((xL >>> 24) | (xH << 8)) >>> 0; bH = ((xH >>> 24) | (xL << 8)) >>> 0;
-        /* a = a + b + m[s1] */
+        
         t = aL + bL; cy = t > 0xFFFFFFFF ? 1 : 0; aL = t >>> 0; aH = (aH + bH + cy) >>> 0;
         t = aL + mLo[s1]; cy = t > 0xFFFFFFFF ? 1 : 0; aL = t >>> 0; aH = (aH + mHi[s1] + cy) >>> 0;
-        /* d = rotr64(d ^ a, 16) */
+        
         xL = (dL ^ aL) >>> 0; xH = (dH ^ aH) >>> 0;
         dL = ((xL >>> 16) | (xH << 16)) >>> 0; dH = ((xH >>> 16) | (xL << 16)) >>> 0;
-        /* c = c + d */
+        
         t = cL + dL; cy = t > 0xFFFFFFFF ? 1 : 0; cL = t >>> 0; cH = (cH + dH + cy) >>> 0;
-        /* b = rotr64(b ^ c, 63) → 等价于循环左移 1 位 */
+        
         xL = (bL ^ cL) >>> 0; xH = (bH ^ cH) >>> 0;
         bL = ((xL << 1) | (xH >>> 31)) >>> 0; bH = ((xH << 1) | (xL >>> 31)) >>> 0;
 
@@ -147,8 +126,8 @@
   function b2bInitParam(p) {
     var S = {
       hLo: new Array(8), hHi: new Array(8),
-      tLo: 0, tHi: 0, uLo: 0, uHi: 0,   /* t[0] = (tLo,tHi)；t[1] = (uLo,uHi) */
-      fLo: 0, fHi: 0, gLo: 0, gHi: 0,   /* f[0] = (fLo,fHi)；f[1] = (gLo,gHi) */
+      tLo: 0, tHi: 0, uLo: 0, uHi: 0,   
+      fLo: 0, fHi: 0, gLo: 0, gHi: 0,   
       buf: new Uint8Array(128), buflen: 0, outlen: p[0], last_node: 0
     };
     for (var i = 0; i < 8; i++) {
@@ -200,7 +179,7 @@
     return out;
   }
 
-  /* ---------------- BLAKE2s 压缩（32 位原生） ---------------- */
+  
   function b2sCompress(S, block) {
     var m = new Array(16), i;
     for (i = 0; i < 16; i++) m[i] = load32(block, i * 4);
@@ -268,13 +247,13 @@
     return out;
   }
 
-  /* ---------------- 参数块（packed struct 布局，见文件头注释） ---------------- */
+  
   function paramB(outlen, keylen, fanout, depth, nodeOffset, nodeDepth, innerLength) {
     var p = new Uint8Array(64);
     p[0] = outlen; p[1] = keylen; p[2] = fanout; p[3] = depth;
-    /* leaf_length@4 = 0 */
+    
     store32(nodeOffset >>> 0, p, 8);
-    /* xof_length@12 = 0 */
+    
     p[16] = nodeDepth; p[17] = innerLength;
     return p;
   }
@@ -282,22 +261,22 @@
     var p = new Uint8Array(32);
     p[0] = outlen; p[1] = keylen; p[2] = fanout; p[3] = depth;
     store32(nodeOffset >>> 0, p, 8);
-    /* xof_length@12 (u16) = 0 */
+    
     p[14] = nodeDepth; p[15] = innerLength;
     return p;
   }
 
-  /* ---------------- BLAKE2bp：并行度 4，块 128B，叶输出 64B ---------------- */
+  
   function blake2bp(msg, outlen, key) {
     var P = 4, BB = 128, OB = 64, i;
     var kl = key ? key.length : 0;
     var leaves = [];
     for (i = 0; i < P; i++) {
       var S = b2bInitParam(paramB(outlen, kl, P, 2, i, 0, OB));
-      S.outlen = OB;               /* 叶子的 outlen 被强制改为 inner_length */
+      S.outlen = OB;               
       leaves.push(S);
     }
-    leaves[P - 1].last_node = 1;   /* 仅最后一个叶子置 last_node */
+    leaves[P - 1].last_node = 1;   
 
     if (kl > 0) {
       var blk = new Uint8Array(BB);
@@ -321,7 +300,7 @@
     return b2bFinal(R).subarray(0, outlen);
   }
 
-  /* ---------------- BLAKE2sp：并行度 8，块 64B，叶输出 32B ---------------- */
+  
   function blake2sp(msg, outlen, key) {
     var P = 8, BB = 64, OB = 32, i;
     var kl = key ? key.length : 0;
@@ -354,7 +333,7 @@
     return b2sFinal(R).subarray(0, outlen);
   }
 
-  /* 供 node 端测试对照（浏览器里无 module） */
+  
   if (typeof globalThis !== 'undefined') {
     globalThis.bpHashRef = blake2bp;
     globalThis.spHashRef = blake2sp;
@@ -365,7 +344,7 @@
     var s = String(str).trim().replace(/^0x/i, '').replace(/\s+/g, '');
     if (!s) return new Uint8Array(0);
     if (!/^[0-9a-fA-F]*$/.test(s)) throw new Error('密钥需为十六进制（留空表示无密钥模式）');
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var out = new Uint8Array(s.length / 2);
     for (var i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
     return out;

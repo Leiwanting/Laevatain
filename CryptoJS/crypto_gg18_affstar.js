@@ -23,83 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（四）：Π^aff-g*（setup-less 仿射变换证明）
- * ------------------------------------------------------------
- * 来源：CGGMP21《UC Non-Interactive, Proactive, Threshold ECDSA with
- *       Identifiable Aborts》ePrint 2021/060，附录 A.5，Figure 27。
- *       本实现按论文给出的 PDF 原文逐条对照（不是凭记忆、不是推导）。
- *
- * 与套件（三）Π^aff-g 的关系：
- *   两者证明的是【同一个关系】R^aff-g，但协议结构完全不同：
- *
- *   ┌──────────────┬──────────────────────┬────────────────────────┐
- *   │              │ Π^aff-g（套件三）     │ Π^aff-g*（本文件）      │
- *   ├──────────────┼──────────────────────┼────────────────────────┤
- *   │ 挑战         │ 一次性大挑战 e∈±q     │ κ 轮【单比特】e_j∈{0,1}│
- *   │ 是否需要     │ 需要 Ring-Pedersen    │ 不需要（setup-less）    │
- *   │ setup        │ (Ñ,s,t)              │                        │
- *   │ 轮数         │ 1                    │ κ                      │
- *   │ Paillier 公钥│ 单把 N               │ 【两把】N0 与 N1        │
- *   └──────────────┴──────────────────────┴────────────────────────┘
- *
- * "setup-less" 的实用价值：
- *   套件（三）依赖 Ring-Pedersen 参数 (Ñ,s,t)，而真实部署里这组参数必须由
- *   【验证方】提供、且证明方不能知道 log_s(t)。这个信任假设在单机工具里
- *   本来就满足不了（套件三的条目说明里已注明）。Π^aff-g* 没有这个假设，
- *   代价是 κ 轮 —— 计算量线性增长，故 κ 做成参数可调。
- *
- * ── statement（论文 Figure 27 原文）────────────────────────────
- *   公共输入：(G, g, N0, N1, C, D, Y, X) 与安全参数 κ
- *   证明方秘密：(x, y, ρ, μ)，满足
- *       x ∈ ±2^ℓ,  y ∈ ±2^ℓ′,
- *       g^x = X,
- *       (1+N1)^y · μ^{N1} = Y mod N1²,          ← Y 在 【N1】 下
- *       D = C^x · (1+N0)^y · ρ^{N0} mod N0²     ← C、D 在 【N0】 下
- *
- *   ⚠ 注意 C/D 与 Y 用的是【不同】的 Paillier 公钥，这是它与套件三最
- *     容易搞混的地方。套件三用单把 N，所有密文同属一个模。
- *
- *   第 j 轮（j ∈ [κ]）：
- *       α_j ← ±2^{ℓ+ε},  β_j ← ±2^{ℓ′+ε},  r_j ← Z*_{N0},  s_j ← Z*_{N1}
- *       A_j = C^{α_j} · ((1+N0)^{β_j} · r_j^{N0}) mod N0²
- *       R_j = g^{α_j}
- *       B_j = (1+N1)^{β_j} · s_j^{N1} mod N1²
- *   验证者回 e_j ← {0,1}
- *   证明方回：
- *       z_j  = α_j + e_j·x          w_j = r_j · ρ^{e_j} mod N0
- *       z'_j = β_j + e_j·y          λ_j = s_j · μ^{e_j} mod N1
- *
- *   等式检查：
- *       ① C^{z_j} · (1+N0)^{z'_j} · w_j^{N0} = A_j · D^{e_j}  mod N0²
- *       ② g^{z_j} = R_j · X^{e_j}                              （EC）
- *       ③ (1+N1)^{z'_j} · λ_j^{N1} = B_j · Y^{e_j}  mod N1²
- *   范围检查：z_j ∈ ±2^{ℓ+ε},  z'_j ∈ ±2^{ℓ′+ε}
- *
- * ── 关于非交互化（必须说清）────────────────────────────────────
- *   Figure 27 本身是【交互式】的（验证者逐轮回 e_j）。本工具是单页离线
- *   工具，故用标准 Fiat–Shamir 变换改为非交互：
- *       先把 κ 轮的 (A_j, B_j, R_j) 全部生成，
- *       再对全部承诺做一次 SHA-512 得到根种子 root，
- *       然后 e_j = bit_j( SHA512(root ‖ ⌊j/512⌋) )。
- *   论文【没有】给出非交互版本的哈希输入格式，因此域串与本实现定义的
- *   输入顺序属于实现选择（不影响可靠性，只要哈希覆盖全部承诺）。
- *
- * ── 范围界的真实含义（沿用套件三的说明，避免误用）──────────────
- *   界是 |z_j| ≤ 2^{ℓ+ε}，而 z_j = α_j + e_j·x、|x| ≤ 2^ℓ。
- *   因 e_j ∈ {0,1}（不是 ±q），这里能挡住的是 |x| 大到让 α_j + x 越界
- *   的情形，即实际保证 |x| ≲ 2^{ℓ+ε}。
- *   ℓ=256、ε=384 时界约 2^640，而 N0 是 1024 位，2^640 << N0，
- *   足以杜绝 MtA 里的 mod N 静默回绕 —— 这才是这道证明的目的。
- *
- * ⚠ 三个代数等式对【超范围】的作弊者同样成立，真正抓住他的只有范围界。
- *   测试里必须专门构造「三等式全过 + z 越界」的样本，否则范围界写成
- *   恒真也全绿（套件三已踩过这个坑，本文件同样处理）。
- *
- * ⚠ 诚实方也可能被范围界误拒：α_j 均匀取自 ±2^{ℓ+ε}，加上 x 后有小概率
- *   越界（概率约 2^{-ε}）。本实现对该轮做拒绝重采样 —— 这是标准 ZK 做法，
- *   不改变 α 的分布支撑，故不影响零知识性。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -128,7 +52,7 @@
   }
   function hex(v) { return v.toString(16); }
 
-  /* ---- 全部承诺的根种子：一次性哈希 κ 轮承诺 ---- */
+  
   function affsRoot(N0, N1, C, D, Y, X, com, l, lp, eps, kappa) {
     var parts = ['gg18-pi-affstar|' + hex(N0) + '|' + hex(N1) + '|' +
       hex(C) + '|' + hex(D) + '|' + hex(Y) + '|' +
@@ -140,7 +64,7 @@
     return affsSha512(new TextEncoder().encode(parts.join('|')));
   }
 
-  /* ---- 由根种子派生 κ 个单比特挑战 e_j ← {0,1} ---- */
+  
   function affsChallenges(root, kappa) {
     var e = new Array(kappa);
     var blocks = Math.ceil(kappa / 512);
@@ -161,28 +85,19 @@
     return e;
   }
 
-  /* ---- 证明 ----
-     x,y    : 秘密
-     rho    : D 的随机因子（模 N0）
-     mu     : Y 的随机因子（模 N1）—— 论文命名如此，不要与套件三的 μ 混淆
-     pk0/pk1: 两把 Paillier 公钥（N0 / N1）
-     C      : 输入密文，其明文证明方【不知道】 */
   function affsProve(x, y, rho, mu, pk0, pk1, C, l, lp, eps, kappa, opts) {
-    /* opts.noReject —— 仅供验收脚本使用：跳过拒绝重采样，允许产出 z 越界的
-       证明。用途是构造「三个代数等式全过、仅范围界能拒绝」的样本，
-       否则范围界写成恒真也会全绿（套件三 Π^aff-g 已踩过此坑）。 */
+    
+
     var noReject = !!(opts && opts.noReject);
     var Z = ZK(), cv = curveOf(AFFS_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
     var N0 = pk0.n, N02 = pk0.n2, N1 = pk1.n, N12 = pk1.n2;
 
-    /* κ 必须 ≥ 1：κ=0 会产生【空证明】，而空证明的所有检查循环都不执行、
-       全部默认通过 —— 那等于任何东西都能"验证成功"。这是本验收脚本 E3 抓出来的。 */
     if (!(kappa >= 1 && kappa <= 256)) throw new Error('κ 必须在 1..256（κ=0 会产生空证明）');
     var X = cv.mul(((x % q) + q) % q, Gp);
     if (!X) throw new Error('EC 点乘失败（X）');
-    var Y = Z.encP(pk1, y, mu);                                     /* mod N1² */
-    var D = (Z.powS(C, x, N02) * Z.encP(pk0, y, rho)) % N02;        /* mod N0² */
+    var Y = Z.encP(pk1, y, mu);                                     
+    var D = (Z.powS(C, x, N02) * Z.encP(pk0, y, rho)) % N02;        
 
     var Bz = 1n << BigInt(l + eps);
     var Bzp = 1n << BigInt(lp + eps);
@@ -192,7 +107,7 @@
     var j, tries;
 
     for (j = 0; j < kappa; j++) {
-      /* 单轮：采样 → 承诺。承诺不依赖 e，故可先全部算出 */
+      
       var alpha = Z.randSigned(l + eps);
       var beta = Z.randSigned(lp + eps);
       var r = Z.randUnit(pk0);
@@ -213,7 +128,7 @@
       var cj = com[j], ej = BigInt(e[j]);
       var z = cj.alpha + ej * x;
       var zp = cj.beta + ej * y;
-      /* 拒绝重采样：诚实方也有约 2^{-ε} 概率越界，越界则整轮重来 */
+      
       tries = 0;
       while (!noReject && (z > Bz || z < -Bz || zp > Bzp || zp < -Bzp) && tries < 64) {
         cj.alpha = Z.randSigned(l + eps);
@@ -246,7 +161,7 @@
     };
   }
 
-  /* ---- 验证 ---- */
+  
   function affsVerify(pf, pk0, pk1) {
     var Z = ZK(), cv = curveOf(pf.curve || AFFS_CURVE);
     var N0 = pk0.n, N02 = pk0.n2, N1 = pk1.n, N12 = pk1.n2;
@@ -258,7 +173,7 @@
     var why = [];
     var checks = { challenge: true, range: true, affine: true, ec: true, encY: true };
 
-    /* 空证明必须拒绝：否则所有检查循环都不执行、全部默认通过 */
+    
     if (!(kappa >= 1 && kappa <= 256)) {
       checks.challenge = false; why.push('κ 不合法（κ=' + kappa + '，应在 1..256）');
       return { ok: false, why: why, checks: checks, counts: { range: 0, affine: 0, ec: 0, encY: 0 } };
@@ -272,7 +187,7 @@
     }
     var nAff = 0, nEc = 0, nY = 0, nRange = 0;
 
-    /* ① Fiat–Shamir 自洽：重算挑战，必须与证明里的一致 */
+    
     var root2 = affsRoot(N0, N1, pf.C, pf.D, pf.Y, X, pf.com, l, lp, eps, kappa);
     var e2 = affsChallenges(root2, kappa);
     for (var j = 0; j < kappa; j++) {
@@ -285,13 +200,13 @@
       var w = BigInt(rp.w), lam = BigInt(rp.lam);
       var ej = BigInt(rp.e);
 
-      /* ② 范围界 */
+      
       if (z > Bz || z < -Bz || zp > Bzp || zp < -Bzp) {
         nRange++;
         if (checks.range) { checks.range = false; why.push('第 ' + j + ' 轮 z 或 z′ 超界'); }
       }
 
-      /* ③ 仿射等式（mod N0²） */
+      
       var lhsA = (Z.powS(pf.C, z, N02) * Z.powS(1n + N0, zp, N02) * Z.powm(w, N0, N02)) % N02;
       var rhsA = (cj.A * Z.powS(pf.D, ej, N02)) % N02;
       if (lhsA !== rhsA) {
@@ -299,7 +214,7 @@
         if (checks.affine) { checks.affine = false; why.push('第 ' + j + ' 轮仿射等式不成立'); }
       }
 
-      /* ④ EC 等式 */
+      
       var lhsG = cv.mul(((z % cv.n) + cv.n) % cv.n, { x: cv.gx, y: cv.gy });
       var rhsG = ej === 1n ? cv.add(cj.R, X) : cj.R;
       if (!lhsG || lhsG.x !== rhsG.x || lhsG.y !== rhsG.y) {
@@ -307,7 +222,7 @@
         if (checks.ec) { checks.ec = false; why.push('第 ' + j + ' 轮 EC 等式不成立'); }
       }
 
-      /* ⑤ Y 等式（mod N1²） */
+      
       var lhsY = (Z.powS(1n + N1, zp, N12) * Z.powm(lam, N1, N12)) % N12;
       var rhsY = (cj.B * Z.powS(pf.Y, ej, N12)) % N12;
       if (lhsY !== rhsY) {
@@ -410,10 +325,10 @@
           x = Z.randSigned(l);
           y = Z.randSigned(lp);
         }
-        /* Π^aff-g* 需要【两把】Paillier 公钥：N0 用于 C/D，N1 用于 Y */
+        
         var pk0 = Z.paillier(bits);
         var pk1 = Z.paillier(bits);
-        var m = Z.randSigned(l);              /* C 的明文，证明方不知道 */
+        var m = Z.randSigned(l);              
         var C = Z.encP(pk0, m, Z.randUnit(pk0));
         var rho = Z.randUnit(pk0), mu = Z.randUnit(pk1);
         var pf = affsProve(x, y, rho, mu, pk0, pk1, C, l, lp, eps, kappa);

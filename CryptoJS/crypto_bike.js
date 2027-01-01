@@ -23,18 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * BIKE（NIST Round 4 码基 KEM，additional_r4 2023-01-27 版）
- *   条目：bike-keygen / bike-encaps / bike-decaps
- *   参数集 LEVEL 1/3/5：R_BITS=12323/24659/40973，D=71/103/137，T=134/199/264
- *   密钥生成：seed[0] → Fisher-Yates 采样 h0,h1（各 D 个 1）
- *             → pk = h = h1 · h0⁻¹ mod (x^R − 1)
- *   封装：m = seed[0]；e = H(m)；c0 = e0 + e1·h；c1 = m ⊕ L(e)；ss = K(m, C)
- *   解封装：BGF 译码还原 e → 校验 H(m') == (e0',e1') → ss = K(m', C)
- *
- * 参照物：编译 liboqs additional_r4 官方源码 + 确定性 splitmix64 产出的 KAT
- *         dist/testvectors/bike_l{1,3,5}.txt（SK/PK/CT/SS 四段齐全）
- * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -44,7 +33,7 @@
     5: { R_BITS: 40973, D: 137, T: 264 }
   };
 
-  /* ---------- GF(2)[x] 多项式：Uint32Array，bit i = w[i>>5] 的第 (i&31) 位 ---------- */
+  
   function pNew(nbits) { return new Uint32Array((nbits + 31) >> 5); }
   function pDeg(a) {
     for (var i = a.length - 1; i >= 0; i--) if (a[i]) return i * 32 + (31 - Math.clz32(a[i]));
@@ -61,7 +50,7 @@
       }
     }
   }
-  /* 约简 mod (x^R − 1)：deg ≥ R 的项折叠回 p−R（因 x^R ≡ 1） */
+  
   function pReduce(a, R) {
     var out = pNew(R);
     var lim = Math.min(a.length * 32, 2 * R + 64), p;
@@ -74,7 +63,7 @@
     }
     return out;
   }
-  /* c = a·b mod (x^R−1)；b 稀疏时最快（只按 b 的置位做 shift-add） */
+  
   function pMul(a, b, R) {
     var acc = new Uint32Array(((2 * R + 63) >> 5) + 2);
     var lim = Math.min(b.length * 32, R);
@@ -83,7 +72,7 @@
     }
     return pReduce(acc, R);
   }
-  /* 扩展欧几里得求 a⁻¹ mod (x^R−1)；要求 gcd(a, x^R−1)=1 */
+  
   function pInv(a, R) {
     var nw = pNew(2 * R + 96).length;
     var r = new Uint32Array(nw), nr = new Uint32Array(nw);
@@ -104,7 +93,7 @@
     return pReduce(s, R);
   }
 
-  /* ---------- SHAKE256 PRF（复刻 shake_prf.c：136 字节块，不跨块） ---------- */
+  
   function Prf(seed) { this.s = { seed: seed, buf: new Uint8Array(0), pos: 0 }; this.curr = 136; this.buf = null; }
   Prf.prototype._read = function (n) {
     var s = this.s;
@@ -120,7 +109,7 @@
     this.buf = this._read(136);
     var r = this.buf.slice(0, len); this.curr = len; return r;
   };
-  /* 32×32 乘法取高 32 位（mid<<16 在 JS 会 32 位截断，必须用乘法） */
+  
   function mulHi(a, b) {
     var a0 = a & 0xffff, a1 = a >>> 16, b0 = b & 0xffff, b1 = b >>> 16;
     var p00 = a0 * b0, p01 = a0 * b1, p10 = a1 * b0, p11 = a1 * b1;
@@ -128,7 +117,7 @@
     var t = p00 + ((mid & 0xffff) * 65536);
     return (p11 + (mid >>> 16) + Math.floor(t / 4294967296)) >>> 0;
   }
-  /* sample_indices_fisher_yates：倒序，每次 4 字节，rand *= (max−i)，取高 32 位 */
+  
   function fisherYates(num, max, prf) {
     var out = new Uint32Array(num);
     for (var i = num; i-- > 0;) {
@@ -142,7 +131,7 @@
     return out;
   }
 
-  /* ---------- 字节 ↔ 位向量 ---------- */
+  
   function bitsFromBytes(bytes, nbits) {
     var w = pNew(nbits), n = Math.min(bytes.length * 8, nbits);
     for (var i = 0; i < n; i++) if ((bytes[i >> 3] >>> (i & 7)) & 1) w[i >> 5] |= 1 << (i & 31);
@@ -175,7 +164,7 @@
     return o;
   }
 
-  /* ---------- 密钥生成 ---------- */
+  
   function bikeKeygen(level, seeds) {
     var P = PARAMS[level]; if (!P) throw new Error('BIKE LEVEL 只支持 1 / 3 / 5');
     var R = P.R_BITS, D = P.D, RB = Math.ceil(R / 8);
@@ -191,7 +180,7 @@
     return { pk: bpk, sk: sk, h0: b0, h1: b1 };
   }
 
-  /* ---------- 封装 ---------- */
+  
   function bikeEncaps(pkBytes, level, seeds) {
     var P = PARAMS[level]; if (!P) throw new Error('BIKE LEVEL 只支持 1 / 3 / 5');
     var R = P.R_BITS, T = P.T, RB = Math.ceil(R / 8), N = 2 * R;
@@ -213,20 +202,16 @@
     return { ct: concat2(bc0, c1), ss: ss, e0: b0, e1: b1, m: m };
   }
 
-  /* ---------- BGF 译码（Black-Gray-Flip，MAX_IT = 5） ---------- */
+  
   var THR = {
     1: { c0: 1353000000, c1: 697220, min: 36 },
     3: { c0: 1525880000, c1: 526500, min: 52 },
     5: { c0: 1787850000, c1: 402312, min: 69 }
   };
   var MUL_CONST = 12379400392853802749n, SHR_CONST = 26, DELTA = 3, MAX_IT = 5;
-  // defs.h: LOG2_MSB(v) 是最高位的 1-based 位置；LOG2_MSB(1)=1、LOG2_MSB(2)=2
+  
   function LOG2_MSB(v) { return v === 0 ? 0 : (32 - Math.clz32(v)); }
 
-  /* 循环右移 k 位（在 R 位内）：out[j] = s[(j+k) mod R]
-     ⚠ R 不是 32 的整数倍（如 12323 = 385×32+3），第二份不能按 word 直接复制，
-       否则 word 385 的 bit 3 之后是 0 而不是 s[0]，循环在填充位处断开。
-       必须按 off = R mod 32 移位拼接（这正是 dup_port() 里那一步的作用）。 */
   function rotRight(out, s, k, R) {
     var NW = s.length, off = R & 31, base = R >> 5, i;
     var ss = new Uint32Array(NW * 2 + 3);
@@ -247,7 +232,7 @@
     if (last) w[(R >> 5)] &= (1 << last) - 1;
     for (var i = (R >> 5) + 1; i < w.length; i++) w[i] = 0;
   }
-  /* 半加器累加：把 rs 加到 upc 的第 j 层，进位传到上层（rs 被改写为进位） */
+  
   function slicedAdder(upc, rs, numSlices, NW) {
     for (var j = 0; j < numSlices && j < upc.length; j++) {
       var u = upc[j];
@@ -258,7 +243,7 @@
       }
     }
   }
-  /* upc 各层减去 val（位切片全减器，带借位传播） */
+  
   function slicedSubtract(upc, val, NW) {
     var br = new Uint32Array(NW);
     for (var j = 0; j < upc.length; j++) {
@@ -292,7 +277,7 @@
     var rs = new Uint32Array(NW);
     for (var i = 0; i < 2; i++) {
       for (j = 0; j < SLICES; j++) upc[j].fill(0);
-      // ⚠ wlist 是 [w0, w1] 两层，长度 2；每层内部才是 D 个索引
+      
       for (j = 0; j < wlist[i].length; j++) {
         rotRight(rs, s, wlist[i][j], R);
         slicedAdder(upc, rs, LOG2_MSB(j + 1), NW);
@@ -322,7 +307,7 @@
     var rs = new Uint32Array(NW);
     for (var i = 0; i < 2; i++) {
       for (j = 0; j < SLICES; j++) upc[j].fill(0);
-      // ⚠ wlist 是 [w0, w1] 两层，长度 2；每层内部才是 D 个索引
+      
       for (j = 0; j < wlist[i].length; j++) {
         rotRight(rs, s, wlist[i][j], R);
         slicedAdder(upc, rs, LOG2_MSB(j + 1), NW);
@@ -335,7 +320,7 @@
       e[i][RB - 1] &= lastMask(R);
     }
   }
-  /* 从第 j 字节取 upc 末层的值 */
+  
   function bytesFromWord(w, j) { return (w[j >> 2] >>> (8 * (j & 3))) & 0xff; }
 
   function parseSk(skBytes, level) {
@@ -359,7 +344,7 @@
     var K = parseSk(skBytes, level);
     var c0 = bitsFromBytes(ctBytes.subarray(0, RB), R);
     var c1 = ctBytes.subarray(RB, RB + 32);
-    // s = c0·h0
+    
     var s = pMul(c0, K.h0, R);
     var e = [new Uint8Array(RB), new Uint8Array(RB)];
     var black = [new Uint8Array(RB), new Uint8Array(RB)];
@@ -381,18 +366,18 @@
       findErr2(e, gray, s, K.wlist, th2, R, RB, SL);
       recompute();
     }
-    // m' = c1 ⊕ L(e)
+    
     var L = sha3Hash(384, concat2(e[0], e[1]), 32);
     var mp = new Uint8Array(32);
     for (var i = 0; i < 32; i++) mp[i] = L[i] ^ c1[i];
-    // 校验 H(m') == (e0',e1')，失败则用 sigma（隐式拒绝）
+    
     var prf = new Prf(mp), wl2 = fisherYates(T, 2 * R, prf);
     var t0 = pNew(R), t1 = pNew(R);
     setBitsVec(t0, wl2, 0, R); setBitsVec(t1, wl2, R, R);
     var b0 = bytesFromBits(t0, RB), b1 = bytesFromBits(t1, RB);
     b0[RB - 1] &= lastMask(R); b1[RB - 1] &= lastMask(R);
     var ok = true;
-    /* 常数时间：不提前 break */
+    
     var _d = 0;
     for (i = 0; i < RB; i++) _d |= (b0[i] ^ e[0][i]) | (b1[i] ^ e[1][i]);
     ok = (_d === 0);
@@ -401,7 +386,7 @@
     return { ss: ss, m: mp, ok: ok, e0: e[0], e1: e[1] };
   }
 
-  /* ---------- 界面条目注册（isKem：gen / enc / dec 一体） ---------- */
+  
   if (typeof reg === 'function') {
     var NAME = { 1: 'BIKE-L1', 3: 'BIKE-L3', 5: 'BIKE-L5' };
     [1, 3, 5].forEach(function (L) {

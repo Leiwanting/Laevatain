@@ -23,58 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（八）：Π^mod
- *   —— 「Paillier-Blum 模数」证明：N = p·q，p、q 均为 Blum 素数
- * ------------------------------------------------------------
- * 证明目标：向验证方证明自己给出的 Paillier 模数 N 满足
- *     ① N = p·q，p、q 为不同的奇素数
- *     ② p ≡ q ≡ 3 (mod 4)      （即 N 是 Blum 整数）
- *     ③ gcd(N, φ(N)) = 1       （Paillier 解密需要的条件）
- *   且不泄露 p、q。用在门限 ECDSA 的密钥生成/刷新阶段：谁给出一个
- *   含小因子或非 Blum 的模数，别人就有可能把它分解掉或让解密失效。
- *
- * 结构（非交互式，m = StatParam 轮并行挑战，无 Fiat–Shamir 单挑战）：
- *   证明方先公开一个【二次非剩余】W（Jacobi(W,N) = -1），
- *   m 个挑战 y_i 由哈希确定性派生，对每一个 y_i：
- *     · Z_i = y_i^{N⁻¹ mod φ(N)} mod N     —— 证明 y_i 有 N 次根（⇒ gcd(N,φ)=1）
- *     · 找 (a_i, b_i) 使 y'_i = (-1)^{a_i}·W^{b_i}·y_i 是二次剩余
- *     · X_i = (y'_i)^{1/4} mod N           —— 证明 y'_i 有四次根（⇒ N 是 Blum）
- *   验证方重算 y_i，逐条检查：
- *     ① Jacobi(W, N) == -1
- *     ② Z_i^N == y_i (mod N)
- *     ③ X_i^4 == (-1)^{a_i}·W^{b_i}·y_i (mod N)
- *     （另有 N 必须是奇数且不是素数、各分量落在 [0,N) 等格式检查）
- *
- * ⚠ 关键坑一：四次根指数不是 (φ+4)/8，而是它的【平方】：
- *      e = ((φ+4)/8)² mod φ
- *    推导：Blum 整数下 φ = (p-1)(q-1) ≡ 4 (mod 8)，故 (φ+4)/8 是整数，
- *    且它就是平方根指数（N-p-q+5 = (p-1)(q-1)+4 = φ+4 的经典结果）；
- *    再平方一次即得四次根指数。只写 (φ+4)/8 的话 X^4 ≠ y'，
- *    而且【不报错】——只表现为验证通过率恒为 0。
- *
- * ⚠ 关键坑二：四次根总是存在的，因为 Blum 整数的 QR 群阶
- *    |QR_N| = (p-1)(q-1)/4 = ((p-1)/2)·((q-1)/2) 是【奇数】（p≡q≡3 mod 4
- *    ⇒ (p-1)/2、(q-1)/2 均奇），奇数阶群上平方映射是双射，故每个 QR
- *    都有唯一平方根、且平方根仍是 QR —— 四次根因此必然存在。
- *
- * ⚠ 关键坑三：Z 的指数是 N⁻¹ mod φ(N)（在【模 φ】下求逆），不是 mod N。
- *    这一项存在的意义正是「N 在模 φ 下可逆」⇔ gcd(N, φ(N)) = 1。
- *
- * ⚠ 关键坑四：本证明【不使用】Paillier 密钥或 Ring-Pedersen 参数，
- *    只需要 N 与 p、q（后者仅在证明方一侧）。它是本套件里唯一
- *    「不含任何同态/承诺结构」的证明，只有模算术。
- *
- * 规格来源：taurushq-io/multi-party-sig（Go）pkg/zk/mod/mod.go ——
- *    Proof/Response 结构体字段注释、NewProof（156–198 行）、
- *    Response.Verify（200–225 行）、fourthRootExponent（75–81 行）；
- *    轮数默认取 internal/params.StatParam = 80。
- *    另有 dfns/paillier-zk 的 paillier_blum_modulus 模块文档佐证
- *    「Called Пmod or Rmod in the CGGMP21 paper」。
- *   ⚠ 挑战 y_i 的派生方式 Go 走 sample.ModN(digest, n)（单次 digest
- *     连续采样），本实现改用计数模式哈希派生 —— 这是【实现选择】，
- *     论文与 Go 都未规定具体字节格式，已在条目说明中注明。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -97,24 +46,24 @@
   }
   function hx(v) { return v.toString(16); }
 
-  /* ---- Jacobi 符号 (a/n)，n 为奇正数 ---- */
+  
   function jacobi(a, n) {
     if (n <= 0n || (n & 1n) === 0n) throw new Error('Jacobi 的模数必须是正奇数');
     a = ((a % n) + n) % n;
     var result = 1n;
     while (a !== 0n) {
       while ((a & 1n) === 0n) { a >>= 1n; var r = n & 7n; if (r === 3n || r === 5n) result = -result; }
-      var t = a; a = n; n = t;                       /* swap */
+      var t = a; a = n; n = t;                       
       if ((a & 3n) === 3n && (n & 3n) === 3n) result = -result;
       a = a % n;
     }
     return n === 1n ? result : 0n;
   }
 
-  /* ---- Blum 素数：p ≡ 3 (mod 4) ---- */
+  
   function genBlumPrime(bits) {
     for (var t = 0; t < 8000; t++) {
-      /* 直接把最低两位置成 11b = 3，省掉 3/4 的候选 */
+      
       var c = ZK().randBits(bits) | (1n << BigInt(bits - 1)) | 3n;
       if ((c & 3n) !== 3n) continue;
       if (ZK().isPrime(c, 12)) return c;
@@ -127,23 +76,24 @@
     return { n: p * q, p: p, q: q, phi: (p - 1n) * (q - 1n) };
   }
 
-  /* ---- 四次根指数 e = ((φ+4)/8)² mod φ ---- */
+  
   function fourthRootExponent(phi) {
     var e = (phi + 4n) / 8n;
     return (e * e) % phi;
   }
 
-  /* ---- 挑战派生：y_i ← H("gg18-pi-mod|N|W|i") mod N，计数模式 ---- */
-  function modChallenge(N, W, rounds) {
+  
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function modChallenge(N, W, rounds, sid) {
     var ys = [];
     for (var i = 0; i < rounds; i++) {
-      var h = 'gg18-pi-mod|' + hx(N) + '|' + hx(W) + '|' + i;
+      var h = fsPrefix(sid) + 'gg18-pi-mod|' + hx(N) + '|' + hx(W) + '|' + i;
       ys.push(digestToBig(modSha512(new TextEncoder().encode(h))) % N);
     }
     return ys;
   }
 
-  /* ---- 二次非剩余 W：Jacobi(W,N) = -1 ---- */
+  
   function sampleQNR(N) {
     for (var t = 0; t < 4000; t++) {
       var w = 2n + ZK().randBits(N.toString(2).length);
@@ -154,16 +104,11 @@
     throw new Error('二次非剩余采样失败（N 可能不是两个不同奇素数的乘积）');
   }
 
-  /* ---- 判定 y 是否同时是 mod p 与 mod q 的二次剩余 ---- */
+  
   function isQRmodPQ(y, pHalf, qHalf, p, q) {
     return (ZK().powm(y, pHalf, p) === 1n) && (ZK().powm(y, qHalf, q) === 1n);
   }
 
-  /* ---- 把 y 调整成二次剩余：y' = (-1)^a · W^b · y ----
-     四种组合按 Go 的顺序尝试：(0,0) → (1,0) → (1,1) → (0,1)。
-     ⚠ 分支顺序不能改：Go 第三步是在【已经取过负】的基础上再乘 W，
-       所以 (1,1) 对应的是 -y·W 而不是 +y·W。验证侧同样按
-       「先判 A 取负、再判 B 乘 W」还原，两边必须一致。 */
   function makeQuadraticResidue(y, W, pHalf, qHalf, N, p, q) {
     var out = ((y % N) + N) % N;
     if (isQRmodPQ(out, pHalf, qHalf, p, q)) return { a: false, b: false, yp: out };
@@ -175,8 +120,8 @@
     return { a: false, b: true, yp: out };
   }
 
-  /* ---- 证明 ---- */
-  function modProve(N, p, q, phi, rounds, W) {
+  
+  function modProve(N, p, q, phi, rounds, W, sid) {
     var Z = ZK();
     if (N !== p * q) throw new Error('N ≠ p·q');
     if ((p & 3n) !== 3n || (q & 3n) !== 3n) throw new Error('Π^mod 要求 p ≡ q ≡ 3 (mod 4)（Blum 素数）');
@@ -186,24 +131,24 @@
     if (jacobi(Wv, N) !== -1n) throw new Error('W 不是二次非剩余（Jacobi(W,N) 必须为 -1）');
 
     var pHalf = (p - 1n) >> 1n, qHalf = (q - 1n) >> 1n;
-    var ninv = Z.inv(N % phi, phi);                 /* N⁻¹ mod φ(N) */
+    var ninv = Z.inv(N % phi, phi);                 
     if (ninv === null) throw new Error('N 在模 φ(N) 下不可逆 —— gcd(N,φ(N)) ≠ 1，该模数不合格');
     var e = fourthRootExponent(phi);
 
-    var ys = modChallenge(N, Wv, rounds);
+    var ys = modChallenge(N, Wv, rounds, sid);
     var rs = [];
     for (var i = 0; i < rounds; i++) {
       var y = ys[i];
-      var z = Z.powm(y, ninv, N);                   /* Z = y^{N⁻¹ mod φ} mod N */
+      var z = Z.powm(y, ninv, N);                   
       var t = makeQuadraticResidue(y, Wv, pHalf, qHalf, N, p, q);
-      var x = Z.powm(t.yp, e, N);                   /* X = (y')^{1/4} */
+      var x = Z.powm(t.yp, e, N);                   
       rs.push({ a: t.a, b: t.b, x: x, z: z });
     }
     return { W: Wv, rounds: rounds, responses: rs };
   }
 
-  /* ---- 验证 ---- */
-  function modVerify(N, pf) {
+  
+  function modVerify(N, pf, sid) {
     var Z = ZK();
     var out = { ok: false, why: [], checks: {} };
 
@@ -224,15 +169,15 @@
     out.checks.jacobi = jOk;
     if (!jOk) out.why.push('Jacobi(W,N) ≠ -1 —— W 不是二次非剩余');
 
-    var ys = modChallenge(N, W, pf.rounds);
+    var ys = modChallenge(N, W, pf.rounds, sid);
     var zOk = true, xOk = true, fmtOk = true;
     for (var i = 0; i < pf.rounds; i++) {
       var r = pf.responses[i];
       if (!r) { fmtOk = false; break; }
       if (r.x < 0n || r.x >= N || r.z < 0n || r.z >= N) { fmtOk = false; break; }
-      /* ② Z^N == y */
+      
       if (Z.powm(r.z, N, N) !== ys[i]) { zOk = false; }
-      /* ③ X^4 == (-1)^a · W^b · y */
+      
       var x2 = (r.x * r.x) % N, x4 = (x2 * x2) % N;
       var rhs = ys[i];
       if (r.a) rhs = (N - rhs) % N;
@@ -250,7 +195,7 @@
     return out;
   }
 
-  /* ---- JSON 编解码 ---- */
+  
   function modToObj(N, pf) {
     return {
       scheme: 'GG18 Π^mod（Paillier-Blum 模数）',
@@ -280,9 +225,6 @@
     toObj: modToObj, parseObj: modParseObj, def: MOD_DEF
   };
 
-  /* ============================================================
-   * 条目注册
-   * ============================================================ */
   if (typeof reg === 'function') {
     reg({
       id: 'gg18-modproof',

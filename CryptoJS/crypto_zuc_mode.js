@@ -23,37 +23,22 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * ZUC-128-EEA3 / ZUC-128-EIA3
- *   GM/T 0001.2-2012《祖冲之序列密码算法 第2部分：基于祖冲之算法的机密性算法》
- *   GM/T 0001.3-2012《祖冲之序列密码算法 第3部分：基于祖冲之算法的完整性算法》
- *   二者分别与 3GPP LTE 128-EEA3 / 128-EIA3 保持一致。
- *
- * 依赖：crypto_zuc.js 提供的 zucKeystream(key, iv, words)（大端 4 字节/字）
- * ------------------------------------------------------------
- * 参数格式：COUNT,BEARER,DIRECTION[,LENGTH]（均为十六进制，逗号分隔）
- *   COUNT     32 位计数器
- *   BEARER     5 位承载层标识（0–0x1f）
- *   DIRECTION  1 位方向
- *   LENGTH     消息比特长度；省略时取「输入字节数 × 8」
- *   例：66035492,0f,00,c1
- *
- * ⚠ IV 构造是这两份标准最容易写错的地方，两次都踩过：
- *   EEA3：IV[4] = BEARER ‖ DIRECTION ‖ 00₂  →  (BEARER<<3) | (DIRECTION<<2)
- *         IV[5..7] = 0，IV[8..15] = IV[0..7]
- *   EIA3：IV[4] = BEARER ‖ 000₂             →  BEARER<<3
- *         IV[8] = IV[0] ⊕ (DIRECTION<<7)，IV[14] = IV[6] ⊕ (DIRECTION<<7)
- *         DIRECTION 在 EIA3 里【不在】IV[4]，而是异或进 IV[8] 与 IV[14]。
- *   本文件两组向量均来自标准正文附录 A，见 testvectors/。
- * ============================================================ */
+
 function zucModeParse(p, defaultBits) {
   var d = { count: 0, bearer: 0, dir: 0, len: defaultBits };
   var parts = String(p == null ? '' : p).split(',');
   for (var i = 0; i < parts.length; i++) parts[i] = parts[i].trim();
-  if (parts[0]) d.count = parseInt(parts[0], 16) >>> 0;
-  if (parts[1]) d.bearer = parseInt(parts[1], 16) & 0x1f;
-  if (parts[2]) d.dir = parseInt(parts[2], 16) & 1;
-  if (parts[3]) d.len = parseInt(parts[3], 16);
+  function hx(name, v, max) {
+    if (!/^[0-9a-fA-F]+$/.test(v)) throw new Error('ZUC 参数 ' + name + ' 需十六进制整数，收到 "' + v + '"');
+    var n = parseInt(v, 16);
+    if (!isFinite(n) || (max !== undefined && n > max))
+      throw new Error('ZUC 参数 ' + name + ' 超出范围：' + v);
+    return n;
+  }
+  if (parts[0]) d.count = hx('COUNT', parts[0], 0xffffffff) >>> 0;
+  if (parts[1]) d.bearer = hx('BEARER', parts[1], 0x1f) & 0x1f;
+  if (parts[2]) d.dir = hx('DIRECTION', parts[2], 1) & 1;
+  if (parts[3]) d.len = hx('LENGTH', parts[3]);
   if (!(d.len >= 0)) d.len = defaultBits;
   return d;
 }
@@ -76,9 +61,6 @@ function eia3IV(count, bearer, dir) {
   return v;
 }
 
-/* 机密性：OBS[i] = IBS[i] ⊕ k[i]，i = 0 .. LENGTH-1；超出 LENGTH 的填充位不动 */
-/* 直接吃 16 字节 IV 的版本：界面 IV 框填的就是它，
-   绕过 COUNT/BEARER/DIRECTION 构造，便于与其它实现（抓包、仪表）对齐。 */
 function zucEEA3IV(data, key, iv, lenBits) {
   var L = Math.ceil(lenBits / 32);
   var ks = zucKeystream(key, iv, L);
@@ -92,7 +74,6 @@ function zucEEA3IV(data, key, iv, lenBits) {
   return out;
 }
 
-/* 完整性：T 按位累加 k_i，最后再 ⊕ k_LENGTH 与 k_{32(L-1)} */
 function zucEIA3IV(data, key, iv, lenBits) {
   var L = Math.ceil(lenBits / 32) + 2;
   var ks = zucKeystream(key, iv, L);
@@ -121,7 +102,6 @@ function zucEIA3(data, key, count, bearer, dir, lenBits) {
   return zucEIA3IV(data, key, eia3IV(count, bearer, dir), lenBits);
 }
 
-/* 界面 IV 框：16 字节 Hex。给了就用它，没给才回落到 COUNT/BEARER/DIRECTION。 */
 function zucModeIV(ivHex) {
   var t = String(ivHex == null ? '' : ivHex).replace(/[\s,:_-]/g, '');
   if (!t) return null;
@@ -148,8 +128,8 @@ reg({
     return bytesOut(zucEEA3IV(b, zucModeKey(k), iv, d.len), fmt);
   },
   dec: function (b, k, p, fmt, k2, ivHex) {
-    /* 解密侧界面给的是输出框文本，必须先按密文格式还原成字节：
-       少了这一步会把「44 个十六进制字符」当 44 字节处理，长度算成 352 位。 */
+    
+
     var bb = (b instanceof Uint8Array || ArrayBuffer.isView(b)) ? new Uint8Array(b) : bytesIn(String(b), fmt || 'hex');
     var d = zucModeParse(p, bb.length * 8);
     var iv = zucModeIV(ivHex) || eea3IV(d.count, d.bearer, d.dir);

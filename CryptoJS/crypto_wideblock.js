@@ -23,12 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 宽块加密模式：EME2-AES / XCB-AES（IEEE 1619.2）+ CBC-ESSIV
- * 参考实现 xurz97/TES（C, AES-NI）；EME2 另有 IEEE 1619 工作组向量思路可循。
- * 注意：EME2 的 crank 是 XTS 方向（左移 + 0x87 回绕），
- *       XCB 的 multx 是反射方向（左移 + 0xc2..01），两者不可混用。
- * ============================================================ */
+
 (function () {
   var M64 = (1n << 64n) - 1n, M128 = (1n << 128n) - 1n;
   var POLY = 0xc2n << 56n, MULTX_MASK = (0xc2n << 120n) | 1n;
@@ -55,13 +50,13 @@
   function b2i(b, o) { var v = 0n; for (var i = 15; i >= 0; i--) v = (v << 8n) | BigInt(b[o + i]); return v; }
   function i2b(v, o, off) { for (var i = 0; i < 16; i++) { o[off + i] = Number(v & 0xffn); v >>= 8n; } }
   function bswap(v) { var r = 0n; for (var i = 0; i < 16; i++) { r = (r << 8n) | (v & 0xffn); v >>= 8n; } return r; }
-  /* 每个 64 位半字内部反转字节，半字不互换 */
+  
   function bswapEpi64(v) {
     var b = new Uint8Array(16), o = new Uint8Array(16); i2b(v, b, 0);
     for (var i = 0; i < 8; i++) { o[i] = b[7 - i]; o[8 + i] = b[15 - i]; }
     return b2i(o, 0);
   }
-  /* SHA-256（复用主逻辑的 sha256Core，避免自己再造轮子） */
+  
   function sha256Bytes(msg) {
     var w = sha256Core(msg, SHA256_IV, 8), out = new Uint8Array(32);
     for (var i = 0; i < 8; i++) {
@@ -73,7 +68,7 @@
   function blk(i) { var t = new Uint8Array(16); i2b(i, t, 0); return t; }
   function blkOf(b, i) { return b2i(b, i * 16); }
 
-  /* ---------- XCB-AES ---------- */
+  
   function xcbSetup(mk, key) {
     var a = mk(key), z = new Uint8Array(16);
     var H0 = bswap(b2i(a.enc(z), 0));
@@ -102,7 +97,7 @@
       for (i = 0; i < n - 1; i++) {
         i2b(bswapEpi64(ctr), tmp, 0);
         var lo = ctr & M64, hi = ctr >> 64n;
-        ctr = (((hi + 1n) & M64) << 64n) | lo;   /* ONE = 1<<64，加在高半字 */
+        ctr = (((hi + 1n) & M64) << 64n) | lo;   
         var cb = blkOf(pt, i) ^ b2i(S.Kc.enc(tmp), 0);
         i2b(cb, out, i * 16);
         F ^= bswap(cb); F = gfmul(F, H);
@@ -144,7 +139,7 @@
     return out;
   }
 
-  /* ---------- EME2-AES ---------- */
+  
   function eme2Setup(mk, key) {
     if (key.length !== 48) throw new Error('EME2-AES-128 密钥需 48 字节（Kad‖Kecb‖Kaes）');
     return { Kad: b2i(key, 0), Kecb: b2i(key, 16), aes: mk(key.subarray(32, 48)) };
@@ -188,7 +183,7 @@
       for (i = 1; i < n; i++) {
         if (i % 128) { Md = crank(Md); PPP[i] = CCC[i] ^ Md; }
         else {
-          /* 必须用独立变量 MCi/MPi，不能复用 MPd —— 后面 PPP[0] 还要用原始 MPd */
+          
           var MCi = CCC[i] ^ M1d; i2b(MCi, tmp, 0);
           var MPi = b2i(aes.dec(tmp), 0);
           Md = MPi ^ MCi; PPP[i] = MPi ^ M1d;
@@ -201,7 +196,7 @@
     return out;
   }
 
-  /* ---------- CBC-ESSIV（dm-crypt / LUKS 语义，无官方向量） ---------- */
+  
   function essivCrypt(mk, d, key, lba, encrypt) {
     if (key.length !== 16 && key.length !== 24 && key.length !== 32) throw new Error('密钥需 16/24/32 字节');
     if (d.length === 0 || d.length % 16) throw new Error('数据需为 16 字节的倍数且非空');
@@ -210,8 +205,8 @@
     var iv = new Uint8Array(16);
     for (var i = 0; i < 8; i++) iv[i] = Number((BigInt(lba) >> BigInt(8 * i)) & 0xffn);
     var a = mk(skey), out = new Uint8Array(d.length), tmp = new Uint8Array(16), prev;
-    var civ = encrypt ? a.enc(iv) : a.enc(iv);          /* ESSIV: IV = AES(salt, lba_le64) */
-    if (!encrypt) { /* 解密首块 IV 与加密相同 */ }
+    var civ = encrypt ? a.enc(iv) : a.enc(iv);          
+    if (!encrypt) {  }
     prev = civ;
     for (var b = 0; b < d.length / 16; b++) {
       if (encrypt) {
@@ -229,13 +224,13 @@
     return out;
   }
 
-  /* ---------- 注册 ---------- */
+  
   function parseAd(p) {
     if (p === undefined || p === null || String(p).trim() === '') return new Uint8Array(0);
     return hexToBytes(String(p).trim());
   }
-  /* 界面把输出框的文本原样交给 dec（isSym=false 分支），内部调用则给字节。
-     两种都要接受，否则 pt.subarray 直接抛 TypeError，表现为「一点解密就崩」。 */
+  
+
   function entryBytes(b, fmt) {
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) return new Uint8Array(b.buffer ? b : b);
     var s = String(b === undefined || b === null ? '' : b);

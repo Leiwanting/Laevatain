@@ -23,44 +23,25 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* CROSS（Codes and Restricted Objects Signature Scheme）—— 码基签名（NIST PQC 附加轮）
- * 参数集：CROSS-R-SDP1-fast（RSDP + CATEGORY_1 + SPEED）
- *   P = 127（GF(127)），Z = 7（限制子群阶），N = 127，K = 76，T = 157，W = 82
- *   pk = 77 字节（seed_pk 32 ‖ 稠密打包伴随式 45）
- *   sk = 32 字节（就是 seed_sk 本身）
- *   签名 = 18432 字节
- *
- * 全部对照数据由官方参考实现（CROSS v2.2, Reference_Implementation）用确定性
- * splitmix64 随机源实跑产出，见 Json/cross_kat.json 与 testscript/t_cross.js。
- *
- * 三个极易写错、且写错了不报错的点（均已写入断言）：
- *   1. RSDP 下 RESTR_TO_VAL 走单寄存器表 RESTR_G_TABLE = 0x0140201008040201，
- *      即 [1,2,4,8,16,32,64,1]（末项 g^7 = 1，用于免去重整指数）；
- *      用「2^x mod 127」现算在 x = 7 时会得到 1，恰好也对，但 x > 7 会崩。
- *   2. 同一轮里的 csprng_fz_vec 与 csprng_fp_vec 共用同一个 SHAKE 流：
- *      fz 先取 90 字节、fp 接着取 141 字节，必须按 231 字节一次切开，
- *      分成两次独立初始化会静默产出完全不同的签名。
- *   3. v_bar 的次序是「先 convert_restr_vec_to_fp(v) 再 fz_dz_norm_n(v_bar)」，
- *      反过来会让承诺差一个规范化步骤，签名验不过但不报错。
- */
+
 (function (root) {
   'use strict';
 
   var P = {
     N: 127, K: 76, T: 157, W: 82, PF: 127, Z: 7,
     SEED: 16, KPSEED: 32, HASH: 32, SALT: 32,
-    SYN: 45,          /* DENSELY_PACKED_FP_SYN_SIZE  = 45  */
-    FPV: 112,         /* DENSELY_PACKED_FP_VEC_SIZE  = 112 */
-    FZV: 48,          /* DENSELY_PACKED_FZ_VEC_SIZE  = 48  */
-    STORE: 82,        /* TREE_NODES_TO_STORE         = 82  */
+    SYN: 45,          
+    FPV: 112,         
+    FZV: 48,          
+    STORE: 82,        
     PK: 77, SK: 32, SIG: 18432
   };
-  var NK = P.N - P.K;              /* 51  */
-  var TW = P.T - P.W;              /* 75  */
-  var NUM_NODES = 2 * P.T - 1;     /* 313 */
+  var NK = P.N - P.K;              
+  var TW = P.T - P.W;              
+  var NUM_NODES = 2 * P.T - 1;     
   var LOG2T = 8;
 
-  /* 派生树常量（parameters.h：CATEGORY_1 && RSDP && SPEED） */
+  
   var OFF = [0, 0, 0, 0, 0, 2, 2, 58, 58];
   var NPL = [1, 2, 4, 8, 16, 30, 60, 64, 128];
   var LPL = [0, 0, 0, 0, 1, 0, 28, 0, 128];
@@ -68,23 +49,21 @@
   var LEAF_START = [185, 93, 30];
   var CONS_LEAVES = [128, 28, 1];
 
-  /* CSPRNG 缓冲字节数（ROUND_UP(BITS_*_CT_RNG,8)/8） */
+  
   var B_FZ = 90, B_FP = 141, B_MAT = 3504, B_CH1 = 178, B_CW = 457;
 
   var CSPRNG_DSC = 0, HASH_DSC = 32768;
-  var DSC_SK = CSPRNG_DSC + (3 * P.T + 1);   /* 472 */
-  var DSC_PK = CSPRNG_DSC + (3 * P.T + 2);   /* 473 */
-  var DSC_E = CSPRNG_DSC + (3 * P.T + 3);    /* 474 */
-  var DSC_CH1 = CSPRNG_DSC + (3 * P.T - 1);  /* 470 */
-  var DSC_B = CSPRNG_DSC + (3 * P.T);        /* 471 */
+  var DSC_SK = CSPRNG_DSC + (3 * P.T + 1);   
+  var DSC_PK = CSPRNG_DSC + (3 * P.T + 2);   
+  var DSC_E = CSPRNG_DSC + (3 * P.T + 3);    
+  var DSC_CH1 = CSPRNG_DSC + (3 * P.T - 1);  
+  var DSC_B = CSPRNG_DSC + (3 * P.T);        
 
   var RESTR = [1, 2, 4, 8, 16, 32, 64, 1];
 
-  /* 内部互相调用一律走 api.*，否则测试替换导出引用时内部仍用闭包里的原函数，
-   * 反向验证会变成恒真绿（本项目第 13 次同类错误） */
   var api = {};
 
-  /* ---------- 基础工具 ---------- */
+  
   function shake(data, n) {
     if (typeof shake128Digest !== 'function') {
       throw new Error('CROSS: shake128Digest 不可用（crypto_core.js 未加载？）');
@@ -101,11 +80,11 @@
     }
     return out;
   }
-  /* hash(m, dsc)：SHAKE128，域分隔常量以小端 2 字节附在末尾 */
+  
   function hash(m, dsc) {
     return shake(cat(m, new Uint8Array([dsc & 0xff, (dsc >> 8) & 0xff])), P.HASH);
   }
-  /* csprng_initialize + 一次/多次 csprng_randombytes（SHAKE 流连续，等价于一次取足） */
+  
   function csprng(seed, dsc, len) {
     return shake(cat(seed, new Uint8Array([dsc & 0xff, (dsc >> 8) & 0xff])), len);
   }
@@ -120,7 +99,7 @@
     return out;
   }
 
-  /* ---------- GF(127) 与 FZ 归约 ---------- */
+  
   function fpred1(x) { return (x & 0x7f) + (x >> 7); }
   function fpred2(x) { return fpred1(fpred1(x)); }
   function fpOpp(x) { return x ^ 0x7f; }
@@ -129,7 +108,7 @@
   function fzOpp(x) { return x ^ 0x07; }
   function fzDzNorm(x) { return (x + ((x + 1) >> 3)) & 0x07; }
 
-  /* ---------- 采样：位缓冲 + 拒绝 ---------- */
+  
   var MASK64 = (1n << 64n) - 1n;
   function sample(out, n, buf, bits, mask, limit, addOne) {
     var sub = 0n, i;
@@ -158,12 +137,10 @@
     var flat = sample(new Uint8Array(P.K * NK), P.K * NK, buf, 7, 127, P.PF, false);
     var m = new Uint8Array(P.K * NK);
     m.set(flat);
-    return m;   /* 行主序 V_tr[i][j] = m[i*NK + j] */
+    return m;   
   }
   function chall1Vec(buf) { return sample(new Uint8Array(P.T), P.T, buf, 7, 127, P.PF, true); }
 
-  /* ---------- 线性代数 ---------- */
-  /* s = e·H，H = [V | I]，V 以转置形式给出（列主序访问 V_tr[i][j]） */
   function restrVecByFpMat(e, Vtr) {
     var res = new Uint8Array(NK), i, j;
     for (i = P.K; i < P.N; i++) res[i - P.K] = RESTR[e[i]];
@@ -189,13 +166,13 @@
     for (i = 0; i < P.N; i++) res[i] = fpred2(a[i] * b[i]);
     return res;
   }
-  /* y = u_prime + chall_1 · RESTR_TO_VAL(e) */
+  
   function scaled(res, e, chall, up) {
     var c = chall, i;
     for (i = 0; i < P.N; i++) res[i] = fpred2(up[i] + RESTR[e[i]] * c);
     return res;
   }
-  /* s_prime = y_prime_H − chall_1·s */
+  
   function syndMinusScaled(synd, chall, s) {
     var res = new Uint8Array(NK), j;
     for (j = 0; j < NK; j++) {
@@ -207,7 +184,7 @@
   function dzNormSynd(v) { var i; for (i = 0; i < NK; i++) v[i] = fpDzNorm(v[i]); return v; }
   function dzNorm(v) { var i; for (i = 0; i < P.N; i++) v[i] = fpDzNorm(v[i]); return v; }
 
-  /* ---------- 稠密位打包（7 位 / 3 位，LSB 优先位流） ---------- */
+  
   function packBits(inn, n, bits) {
     var total = n * bits, outLen = (total + 7) >> 3;
     var out = new Uint8Array(outLen), acc = 0, used = 0, o = 0, i, m = (1 << bits) - 1;
@@ -238,7 +215,7 @@
   function unpackFpVec(b) { return unpackBits(b, P.N, 7); }
   function unpackFzVec(b) { return unpackBits(b, P.N, 3); }
 
-  /* ---------- 密钥展开 ---------- */
+  
   function expandPk(seedPk) {
     return fpMat(csprng(seedPk, DSC_PK, B_MAT));
   }
@@ -261,7 +238,7 @@
     };
   }
 
-  /* ---------- 种子树 ---------- */
+  
   function PARENT(i) { return (i % 2) ? ((i - 1) / 2) : ((i - 2) / 2); }
   function SIBLING(i) { return (i % 2) ? (i + 1) : (i - 1); }
 
@@ -353,7 +330,7 @@
     return { tree: tree, ok: ok };
   }
 
-  /* ---------- 默克尔树 ---------- */
+  
   function placeCmtOnLeaves(tree, cmt) {
     var cnt = 0, i, j;
     for (i = 0; i < SUBROOTS; i++) {
@@ -437,7 +414,7 @@
     return { root: tree.subarray(0, P.HASH), ok: ok };
   }
 
-  /* ---------- 固定重量挑战 ---------- */
+  
   function expandDigestToFixedWeight(digest) {
     var buf = csprng(digest, DSC_B, B_CW);
     var fw = new Uint8Array(P.T), i;
@@ -456,7 +433,7 @@
         bitsIn += 8 * amt;
         remaining -= amt;
       }
-      var bitsForPos = 32 - Math.clz32(P.T - 1 - curr);   /* BITS_TO_REPRESENT(T-1-curr) */
+      var bitsForPos = 32 - Math.clz32(P.T - 1 - curr);   
       var posMask = (1n << BigInt(bitsForPos)) - 1n;
       var cand = Number(sub & posMask);
       if (cand < P.T - curr) {
@@ -471,8 +448,6 @@
     return fw;
   }
 
-  /* ---------- 签名 ---------- */
-  /* rng(n) 返回 n 字节随机（测试时注入确定性 splitmix64 以对齐官方 KAT） */
   function sign(sk, msg, rng) {
     if (sk.length !== P.SK) throw new Error('CROSS: sk 必须 32 字节');
     var d = expandSk(sk);
@@ -555,7 +530,7 @@
     return { sig: sig, salt: salt, chall2: chall2, digestCmt: digestCmt, digestChall2: digestChall2, published: pub };
   }
 
-  /* ---------- 验签 ---------- */
+  
   function verify(pk, msg, sig) {
     if (pk.length !== P.PK) return false;
     if (sig.length !== P.SIG) return false;

@@ -23,19 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* SNOVA 界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_snova.js（须先加载），本文件只做界面注册。
- *
- * 验收依据（全部由官方 C 参考实现 SNOVA-main 实跑对照，不是自洽）：
- *   KeyGen —— 100 组 NIST KAT，pk(1016) / sk(96) 逐字节一致
- *   Sign   —— 100 组签名逐字节一致（salt 取自 sm[256..272)，vinegar 走同一条流）
- *   Verify —— 官方签名全部接受；改消息 / 改签名 / 改 salt / 换 pk / 全零签名全部拒绝
- *   反向验证 —— 7 处注入全部被断言抓到（见文件末尾说明）
- *
- * 与 UOV 不同：SNOVA 的 pk 只有 1016 字节、sk 96 字节，可以直接用 Hex 传递，
- * 不需要「seed 当句柄」的变通。
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -58,17 +46,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = b.replace(/^0[xX]/, '').replace(/\s+/g, '');
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) {
@@ -86,7 +71,7 @@
     return new Uint8Array(shake256Digest(msg, P.BYTES_DIGEST));
   };
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'snova-keygen',
     name: 'SNOVA 密钥生成（非满秩 UOV 变体）',
@@ -119,7 +104,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'snova-sign',
     name: 'SNOVA 签名（非满秩 UOV 变体）',
@@ -158,7 +143,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'snova-verify',
     name: 'SNOVA 验签（非满秩 UOV 变体）',

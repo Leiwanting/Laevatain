@@ -23,25 +23,12 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* Bandersnatch / Verkle Pedersen 基：由种子 "eth_verkle_oct_2021" 按 SHA256(seed||u64be(i)) mod q 派生
- * 过滤条件=点在素数阶子群([r]P==O)；共 256 个，扫描到 i=1060 取满。
- * y 坐标已规范为「较大根」（官方 is_positive: y > -y），共翻转 126 个。
- * 验证（三重，全部通过）：
- *   - [r]P == O              : 256/256
- *   - Legendre(1-a*x^2) 为 QR: 256/256
- *   - 全体 256 点 SHA256      = 1fcaea10bf24f750200e06fa473c76ff0468007291fa548e2d99f09ba9256fdb
- *   - G[0].x   = 01587ad1336675eb912550ec2a28eb8923b824b490dd2ba82e48f14590a298a0
- *   - G[255].x = 3de2be346b539395b0c0de56a5ccca54a317f1b5c80107b0802af9a62276a4d8
- * 以上三个期望值取自 rust-verkle 单元测试 crs_consistency，非手写。
- * 本表由脚本生成，勿手改。 */
+
 var VERKLE_Q = 52435875175126190479447740508185965837690552500527637822603658699938581184513n;
 var VERKLE_A = 52435875175126190479447740508185965837690552500527637822603658699938581184508n;
 var VERKLE_D = 45022363124591815672509500913686876175488063829319466900776701791074614335719n;
 var VERKLE_R = 13108968793781547619861935127046491459309155893440570251786403306729687672801n;
-/* IPA 用的辅助点 Q = Bandersnatch 素数阶子群生成元（arkworks EdwardsProjective::generator()）
- * 取自 rust-verkle 的 ipa-multipoint/src/default_crs.rs —— 该表共 257 项，最后一项即 Q。
- * 验证：Fr(x/y) 小端 = d1e7de2aaea9603d5bc6c208d319596376556ecd8336671ba7670c2139772d14
- *      （官方 banderwagon::consistent_group_to_field 单元测试值，非手写） */
+
 var VERKLE_QP = [0x29c132cc2c0b34c5743711777bbe42f32b79c022ad998465e1e71866a252ae18n,0x2a6c669eda123e0f157d8b50badcd586358cad81eee464605e3167b6cc974166n];
 var VERKLE_BASIS = [
 [608643043380002824379595686733627617247459253690887068784981987734973487264n,34538357552193261222269437769060520811077732735222227892436948979572541473923n],

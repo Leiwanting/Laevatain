@@ -23,31 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * bcrypt / Bech32 / Bech32m / Shamir 门限（4 类新算法）
- *
- * bcrypt   —— 向量来自 python-bcrypt 官方 test.py 与 spring-security
- *             BCryptTests.java（两者互相印证）。
- *             依赖项目已导出的 blowfishFreshConstants / blowfishEncipherWords
- *             （Blowfish 常量由 π 的十六进制在运行时算出，不硬编码）。
- * Bech32   —— BIP-173 官方向量（bitcoin/bips 仓库 Test vectors 章节）。
- * Bech32m  —— BIP-350：常量 0x2bc830a3，其余与 Bech32 同构。
- * Shamir   —— GF(256)（多项式 0x11B），无外部向量，靠自证：
- *             任意 t 份可还原、t-1 份不可还原、份额编号必须从 1 起。
- *
- * ⚠ 两处「不报错、只静默全错」的坑，改动时务必先读这段：
- *   1) bcrypt 的 Base64 字母表是 ./A-Za-z0-9（Unix crypt 变体），
- *      不是标准 Base64 的 A-Za-z0-9+/。用错字母表输出长度完全正常。
- *   2) Bech32 的 polymod 中 chk 必须保持无符号（>>> 0），
- *      否则 top = chk >> 25 会算术右移出负值，校验和恒错。
- * ============================================================ */
+
 (function () {
   if (typeof ALGOS === 'undefined' || typeof reg !== 'function') {
     console.error('crypto_kdf_addr.js 需要在 Encryption_and_decryption_logic.js 之后加载');
     return;
   }
 
-  /* ---------- 通用小工具（本文件自带，避免跨文件局部函数取不到） ---------- */
+  
   function toStr(b) {
     if (typeof b === 'string') return b;
     if (b == null) return '';
@@ -61,17 +44,13 @@
   }
   function h2b(h) {
     var c = String(h).replace(/[^0-9a-fA-F]/g, '');
-    if (c.length % 2) c = '0' + c;
+    if (c.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + c.length + ' 位）');
     var o = new Uint8Array(c.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(c.substr(i * 2, 2), 16);
     return o;
   }
   function b2h(b) { return typeof bytesToHex === 'function' ? bytesToHex(b) : Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
 
-  /* ============================================================
-   * 1. bcrypt
-   * ============================================================ */
-  /* Unix crypt 风格的 Base64 字母表 —— 与标准 Base64 不同，不可混用 */
   var B64 = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   var B64_INV = (function () { var m = {}; for (var i = 0; i < B64.length; i++) m[B64[i]] = i; return m; })();
 
@@ -112,17 +91,11 @@
     return o.subarray(0, olen);
   }
 
-  /* EksBlowfishSetup —— 严格按 OpenBSD bcrypt.c 第 160~166 行：
-       initstate → expandstate(data=salt, key=key) → rounds × (expand0state(key); expand0state(salt))
-     两个扩展函数不可互换，这是此前 24 种变体全错的根本原因：
-       · expandstate  ：P 盒用【key】异或；加密流每步把【data(salt)】的 word XOR 进 datal/datar
-       · expand0state ：P 盒用【key】异或；加密流是纯 Blowfish，不混入任何 data
-     参考：raw.githubusercontent.com/openbsd/src/master/lib/libc/crypt/bcrypt.c */
   function eksSetup(keyBytes, salt16, cost) {
     var fc = globalThis.blowfishFreshConstants();
     var P = fc.P, S = fc.S;
 
-    /* Blowfish_stream2word：j 在调用间持续推进（官方用 u_int16_t *current） */
+    
     function stream2word(data, cur) {
       var temp = 0;
       for (var i = 0; i < 4; i++, cur.v++) {
@@ -189,7 +162,7 @@
     var salt = b64dec(saltB64_22, 16);
     if (salt.length !== 16) throw new Error('salt 需 22 个 Base64 字符（16 字节）');
     var pwBytes = toBytes(pw);
-    /* $2a/$2b/$2y 都在口令末尾补一个 NUL（jBCrypt: minor >= 'a'） */
+    
     var kb = new Uint8Array(pwBytes.length + 1);
     kb.set(pwBytes); kb[pwBytes.length] = 0;
     var st = eksSetup(kb, salt, cost);
@@ -202,16 +175,15 @@
           ((ctext[off + 4] << 24) | (ctext[off + 5] << 16) | (ctext[off + 6] << 8) | ctext[off + 7]) >>> 0,
           st.P, st.S);
         var L = r[0] >>> 0, R = r[1] >>> 0;
-        /* 读用大端（stream2word），但官方写回是小端 —— 顺序反了不报错、只静默全错 */
+        
         ctext[off + 3] = L & 0xff; ctext[off + 2] = (L >>> 8) & 0xff;
         ctext[off + 1] = (L >>> 16) & 0xff; ctext[off] = (L >>> 24) & 0xff;
         ctext[off + 7] = R & 0xff; ctext[off + 6] = (R >>> 8) & 0xff;
         ctext[off + 5] = (R >>> 16) & 0xff; ctext[off + 4] = (R >>> 24) & 0xff;
       }
     }
-    /* 关键：salt 与 hash 必须【分别】Base64 编码再拼接。
-       拼接成一个 39 字节数组再编码会得到 52 字符，且前 22 位是 salt ——
-       这与标准 bcrypt 完全不同（长度只差 1，极易漏检）。 */
+    
+
     return '$2' + minor + '$' + (cost < 10 ? '0' + cost : cost) + '$'
       + b64enc(salt) + b64enc(ctext.subarray(0, 23));
   }
@@ -222,9 +194,6 @@
     return { minor: m[1][2], cost: parseInt(m[2], 10), salt: m[3], hash: m[4] };
   }
 
-  /* ============================================================
-   * 2. Bech32 / Bech32m（BIP-173 / BIP-350）
-   * ============================================================ */
   var CS = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
   var GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
   var CONST_B32 = 1, CONST_B32M = 0x2bc830a3;
@@ -232,7 +201,7 @@
   function polymod(values) {
     var chk = 1;
     for (var i = 0; i < values.length; i++) {
-      var top = chk >>> 25;                       /* 必须无符号右移 */
+      var top = chk >>> 25;                       
       chk = (((chk & 0x1ffffff) << 5) ^ values[i]) >>> 0;
       for (var j = 0; j < 5; j++) if (((top >> j) & 1) !== 0) chk = (chk ^ GEN[j]) >>> 0;
     }
@@ -276,7 +245,7 @@
     if (s.length > 90) throw new Error('总长度超过 90（BIP-173 上限）');
     if (s.toLowerCase() !== s && s.toUpperCase() !== s) throw new Error('不允许大小写混用');
     s = s.toLowerCase();
-    /* 分隔符取最后一个 '1'：HRP 内不能含 1，数据部分也不能含 1 */
+    
     var pos = s.lastIndexOf('1');
     if (pos < 1 || pos + 7 > s.length) throw new Error('分隔符 "1" 位置非法或校验和过短');
     var hrp = s.slice(0, pos), d = s.slice(pos + 1);
@@ -295,9 +264,6 @@
     return { hrp: hrp, bytes: new Uint8Array(bytes) };
   }
 
-  /* ============================================================
-   * 3. Shamir 门限（GF(256)，多项式 0x11B）
-   * ============================================================ */
   var GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
   (function () {
     var x = 1;
@@ -314,12 +280,9 @@
     return GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255];
   }
   function gfRand() {
-    var v = new Uint8Array(1);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(v);
-    else v[0] = Math.floor(Math.random() * 256);
-    return v[0] & 0xff;
+    return lsctRandomBytes(1)[0] & 0xff;
   }
-  /* 份额编号必须从 1 起 —— i=0 会让份额直接等于秘密本身 */
+  
   function sssSplit(secretBytes, t, n) {
     if (t < 2) throw new Error('门限 t 至少为 2');
     if (n < t) throw new Error('总份数 n 不能小于 t');
@@ -359,8 +322,8 @@
         for (var j = 0; j < t; j++) {
           if (j === i3) continue;
           var xj = use[j].x;
-          num = gfMul(num, xj);               /* Π x_j */
-          den = gfMul(den, xi ^ xj);          /* Π (x_i - x_j) = Π (x_i ^ x_j) in GF(2^8) */
+          num = gfMul(num, xj);               
+          den = gfMul(den, xi ^ xj);          
         }
         acc ^= gfMul(yi, gfDiv(num, den));
       }
@@ -374,15 +337,14 @@
     for (var i = 0; i < lines.length; i++) {
       var m = /^(\d{1,3})\s*[:\-]\s*([0-9a-fA-F]+)$/.exec(lines[i]);
       if (!m) throw new Error('第 ' + (i + 1) + ' 行无法解析，应形如 "3:a1b2c3"（编号:十六进制）');
-      out.push({ x: parseInt(m[1], 10), data: h2b(m[2]) });
+      var x = parseInt(m[1], 10);
+      if (x > 255) throw new Error('第 ' + (i + 1) + ' 行份额编号 ' + x + ' 超出 GF(256) 范围（0~255）');
+      out.push({ x: x, data: h2b(m[2]) });
     }
     if (!out.length) throw new Error('没有可识别的份额');
     return out;
   }
 
-  /* ============================================================
-   * 4. 注册
-   * ============================================================ */
   var BC_INFO = 'bcrypt 口令哈希（EksBlowfish）。加密：口令 + 参数栏「cost,salt22」生成散列；解密：把待验散列贴进输入、密钥栏填口令，输出 ✓/✗。cost 每 +1 耗时翻倍，建议 10~12（默认 6，浏览器勿超 16）。向量：python-bcrypt 官方 test.py 16 组全过。';
 
   reg({
@@ -398,10 +360,7 @@
       if (cost < 4 || cost > 16) throw new Error('cost 需在 4..16（默认 6；每 +1 耗时翻倍）');
       var salt = String(parts[1] || '').trim();
       if (!salt) {
-        var rb = new Uint8Array(16);
-        if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(rb);
-        else for (var i = 0; i < 16; i++) rb[i] = Math.floor(Math.random() * 256);
-        salt = b64enc(rb);
+        salt = b64enc(lsctRandomBytes(16));
       }
       if (salt.length !== 22) throw new Error('salt 须为 22 个字符（Base64 变体 ./A-Za-z0-9）');
       return bcryptHash(pw, salt, cost, 'a');
@@ -427,9 +386,8 @@
         if (!hrp) throw new Error('参数栏需填 HRP（人类可读前缀，如 bc）');
         var txt = toStr(b).trim();
         if (!txt) return bechEncode(hrp, new Uint8Array(0), c);
-        /* h2b 会静默剥离非 hex 字符后再两两成字节：
-           "hello world" → 只剩 "ed" → 0xed，编码结果与输入毫不相干且不报错。
-           这里显式校验，把静默错误变成明确提示。 */
+        
+
         if (!/^[0-9a-fA-F]+$/.test(txt) || txt.length % 2) {
           throw new Error('Bech32 编码的输入必须是十六进制字符串（仅含 0-9/a-f，且长度为偶数）。\n' +
             '当前输入含非十六进制字符或长度为奇数，请把输入格式切到「Hex」后再编码。');
@@ -456,6 +414,9 @@
       var t = parseInt(String(parts[0] || '').trim(), 10);
       var n = parseInt(String(parts[1] || '').trim(), 10);
       if (isNaN(t) || isNaN(n)) throw new Error('参数栏需填「t,n」，如 3,5');
+      /* Shares are indexed by a GF(256) element, so the whole fan-out must
+         fit in one byte and the threshold cannot exceed the share count. */
+      if (!(t >= 1 && n >= t && n <= 255)) throw new Error('门限需满足 1 ≤ t ≤ n ≤ 255（当前 t=' + t + ', n=' + n + '）');
       var data = toBytes(b);
       if (!data.length) throw new Error('请输入要拆分的秘密');
       var sh = sssSplit(data, t, n);
@@ -472,7 +433,7 @@
     enc: false,
     dec: function (input, k, p) {
       var t = parseInt(String(p || '').trim(), 10);
-      if (isNaN(t)) throw new Error('参数栏需填门限 t');
+      if (!(t >= 1 && t <= 255)) throw new Error('参数栏需填门限 t（1~255）');
       var sh = parseShares(toStr(input));
       var out = sssRecover(sh, t);
       var s = '';

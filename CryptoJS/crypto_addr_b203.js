@@ -24,11 +24,6 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * b203 · 区块链地址与派生层（WIF / BIP-85 / SLIP-0010 / EIP-712）
- * 参照物：BIP-0032 / BIP-0085 / SLIP-0010 / EIP-712 官方文档测试向量。
- * 全部复用已上线的 bip32 / hmacSha512 / sha256 / keccak / base58 内核。
- * ============================================================ */
 (function () {
   'use strict';
   function sha256d(b) {
@@ -78,7 +73,7 @@
     return n;
   }
   function bip85(root, spec) {
-    /* spec: 形如 m/83696968'/0'/0'；默认 BIP39 12 词熵 */
+    
     var n = pathNode(root, spec || "m/83696968'/39'/0'/12'/0'");
     var priv = (n.key && n.key.length === 33) ? n.key.subarray(1) : n.key;
     var ent = hmacSha512(new TextEncoder().encode('bip-entropy-from-k'), priv);
@@ -89,7 +84,7 @@
     return { k: I.subarray(0, 32), c: I.subarray(32) };
   }
   function slip10CKD(node, i) {
-    /* 仅 hardened；i 为 0..2^31-1，序列化为 4 字节大端并置最高位 */
+    
     var idx = (i | 0x80000000) >>> 0;
     var d = concatBytes(new Uint8Array([0]), node.k,
       new Uint8Array([(idx >>> 24) & 255, (idx >>> 16) & 255, (idx >>> 8) & 255, idx & 255]));
@@ -145,7 +140,7 @@
       else throw new Error('EIP-712 不支持的类型：' + t);
     }
     var out = new Uint8Array(32 * (parts.length + 1)), p = 0;
-    /* 开头 32 字节是 typeHash */
+    
     var th = keccak256(new TextEncoder().encode(eip712EncodeType(primary, types)));
     out.set(th, 0); p = 32;
     for (i = 0; i < parts.length; i++) { out.set(parts[i].subarray(0, 32), p); p += 32; }

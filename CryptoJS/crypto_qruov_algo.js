@@ -23,21 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* QR-UOV（商环 UOV）界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_qruov.js（须先加载），本文件只做界面注册。
- *
- * 验收依据（全部由官方 qruov/round2 ref 实跑对照，不是自洽）：
- *   KeyGen —— 16 组 NIST KAT，pk / sk 逐字节一致
- *   Sign   —— 16 组签名逐字节一致（salt / 重试次数 / 阶梯化秩也逐项相同）
- *   Verify —— 官方签名被接受；改消息 / 改签名 / 改 salt / 换 pk / 全零签名全部拒绝
- *   中间值 —— Sd / y / c / eqn / mu / salt / msg_hash / b / oil_u 九段逐点一致
- *   反向验证 —— 7 处注入（fc0 缺失、fc 缺失、rejSamp 掩码不全、Pi2 索引、
- *                ExpandVectorV 次序、perm 恒等、salt 流不连续）均被断言抓到
- *
- * 与已上线的 UOV 的区别：UOV 把变量分成 vinegar/oil 两组标量，QR-UOV 把
- * n 个变量看成 F_q[X]/(X^3-X-1) 上的 N = n/L 个块变量，公钥是 m 个块矩阵。
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -60,17 +46,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = cleanHex(b);
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) {
@@ -84,7 +67,7 @@
     return new Uint8Array(0);
   };
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'qruov-keygen',
     name: 'QR-UOV 密钥生成（商环 UOV 多变量签名）',
@@ -120,7 +103,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'qruov-sign',
     name: 'QR-UOV 签名（商环 UOV 多变量签名）',
@@ -159,7 +142,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'qruov-verify',
     name: 'QR-UOV 验签（商环 UOV 多变量签名）',

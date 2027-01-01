@@ -1,4 +1,5 @@
 /* bundle-ui.js —— 自动生成，请勿手工编辑
+ * SPDX-License-Identifier: AGPL-3.0-only
  * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 6 个源文件：
  *   UI/algo_picker.js
  *   UI/ui_splash.js
@@ -11,26 +12,41 @@
 
 /* ===== 源文件：UI/algo_picker.js ===== */
 /* ============================================================
- * 算法选择器：九大分类折叠 + 顶部模糊搜索 + 搜索历史
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- *  1. 原生 <select id="algo"> 保留但隐藏，作为"唯一状态源"。
- *     所有既有逻辑（读 value、派发 change）不受影响。
- *  2. 分类可折叠；带 subs 的分类按语言/类型再细分（代码混淆按语言分）。
- *  3. 搜索框位于面板最顶部，支持直接子串匹配与模糊（子序列）匹配。
- *  4. 历史搜索持久化到 localStorage，最多 8 条。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
 var ALGO_CATS = [
   {
     id: 'c-enc', name: '编码与古典密码', en: 'Encoding & Classical',
     subs: [
-      /* ⚠ 这里曾经用 ids 白名单逐个列举，结果新增的 base45/base62/bech32/cbor 等
-         13 个编码算法没进白名单，静默掉进「其他」。改成 byGroup 后自动收录。 */
+      
+
       { id: 'c-enc-1', name: '编码', en: 'Encoding', byGroup: ['编码'] },
       { id: 'c-enc-2', name: '古典密码', en: 'Classical', byGroup: ['古典密码'] },
-      /* 「其他」只作兜底。只要下面每个 group 都有归属，它就应该是空的；
-         非空 = 有算法的 group 没被任何分类收下，属于 bug，见 algoCatOf 末尾的告警。 */
+      
+
       { id: 'c-enc-3', name: '其他', en: 'Other', ids: [] }
     ]
   },
@@ -42,20 +58,16 @@ var ALGO_CATS = [
     byGroup: ['非对称加密', '数字签名'] },
   { id: 'c-ec',    name: '椭圆曲线与高级代数', en: 'Elliptic Curves & Advanced Math',
     byGroup: ['椭圆曲线与高级代数'] },
-  /* 注意有两个 group 都叫「后量子」系：『后量子密码』(41) 与『后量子』(3, Falcon)。
-     只写前者会让 Falcon 静默掉进「其他」，两个都要收。 */
+  
+
   { id: 'c-pqc',   name: '后量子密码',         en: 'Post-Quantum (PQC)',
     byGroup: ['后量子密码', '后量子'] },
   { id: 'c-mpc',   name: '分布式与门限密码',   en: 'Distributed & Threshold (MPC)',
     byGroup: ['分布式与门限密码'] },
   { id: 'c-util',  name: '校验和与工具',       en: 'Checksums & Tools',
     byGroup: ['校验和', '密钥工具'] },
-  /* 【第 180 / 185 批】源码混淆：不属于密码算法，但走同一套条目/文件输出机制。
-     按「语言/类型」再分一层子分类，条目名因此不必再带「Lua 混淆 · 」前缀。
-     ⚠ 新增语言（如 JS 混淆）必须同时在这里加一个 sub 并写 byGroup，
-       否则 algoCatOf 会把它推给 fallback，并记入 ALGO_PICK.unmapped。
-     ⚠ 顶层 byGroup 故意不写：有 subs 时若 sub 未匹配却让顶层收下，会返回
-       sub:null；渲染只遍历 bucket[cat|sub.id]，这批条目将静默消失。 */
+  
+
   { id: 'c-obf',   name: '代码混淆',           en: 'Code Obfuscation',
     subs: [
       { id: 'c-obf-lua',  name: 'Lua 混淆',   en: 'Lua Obfuscation',   byGroup: ['Lua 混淆'] },
@@ -69,7 +81,7 @@ var ALGO_CATS = [
       { id: 'c-obf-wasm', name: 'WASM 混淆',  en: 'WASM Obfuscation',  byGroup: ['WASM 混淆'] },
       { id: 'c-obf-rust', name: 'Rust 混淆',  en: 'Rust Obfuscation',  byGroup: ['Rust 混淆'] },
       { id: 'c-obf-php',  name: 'PHP 混淆',   en: 'PHP Obfuscation',   byGroup: ['PHP 混淆'] },
-      /* b198：四门新语言，全部先过真解释器实跑裁判才上架 */
+      
       { id: 'c-obf-perl', name: 'Perl 混淆',  en: 'Perl Obfuscation',  byGroup: ['Perl 混淆'] },
       { id: 'c-obf-tcl',  name: 'Tcl 混淆',   en: 'Tcl Obfuscation',   byGroup: ['Tcl 混淆'] },
       { id: 'c-obf-awk',  name: 'Awk 混淆',   en: 'Awk Obfuscation',   byGroup: ['Awk 混淆'] },
@@ -77,18 +89,9 @@ var ALGO_CATS = [
       { id: 'c-obf-make', name: 'Makefile 混淆', en: 'Makefile Obfuscation', byGroup: ['Makefile 混淆'] },
       { id: 'c-obf-jq',   name: 'jq 混淆',     en: 'jq Obfuscation',     byGroup: ['jq 混淆'] },
       { id: 'c-obf-sed',  name: 'sed 混淆',    en: 'sed Obfuscation',    byGroup: ['sed 混淆'] },
-      /* b211：反混淆与混淆共用文件输出通道，但方向相反，单独一个子分类；
-         c-obf 有 subs 时顶层 byGroup 故意不写，不加这个 sub 会掉进「其他」。 */
-      { id: 'c-obf-de',   name: '反混淆',      en: 'De-obfuscation',     byGroup: ['反混淆'] }
     ] }
 ];
 
-/* 按 id 的强制归类，优先级高于 byGroup。
- * 只放「按 group 会归错」的少数项：
- *   frost/gg20 的 group 是『非对称加密』，但它们属于门限密码；
- *   x25519 的 group 是『密钥工具』，但它本质是曲线算法。
- * ⚠ 历史上这里用 ids 白名单逐个列举，新增算法忘了加就静默掉进「其他」，
- *   一度有 23 个项目被误分。改成 group 驱动后不再有这个问题。 */
 var ALGO_CAT_OVERRIDE = {
   'frost': { cat: 'c-mpc', sub: null },
   'gg20':  { cat: 'c-mpc', sub: null },
@@ -98,10 +101,10 @@ var ALGO_CAT_OVERRIDE = {
 var ALGO_CAT_FALLBACK = { cat: 'c-enc', sub: 'c-enc-3' };
 
 var ALGO_PICK = {
-  open: {},          /* 分类 id -> 是否展开 */
-  subOpen: {},       /* 子分类 id -> 是否展开 */
-  history: [],       /* 搜索历史 */
-  recent: [],        /* 最近使用的算法 id */
+  open: {},          
+  subOpen: {},       
+  history: [],       
+  recent: [],        
   built: false
 };
 
@@ -119,8 +122,8 @@ function algoCatOf(id, group) {
     if (c.ids && c.ids.indexOf(id) >= 0) return { cat: c.id, sub: null };
     if (c.byGroup && c.byGroup.indexOf(group) >= 0) return { cat: c.id, sub: null };
   }
-  /* 走到这里说明有个 group 没被任何分类收下。
-     以前只是静默塞进「其他」，AEAD 那 8 个就这么藏了很久。现在记下来。 */
+  
+
   if (typeof ALGO_PICK !== 'undefined' && ALGO_PICK) {
     ALGO_PICK.unmapped = ALGO_PICK.unmapped || [];
     ALGO_PICK.unmapped.push(id + ' [' + group + ']');
@@ -128,19 +131,6 @@ function algoCatOf(id, group) {
   return ALGO_CAT_FALLBACK;
 }
 
-/* mode='sub' 时只做连续子串匹配，不退化成子序列。
-   子序列（x..c..b 按序出现即可）对短词毫无区分度：
-   搜 "xcb" 会在 SPAKE2+ / CRC64 的说明文字里按序凑出 x、c、b，
-   于是无关算法也进了结果。规定：
-     · 查询长度 < 4   → 一律只子串（短词子序列必是噪声）
-     · info 长文本    → 一律只子串（同上）
-     · 分类名         → 一律只子串（名字本来就短，无需子序列）
-     · id 内部标识    → 一律只子串。id 是内部名（如 spake2p-register），
-       用户不会按"隔字母挑"的方式输它，却极易被子序列凑中：
-       搜 aegis 命中 spake2p-register（s·e·g·i·s 在 id 里按序存在），
-       搜 seed 命中 nacl-sealedbox-enc（s·e·e·d）。这类结果全是噪声。
-       用户真按 id 搜时基本是完整输入，子串足够。
-   只有 name 在查询 ≥4 字符时才保留子序列模糊能力（如 "aes2"）。 */
 var FUZZY_MINLEN = 4;
 function fuzzyScore(query, text, mode) {
   if (!query) return 0;
@@ -177,7 +167,7 @@ function algoMatchScore(q, a) {
     sm ? fuzzyScore(q, sm.en, 'sub') : -1
   );
   if (catScore > 0) catScore = Math.min(catScore, 380);
-  /* info 是长文本，只认连续子串，且封顶以免盖过真正的名字命中 */
+  
   var infoScore = fuzzyScore(q, a.info || '', 'sub');
   if (infoScore > 0) infoScore = Math.min(infoScore, 300);
   var s = Math.max(
@@ -223,8 +213,8 @@ function algoCatMeta(cid) {
 }
 
 function algoRenderPanel() {
-  /* 渲染目标必须是内层 #algoList：若直接清空 #algoPanel，
-     会把顶部的搜索框与历史记录一起删掉。 */
+  
+
   var panel = document.getElementById('algoList');
   if (!panel) return;
   var q = (document.getElementById('algoSearch') || {}).value || '';
@@ -238,12 +228,8 @@ function algoRenderPanel() {
       if (sc > 0) hits.push({ a: ALGOS[i], s: sc });
     }
     hits.sort(function (x, y) { return y.s - x.s; });
-    /* 相对阈值：只保留与最佳命中同量级的结果。
-       否则"搜到一堆只沾边的"会淹没真正要找的那个。
-       0.2 太松，会把 info 命中（上限 300）连同名字精确命中一起留下：
-       搜 hmac 时 CRC32 / PBKDF2 也进了列表（它们的说明文字里含 hmac）。
-       改成 0.45 后，只要有名字级命中（≥900），说明级命中自然被筛掉；
-       而纯说明命中（如搜 kyber 找到 ML-KEM）时 top 本身就是 300，仍可保留。 */
+    
+
     if (hits.length) {
       var top = hits[0].s, keep = [];
       for (var k = 0; k < hits.length; k++)
@@ -274,7 +260,7 @@ function algoRenderPanel() {
   }
 
   var bucket = {};
-  ALGO_PICK.unmapped = [];          /* 每次重算，反映当前 ALGOS 的真实状态 */
+  ALGO_PICK.unmapped = [];          
   for (var k = 0; k < ALGOS.length; k++) {
     var a = ALGOS[k], w = algoCatOf(a.id, a.group);
     var key = w.sub ? (w.cat + '|' + w.sub) : (w.cat + '|');
@@ -289,7 +275,7 @@ function algoRenderPanel() {
     (function (cat) {
       var total = 0;
       for (var key in bucket) if (key.indexOf(cat.id + '|') === 0) total += bucket[key].length;
-      if (!total) return;                       /* 空分类不显示 */
+      if (!total) return;                       
       var opened = !!ALGO_PICK.open[cat.id];
 
       var box = algoEl('div', 'algo-cat' + (opened ? ' is-open' : ''));
@@ -311,7 +297,7 @@ function algoRenderPanel() {
           for (var s = 0; s < cat.subs.length; s++) {
             (function (sub) {
               var list = bucket[cat.id + '|' + sub.id] || [];
-              if (!list.length) return;          /* 空子分类不显示 */
+              if (!list.length) return;          
               var sOpen = !!ALGO_PICK.subOpen[sub.id];
               var sb = algoEl('div', 'algo-sub' + (sOpen ? ' is-open' : ''));
               var sh = algoEl('div', 'algo-sub-head');
@@ -356,7 +342,7 @@ function algoPickById(id) {
   var sel = document.getElementById('algo');
   if (!sel) return;
   sel.value = id;
-  if (sel.value !== id) {                     /* 极端情况：选项不存在 */
+  if (sel.value !== id) {                     
     for (var i = 0; i < ALGOS.length; i++) if (ALGOS[i].id === id) break;
     return;
   }
@@ -444,8 +430,8 @@ function initAlgoPicker() {
   var sel = document.getElementById('algo');
   if (!btn || !panel || !sel) return;
 
-  /* 幂等：重复调用只重绘，不再挂第二套监听器。
-     否则点击按钮时两个 handler 依次执行（开→关），面板永远打不开。 */
+  
+
   if (ALGO_PICK.built) { algoRenderHistory(); algoRenderPanel(); algoSyncButton(); return; }
 
   loadHistory();
@@ -501,44 +487,53 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 }
 
 /* ===== 源文件：UI/ui_splash.js ===== */
-/* ui_splash.js —— 开屏动画：六芒星魔法阵 + 雪花飘落 + 进度条
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点（改动前请先读）：
- * 1. 零依赖、纯 DOM + Canvas。容器由本文件自建，index.html 只需 <script> 引一行。
- *    放在 body 末尾加载即可——此时同步脚本已跑完，ALGOS 通常已就绪。
- * 2. 每次启动都播（约 2s），点击/按键可跳过，2s 后自动淡出移除。
- *    不写 localStorage：本批选择是「每次启动都播」。
- * 3. 进度条不是纯装饰：它反映「算法表是否就绪」这一真实状态。
- *    未就绪时最多推进到 90%，就绪后才允许到 100%，随后才关闭。
- *    这样即使某次初始化慢，也不会出现「进度条已满但页面还没准备好」。
- * 4. 几何与进度做成不依赖 DOM 的纯函数（Splash.geom / Splash.nextProgress），
- *    测试可直接调用断言，不需要浏览器。
- * 5. 尊重系统「减少动态效果」：开启时不跑 rAF、不旋转、进度直跳 100%，
- *    并缩短到 600ms 后关闭。
- * 6. 关闭后必须真正从 DOM 移除并解锁滚动——残留的覆盖层会让整页点不动，
- *    这类 bug 不报错、只有上手才发现。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
-  var DURATION = 2000;      /* 正常时长 */
-  /* 减少动态效果时也别一闪而过：原来 600ms 太短，用户还没意识到就消失了，
-     反馈是"开屏没触发"。延长到 1.1s 且照样画雪花，只是不做动画。 */
+  var DURATION = 2000;      
+  
+
   var DURATION_REDUCED = 1100;
-  var FADE = 320;           /* 淡出时长 */
-  /* 雪花密度：SNOW_DENSITY 是"每片雪花摊到多少 px²"，越小越密。
-     原来取 11000，手机上 400×800 只算出 29 片，稀得看不出在下雪。 */
-  var SNOW_MAX = 340;       /* 雪花上限 */
+  var FADE = 320;           
+  
+
+  var SNOW_MAX = 340;       
   var SNOW_DENSITY = 2600;
 
-  var el = null;            /* 覆盖层根元素 */
+  var el = null;            
   var raf = 0;
   var timer = 0;
   var closed = false;
-  var prev = 0;             /* 上一帧进度，保证单调不减 */
+  var prev = 0;             
   var t0 = 0;
-  var snow = null;          /* canvas 上下文与粒子 */
-  var lastErr = '';         /* 上一次失败原因，供 _diag() 与界面提示 */
+  var snow = null;          
+  var lastErr = '';         
 
   function reduceMotion() {
     try {
@@ -552,20 +547,15 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   }
 
   function appFull() {
-    /* 产品全称是专有名词，十二门语言同一串，不做翻译 */
+    
     try { if (window.I18N && window.I18N.t) return window.I18N.t('app.full'); } catch (e) {}
     return "Laevatain_sky's Cryptography Toolbox";
   }
 
-  /* ---------- 纯函数：六芒星几何 ---------- */
+  
 
-  /* 六芒星不是「两个三角形」，而是 12 个顶点连成的一整个星形轮廓：
-       外顶点 6 个，半径 R，角度 -90 + 60i（尖角，正上方起）
-       内顶点 6 个，半径 R/√3，角度 -90 + 30 + 60i（两三角的交点）
-     内顶点半径取 R/√3 是正六芒星的准确值（Wolfram MathWorld: Hexagram，
-     「穿过三角形交点的圆的半径」= R/√3 ≈ 0.577R）。取 R/2 会画成
-     一个偏瘦的星，看着就"不对劲"。
-     返回 12 个 [x,y]，外内交替。 */
+  
+
   function geom(cx, cy, R) {
     if (cx === undefined) cx = 100;
     if (cy === undefined) cy = 100;
@@ -585,7 +575,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
   function round(x) { return Math.round(x * 100) / 100; }
 
-  /* 12 点轮廓 → 单条闭合 path。一整条，不是两个三角各自成 path。 */
+  
   function starPath(cx, cy, R) {
     var p = geom(cx, cy, R), d = '';
     for (var i = 0; i < p.length; i++) {
@@ -594,7 +584,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     return d + 'Z';
   }
 
-  /* 内接正六边形：六个内顶点连起来。魔法阵里它常作为内层边界。 */
+  
   function hexPath(cx, cy, R) {
     var rIn = R / SQRT3, d = '';
     for (var i = 0; i < 6; i++) {
@@ -605,8 +595,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     return d + 'Z';
   }
 
-  /* 兼容旧测试：返回「向上三角 / 向下三角」两组顶点。
-     仅供断言使用，绘制一律走 starPath —— 界面上不再出现两个独立三角。 */
+  
+
   function triPoints(cx, cy, R) {
     function pt(deg) {
       var a = deg * Math.PI / 180;
@@ -621,9 +611,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
            'L' + pts[2][0] + ' ' + pts[2][1] + 'Z';
   }
 
-  /* ---------- 纯函数：进度 ---------- */
+  
 
-  /* 单调不减；未就绪封顶 90%；时间到即为 1。 */
+  
   function nextProgress(prevP, elapsed, total, ready) {
     var p = total > 0 ? elapsed / total : 1;
     if (p > 1) p = 1;
@@ -637,22 +627,15 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     try { return typeof ALGOS !== 'undefined' && ALGOS && ALGOS.length > 0; } catch (e) { return false; }
   }
 
-  /* ---------- 雪花：真实的六角分支晶体 ---------- */
+  
 
-  /* 原来是 g.arc() 画的圆点，那不是雪花，是"白点雨"。
-     真实雪花是六重对称的枝晶：一条主枝 + 两侧对称分出的侧枝，
-     侧枝与主枝固定成 60°（这就是雪花为什么都是六角形的物理原因）。
-     这里按这个结构画：主枝 + 3 组侧枝 + 末端分叉。
+  
 
-     性能：每片直接描线要 ~18 条线段，90 片 × 60fps 太重。
-     改为一次性预渲染 4 种形态到离屏 canvas，运行时只 drawImage + 旋转。 */
-  var FLAKE_PX = 72;                 /* 离屏雪花画布边长 */
+  var FLAKE_PX = 72;                 
   var FLAKE_VARIANTS = 4;
 
-  /* spark=true 时画"远景版"：六条粗主线 + 每枝中部一对粗短侧枝 + 中心亮点。
-     为什么需要两套：精细枝晶的线宽约 1.6px（基于 72px 画布），缩到 5~6px
-     显示时线宽只剩约 0.1px，远景的雪会整体"淡到消失"，密度提上去也白提。
-     远景改用粗线六角星，缩到极小仍然成形，且一眼仍是六角雪晶。 */
+  
+
   function renderFlake(variant, spark) {
     var cv;
     try { cv = document.createElement('canvas'); } catch (e) { return null; }
@@ -662,8 +645,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (!g) return null;
 
     var c = FLAKE_PX / 2;
-    var arm = c * 0.92;              /* 主枝长度 */
-    /* 侧枝位置（占主枝比例）随形态变化，制造出不同雪花 */
+    var arm = c * 0.92;              
+    
     var joints = [0.30, 0.52, 0.74];
     var sideLen = [0.20, 0.16, 0.11][variant % 3];
     var tipFork = (variant % 2) === 0;
@@ -708,10 +691,10 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       g.lineTo(ex, ey);
       g.stroke();
 
-      /* 侧枝：与主枝成 ±60° */
+      
       for (var j = 0; j < joints.length; j++) {
         var f = joints[j];
-        if (variant === 3 && j === 2) continue;   /* 形态 4 少一组，更像针状雪晶 */
+        if (variant === 3 && j === 2) continue;   
         var bx = c + dx * arm * f, by = c + dy * arm * f;
         var L = arm * sideLen * (1 - f * 0.45);
         for (var s = -1; s <= 1; s += 2) {
@@ -723,8 +706,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
         }
       }
 
-      /* 末端 V 形分叉。夹角同样取 60°：真实雪晶的每次分枝都保持 60°，
-         这由冰晶六方晶格的对称性决定，写成 55° 看着就"不像雪花"。 */
+      
+
       if (tipFork) {
         for (var s2 = -1; s2 <= 1; s2 += 2) {
           var ta = a + s2 * (60 * Math.PI / 180);
@@ -736,7 +719,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
         }
       }
     }
-    /* 中心小六边形，模拟雪晶核 */
+    
     g.beginPath();
     for (var h = 0; h < 6; h++) {
       var ha = (h * 60) * Math.PI / 180;
@@ -749,24 +732,23 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     return cv;
   }
 
-  /* 雪花数量：按面积给密度，再受 SNOW_MAX 封顶。抽成纯函数便于测试断言
-     ——"不够密"这类观感问题，只有能算出具体片数才不会反复靠肉眼调。 */
+  
+
   function snowCount(w, h) {
     return Math.max(70, Math.min(SNOW_MAX, Math.round(w * h / SNOW_DENSITY)));
   }
 
-  /* 单个雪花的参数：按 q∈[0,1) 分成远/中/近三档。
-     远景小、淡、慢且数量占多数（密度靠它们撑起来），近景大、亮、快（制造纵深）。
-     三档混用同一套参数会糊成一片白。 */
+  
+
   function flakeSpec(q) {
     var size, v, a, far;
-    if (q < 0.70) {                       /* 远景 70% */
+    if (q < 0.70) {                       
       far = 1; size = 5 + Math.random() * 7;   v = 7 + Math.random() * 14;
       a = 0.20 + Math.random() * 0.26;
-    } else if (q < 0.93) {                /* 中景 23% */
+    } else if (q < 0.93) {                
       far = 0; size = 11 + Math.random() * 9;  v = 18 + Math.random() * 20;
       a = 0.42 + Math.random() * 0.26;
-    } else {                              /* 近景 7% */
+    } else {                              
       far = 0; size = 21 + Math.random() * 15; v = 34 + Math.random() * 28;
       a = 0.68 + Math.random() * 0.27;
     }
@@ -785,7 +767,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (!g) return null;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    /* 预渲染 4 种雪花形态，近景一套精细枝晶 + 远景一套粗线六角星 */
+    
     var tiles = [];
     var tilesFar = [];
     for (var v = 0; v < FLAKE_VARIANTS; v++) {
@@ -794,8 +776,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       var tf = renderFlake(v, true);
       if (tf) tilesFar.push(tf);
     }
-    /* 一张都渲染不出来（极端老 WebView / 隐私模式）时退回圆点，
-       保证"有雪"而不是"一片空白"。 */
+    
+
     if (!tiles.length) tiles = null;
     if (!tilesFar.length) tilesFar = null;
 
@@ -807,12 +789,12 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       ps.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        size: size,                          /* 显示边长 px */
-        v: v,                                /* 下落 px/s */
-        drift: 3 + size * 0.28,              /* 横向漂移幅度 px */
+        size: size,                          
+        v: v,                                
+        drift: 3 + size * 0.28,              
         ph: Math.random() * Math.PI * 2,
-        rot: Math.random() * Math.PI * 2,    /* 初始朝向 */
-        spin: (Math.random() - 0.5) * 0.5,   /* 自旋 rad/s，真实雪花翻滚很慢 */
+        rot: Math.random() * Math.PI * 2,    
+        spin: (Math.random() - 0.5) * 0.5,   
         a: a,
         far: far,
         tile: Math.floor(Math.random() * FLAKE_VARIANTS)
@@ -833,7 +815,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
       var pool = (p.far && s.tilesFar) ? s.tilesFar : tiles;
       if (!pool) {
-        /* 兜底：圆点 */
+        
         g.beginPath();
         g.arc(x, p.y, Math.max(0.8, p.size * 0.12), 0, Math.PI * 2);
         g.fillStyle = 'rgba(226,240,255,' + p.a.toFixed(3) + ')';
@@ -852,24 +834,20 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     }
   }
 
-  /* ---------- 构建 DOM ---------- */
+  
 
   function build() {
     if (el) return el;
     lastErr = '';
-    /* 状态复位：closed / prev / t0 是模块级的，上一次开屏关闭后不会自动清零。
-       不复位的话，第二次调用 build+start 时 finish() 会在入口直接 return，
-       覆盖层建出来却永远关不掉——页面看得见点不动，且不报任何错。 */
+    
+
     closed = false; prev = 0; t0 = 0;
 
     var root = document.createElement('div');
     root.className = 'splash';
     root.id = 'splash';
-    /* 关键定位写成内联样式，不依赖 style.css。
-       原因：开屏层是 appendChild 到 body 末尾的，一旦 CSS 没生效（文件未加载、
-       或老 WebView 不认 inset 简写而丢弃整条声明），它就只剩 position:fixed
-       而无任何偏移，停在文档流最末尾——页面很长时用户只看得到顶部，
-       表现正是"开屏没触发"。内联样式保证无论 CSS 成败都铺满视口。 */
+    
+
     try {
       var rs = root.style;
       rs.position = 'fixed';
@@ -894,7 +872,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     cv.className = 'splash-snow';
     cv.id = 'splashSnow';
     cv.setAttribute('aria-hidden', 'true');
-    /* 同上：canvas 的定位也内联，避免 CSS 未生效时尺寸塌成 0 而看不到雪花 */
+    
     try {
       var cs = cv.style;
       cs.position = 'absolute';
@@ -909,18 +887,16 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     var stage = document.createElement('div');
     stage.className = 'splash-stage';
 
-    /* 魔法阵：外环（刻度 + 符文小星）/ 内圈 / 中心六芒星 / 内接六边形 / 核心 */
+    
     var svgns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(svgns, 'svg');
     svg.setAttribute('viewBox', '0 0 200 200');
-    /* 关键坑：SVG 元素的 className 是只读的 SVGAnimatedString，
-       `svg.className = 'x'` 在 Chrome / Safari / Firefox 上都会抛 TypeError。
-       必须走 setAttribute('class', ...)。
-       这条曾被 try/catch 静默吞掉，导致开屏层根本没建成、界面上完全无感。 */
+    
+
     svg.setAttribute('class', 'splash-hex');
     svg.setAttribute('aria-hidden', 'true');
 
-    /* 魔法阵是装饰：任何一步失败都不能拖垮开屏本体（名字 + 进度条）。 */
+    
     try {
       function el2(tag, attrs, cls) {
         var n = document.createElementNS(svgns, tag);
@@ -929,16 +905,15 @@ if (typeof document !== 'undefined' && document.addEventListener) {
         return n;
       }
 
-      /* --- 外环：双圈 + 刻度 + 六个符文小星（缓慢反向，制造层次） --- */
+      
       var outer = el2('g', {}, 'splash-outer');
       [95, 89].forEach(function (r, i) {
         outer.appendChild(el2('circle', { cx: 100, cy: 100, r: r }, 'splash-ring' + (i ? ' splash-ring-dash' : '')));
       });
-      /* 两圈之间的刻度：36 条短线 */
+      
       var ticks = el2('g', {}, 'splash-ticks');
-      /* 循环变量不能叫 t：模块级已有 i18n 翻译函数 t()，var 提升会把整个
-         build() 里的 t 遮蔽成数字，随后 t('splash.init') 直接抛
-         "t is not a function"，整个开屏被降级成最小层。 */
+      
+
       for (var ti = 0; ti < 36; ti++) {
         var ta = (ti * 10) * Math.PI / 180;
         var r0 = 89.5, r1 = 95;
@@ -949,7 +924,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       }
       outer.appendChild(ticks);
 
-      /* 六个符文小六芒星，坐在外环与内圈之间（所罗门魔法圆的常见布法） */
+      
       var runes = el2('g', {}, 'splash-runes');
       for (var q = 0; q < 6; q++) {
         var qa = (-90 + q * 60) * Math.PI / 180;
@@ -961,7 +936,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       outer.appendChild(runes);
       svg.appendChild(outer);
 
-      /* --- 主体：顺时针旋转的六芒星 + 内圈 + 内接六边形 + 核心 --- */
+      
       var core = el2('g', {}, 'splash-core');
       core.appendChild(el2('circle', { cx: 100, cy: 100, r: 70 }, 'splash-ring splash-ring-in'));
       core.appendChild(el2('path', { d: starPath(100, 100, 62) }, 'splash-star'));
@@ -1017,7 +992,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     return el;
   }
 
-  /* ---------- 生命周期 ---------- */
+  
 
   function setProgress(p) {
     prev = p;
@@ -1071,12 +1046,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
   function onSkip() { if (!closed) finish(); }
 
-  /* 能力检测：只保留真正必需的能力。
-     判据刻意选 createElementNS —— 测试用的 mock DOM 没有它，因此不会在套件里
-     留下定时器拖慢回归；而真实浏览器/微信 WebView 一定有。
-     注：原来这里还硬性要求 requestAnimationFrame。缺 rAF 就该完全不开屏的判断
-     过于武断——个别老 WebView 未必暴露它，结果用户完全看不到开屏。
-     现在改为缺 rAF 时用 setTimeout 驱动（见 tick()），宁可慢一点也不缺席。 */
+  
+
   function capable() {
     try {
       if (typeof document === 'undefined' || !document.body) return false;
@@ -1088,7 +1059,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     } catch (e) { return false; }
   }
 
-  /* rAF 缺失时的兜底驱动：用定时器模拟 ~16ms 一帧 */
+  
   function tick(fn) {
     if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(fn);
     return setTimeout(function () { fn(Date.now()); }, 32);
@@ -1099,9 +1070,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     clearTimeout(id);
   }
 
-  /* 最小核心层：只含名字与进度条，不碰 canvas 与 SVG。
-     当 build() 因任何原因失败时兜底——开屏是"有没有"的问题，
-     不是"好不好看"的问题，宁可朴素也必须出现。 */
+  
+
   function buildMinimal() {
     var root = document.createElement('div');
     root.id = 'splash';
@@ -1135,14 +1105,14 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     try {
       build();
     } catch (e) {
-      /* 不再静默吞掉：记录原因，再退到最小核心层保证开屏一定出现 */
+      
       lastErr = 'build: ' + (e && e.message || e);
       try { console.error('[splash] build 失败，已降级：', lastErr); } catch (e2) {}
       try { buildMinimal(); } catch (e3) { lastErr += ' | minimal: ' + (e3 && e3.message || e3); return; }
     }
     try { document.body.style.overflow = 'hidden'; } catch (e) {}
 
-    /* 语言切换后重刷文案（开屏只在启动时可见，但保持一致性） */
+    
     try {
       if (window.I18N && window.I18N.onChange) {
         window.I18N.onChange(function () {
@@ -1159,9 +1129,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       }
     } catch (e) {}
 
-    /* 雪花与跳过绑定对所有模式都生效 —— 原来减少动态效果时直接 return，
-       既没有雪花、又只有 600ms，用户反馈就是"根本没看到开屏"。 */
-    /* 雪花同样是装饰：canvas 上下文拿不到（隐私模式、老 WebView）时不能连累本体 */
+    
+
+    
     try {
       snow = (el && el.cv) ? buildSnow(el.cv) : null;
       if (snow) drawSnow(snow, 0.016, 0);
@@ -1173,21 +1143,21 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     } catch (e) {}
 
     if (reduceMotion()) {
-      /* 不跑动画循环、三角不旋转，但仍要看得见：进度直达 100%，
-         按缩短后的时长关闭（1.1s），避免出现"完全没看到"的错觉。 */
+      
+
       setProgress(1);
       timer = setTimeout(finish, DURATION_REDUCED);
       return;
     }
 
-    /* 兜底：即使 rAF 不跑（后台标签页）也必须关掉，否则整页被盖住 */
+    
     timer = setTimeout(finish, el.dur + 1200);
 
     raf = tick(frame);
   }
 
-  /* 对外只暴露被保护过的入口：任何异常都不允许冒泡到页面，
-     更不允许留下一个盖住整页却关不掉的覆盖层。 */
+  
+
   function safeStart() {
     try { start(); } catch (e) {
       try { if (el && el.root && el.root.parentNode) el.root.parentNode.removeChild(el.root); } catch (e2) {}
@@ -1206,13 +1176,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     triPath: triPath,
     renderFlake: renderFlake,
     nextProgress: nextProgress,
-    /* 测试用：不经过 DOM 直接验几何与进度语义 */
+    
     _state: function () { return { closed: closed, prev: prev }; },
-    /* 诊断：上一次失败原因与当前是否已挂载，界面可据此给出可见提示 */
-    /* 测试用：雪花密度与分层参数，纯函数 */
+    
+    
     snowCount: snowCount,
     flakeSpec: flakeSpec,
-    /* 诊断：上一次失败原因与当前是否已挂载，界面可据此给出可见提示 */
+    
     _diag: function () {
       return {
         ok: !!(el && el.root && el.root.parentNode),
@@ -1238,17 +1208,32 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 })();
 
 /* ===== 源文件：UI/ui_toast.js ===== */
-/* ui_toast.js —— 轻提示（Toast）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- * 1. 不依赖任何框架，纯 DOM；容器由本文件自建，index.html 不需要预埋节点。
- * 2. 同一时刻最多堆 3 条，超出先摘最旧的，避免刷屏。
- * 3. 错误类停留更久（4.2s），普通提示 2.6s；鼠标悬停暂停自动关闭。
- * 4. 自动桥接主逻辑的 #msg：短文本（≤60 字符）的成功/失败提示会顺带弹一次 Toast，
- *    长文本（自检报告等）不弹——那类信息该留在页面上慢慢看。
- *    桥接用 MutationObserver，因此不需要改动 Encryption_and_decryption_logic.js。
- * 5. 尊重系统「减少动态效果」设置：开启时不播放滑入动画。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -1301,7 +1286,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
     var tx = document.createElement('span');
     tx.className = 'toast-tx';
-    tx.textContent = msg;      /* 用 textContent，绝不 innerHTML：杜绝消息内容注入 */
+    tx.textContent = msg;      
 
     el.appendChild(ic);
     el.appendChild(tx);
@@ -1319,14 +1304,14 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
     var life = (typeof ms === 'number') ? ms : (type === 'err' ? 4200 : 2600);
     if (life > 0) timer = setTimeout(close, life);
-    /* 悬停暂停：鼠标移入取消计时，移出重新计时 */
+    
     el.addEventListener('mouseenter', function () { if (timer) { clearTimeout(timer); timer = null; } });
     el.addEventListener('mouseleave', function () { if (!timer && life > 0) timer = setTimeout(close, 900); });
 
     return { close: close, el: el };
   }
 
-  /* 桥接 #msg：把主逻辑的短提示也弹一次 Toast */
+  
   function bridge() {
     var m = document.getElementById('msg');
     if (!m || typeof MutationObserver === 'undefined') return;
@@ -1335,7 +1320,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       var txt = (m.textContent || '').trim();
       if (!txt || txt === last) return;
       last = txt;
-      if (txt.length > 60) return;                 /* 长报告不弹 */
+      if (txt.length > 60) return;                 
       var cls = m.className || '';
       var type = /err|error/.test(cls) ? 'err' : (/ok|success/.test(cls) ? 'ok' : 'info');
       show(txt, type);
@@ -1358,16 +1343,32 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 })();
 
 /* ===== 源文件：UI/ui_sidebar.js ===== */
-/* ui_sidebar.js —— 左侧边栏：语言切换 + 页面导航
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- * 1. 结构由本文件自建（不要求 index.html 预埋），只要求页面里有 <body>。
- * 2. 移动端：从左侧滑出 + 半透明遮罩；桌面端同样可用，不强行常驻，避免挤压内容区。
- * 3. 语言列表读 window.I18N.LANGS，不在这里硬编码语言名——加语言只改 i18n.js 一处。
- * 4. 关闭方式三种：关闭按钮、点遮罩、按 Esc；切换语言后自动收起并弹 Toast。
- * 5. 导航项是「滚动到 + 展开 <details>」，不是路由跳转——本页没有路由。
- *    目标元素不存在时静默跳过，不报错。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -1382,8 +1383,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     { key: 'side.goFormat',     target: 'docFormat',      open: true },
     { key: 'side.goUsage',      target: 'docUsage',       open: true },
     { key: 'side.goDisclaimer', target: 'docDisclaimer',  scroll: true },
-    /* 手动播放开屏：既是入口，也是排查手段——用户可主动触发，
-       不必靠刷新碰运气，也能立刻确认开屏到底是"没触发"还是"闪太快没看见"。 */
+    
+
     { key: 'side.playSplash',   splash: true }
   ];
 
@@ -1399,7 +1400,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     bar.id = 'sidebar';
     bar.setAttribute('aria-hidden', 'true');
 
-    /* --- 头部 --- */
+    
     var head = document.createElement('div');
     head.className = 'side-head';
     var title = document.createElement('span');
@@ -1416,7 +1417,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     head.appendChild(title);
     head.appendChild(close);
 
-    /* --- 语言区 --- */
+    
     var langWrap = document.createElement('div');
     langWrap.className = 'side-sec';
     var langT = document.createElement('div');
@@ -1429,7 +1430,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     grid.id = 'langGrid';
     langWrap.appendChild(grid);
 
-    /* --- 导航区 --- */
+    
     var navWrap = document.createElement('div');
     navWrap.className = 'side-sec';
     var navT = document.createElement('div');
@@ -1442,7 +1443,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     navList.id = 'sideNav';
     navWrap.appendChild(navList);
 
-    /* --- 说明 --- */
+    
     var note = document.createElement('p');
     note.className = 'side-note';
     note.setAttribute('data-i18n', 'side.note');
@@ -1453,13 +1454,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     bar.appendChild(navWrap);
     bar.appendChild(note);
 
-    /* --- 打开按钮 --- */
+    
     var fab = document.createElement('button');
     fab.type = 'button';
     fab.className = 'side-fab';
     fab.id = 'sideFab';
     fab.setAttribute('aria-label', 'menu');
-    /* 优先用可形变的 SVG 图标；Morph 不可用（或 mock DOM 环境）时退回原来的 CSS 竖条 */
+    
     fabIcon = (window.Morph && window.Morph.mount) ? window.Morph.mount(fab, 'menu') : null;
     if (!fabIcon) fab.innerHTML = '<span class="side-fab-bars"></span>';
     var fabTx = document.createElement('span');
@@ -1470,8 +1471,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
     document.body.appendChild(mask);
     document.body.appendChild(bar);
-    /* 打开按钮的位置：优先放进顶栏预埋的 #sideFabHost（用户要求的顶栏最左位置）。
-       找不到占位容器时退回挂在 body 上，保持旧行为，不报错。 */
+    
+
     var host = document.getElementById('sideFabHost');
     if (host) {
       fab.classList.add('side-fab--inbar');
@@ -1530,8 +1531,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
             try {
               if (window.Splash && typeof window.Splash.start === 'function') {
                 window.Splash.start();
-                /* 开屏"点了没反应"曾是最难排查的一类故障：内部异常被吞掉、
-                   界面完全无感。现在播完立刻自检，失败就把原因显示出来。 */
+                
+
                 var d = (window.Splash._diag && window.Splash._diag()) || null;
                 if (d && !d.ok) {
                   var why = d.err || (d.capable ? '未知' : '环境不支持');
@@ -1553,12 +1554,12 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
   function go(item) {
     var el = document.getElementById(item.target);
-    if (!el) return;                                  /* 目标不存在就静默跳过 */
+    if (!el) return;                                  
     if (item.open && el.tagName === 'DETAILS') el.open = true;
     try {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      el.scrollIntoView();                            /* 老浏览器没有 smooth 选项 */
+      el.scrollIntoView();                            
     }
   }
 
@@ -1593,7 +1594,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       if (e.key === 'Escape' || e.keyCode === 27) close();
     });
 
-    /* 语言变化时重建语言按钮的高亮，并把侧边栏文案一起换掉 */
+    
     if (window.I18N) {
       window.I18N.onChange(function () {
         renderLangs();
@@ -1613,16 +1614,32 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 })();
 
 /* ===== 源文件：UI/ui_tooltip.js ===== */
-/* ui_tooltip.js —— 气泡提示（Tooltip）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- * 1. 触发方式：给任意元素加 data-tip="提示文字" 即可，不需要预先注册。
- * 2. 桌面用 hover（延迟 320ms 防抖），键盘用 focus，触摸设备用点击（再点别处关闭）。
- *    触摸端没有 hover，只做 hover 会让手机用户完全看不到提示。
- * 3. 全局只有一个气泡节点，复用，不每次新建。
- * 4. 定位优先放上方，顶部空间不够放下方；左右会被夹在视口内，不会溢出屏幕。
- * 5. 内容走 textContent，不解析 HTML。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -1651,13 +1668,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     var t = ensure();
     var r = el.getBoundingClientRect();
     t.classList.remove('hidden');
-    /* 先显示再量：隐藏状态下 offsetWidth 为 0，算不出位置 */
+    
     var tw = t.offsetWidth, th = t.offsetHeight;
     var pad = 8;
     var left = r.left + r.width / 2 - tw / 2;
     var top = r.top - th - pad;
 
-    if (top < pad) top = r.bottom + pad;             /* 上方放不下就翻到下方 */
+    if (top < pad) top = r.bottom + pad;             
     if (left < pad) left = pad;
     var maxLeft = window.innerWidth - tw - pad;
     if (left > maxLeft) left = Math.max(pad, maxLeft);
@@ -1703,7 +1720,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     var touch = isTouch();
 
     document.addEventListener('mouseover', function (e) {
-      if (touch) return;                              /* 触摸端交给 click 处理 */
+      if (touch) return;                              
       var el = closestTip(e.target);
       if (el) schedule(el);
     });
@@ -1724,7 +1741,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('click', function (e) {
         var el = closestTip(e.target);
         if (el) { show(el); return; }
-        hide();                                       /* 点空白收起 */
+        hide();                                       
       }, true);
     }
 
@@ -1742,26 +1759,39 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 })();
 
 /* ===== 源文件：UI/ui_lua_obf.js ===== */
-/* ui_lua_obf.js —— 代码混淆的「文件输出」通道（第 186 批已通用化）
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 文件名保留历史，但逻辑不再只服务 Lua：
- *   - 条目 id 统一 <lang>-obf-<variant>；Lua 档位形如 ^lua-obf-<variant>，通用正则同样覆盖；
- *   - 按前缀解析出语言，查 OBF.engines[lang] 取对应引擎与扩展名；
- *   - 选中任一混淆档 → 显示输出文件面板；点【加密】在捕获阶段拦截，
- *     直接把混淆后的字节写文件；#output 只放一行摘要，绝不放正文。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
  *
- * 保存优先用 File System Access API 的 showSaveFilePicker，不支持或被拒绝时
- * 回退到 Blob + a.download（浏览器保存对话框同样是「选择输出文件」）。
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
  *
- * ⚠ 新增语言只要调 OBF.registerEngine(lang, {...}) 并在 picker 里加一个 sub，
- *   这里不需要改动——硬编码白名单曾让新档位被主逻辑抢走、结果塞进 textarea。
- */
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
 
   var saveHandle = null;
   var hooked = false;
+  var running = false;   
 
   function $(id) { return document.getElementById(id); }
   function t(key, fallback) {
@@ -1784,8 +1814,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   function engine(p) {
     if (!p) return null;
     if (root.OBF && root.OBF.engines && root.OBF.engines[p.lang]) return root.OBF.engines[p.lang];
-    /* 兼容只加载了 Lua 核心、尚无通用引擎表的环境（旧验收脚本的 mini DOM）。
-       真实页面里 OBF.engines.lua 一定存在，这条只作兜底。 */
+    
+
     if (p.lang === 'lua' && root.LUAOBF && typeof root.LUAOBF.obfuscate === 'function') {
       return { obfuscate: root.LUAOBF.obfuscate, LABEL: root.LUAOBF.LABEL,
                ext: 'lua', group: 'Lua 混淆', seedFor: root.LUAOBF.seedFor };
@@ -1847,36 +1877,123 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     return 'download';
   }
 
+  
+
+  function makeRandomNames(param, count) {
+    var P = {}, re = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*/g, m, keys = [];
+    var s = String(param || '');
+    while ((m = re.exec(s))) keys.push({ k: m[1].toLowerCase(), st: m.index, s: re.lastIndex });
+    for (var i = 0; i < keys.length; i++) {
+      var e = (i + 1 < keys.length) ? keys[i + 1].st : s.length;
+      P[keys[i].k] = s.slice(keys[i].s, e).trim().replace(/^[,\s;]+|[,\s;]+$/g, '');
+    }
+    
+    var seedNum = null;
+    if (P.seed && /^(0x[0-9a-fA-F]+|\d+)$/.test(P.seed)) {
+      seedNum = parseInt(P.seed, 10) >>> 0;
+    }
+    var chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+    var out = [], q, j, k, buf;
+    function nextByte() {
+      if (seedNum !== null) {
+        seedNum = (Math.imul(seedNum, 1664525) + 1013904223) >>> 0;
+        return (seedNum >>> 16) & 0xff;
+      }
+      if (typeof lsctRandomBytes === 'function') return lsctRandomBytes(1)[0];
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        var a = new Uint8Array(1); crypto.getRandomValues(a); return a[0];
+      }
+      throw new Error('随机数不可用：需要 crypto.getRandomValues');
+    }
+    for (q = 0; q < count; q++) {
+      buf = '_';
+      for (j = 0; j < 5; j++) { k = nextByte() % chars.length; buf += chars.charAt(k); }
+      out.push(buf);
+    }
+    return out.join(',');
+  }
+
+  function hasNameParam(param) {
+    return /\b(?:names|prefix|rename)\s*=/.test(String(param || ''));
+  }
+
   async function run() {
+    if (running) return;                 
     var pe = parsedEngine();
     if (!pe) return;
+    running = true;
     var eng = pe.e, v = pe.p.variant;
     var bytes = null;
     try {
       bytes = (typeof getInputBytes === 'function') ? getInputBytes() : null;
     } catch (e) { bytes = null; }
     if (!bytes || !bytes.length) {
+      
+      running = false;
       msg(t('lua.err.noinput', '请先载入源码文件，或在输入区粘贴代码'), 'err'); return;
     }
     var label = (eng.LABEL && eng.LABEL[v]) || v, name = defaultName(eng);
     try {
-      /* 多态档每次换随机种子；其余档固定种子，逐字节可复现 */
+      
+
+      var peField = $('param');
+      var param = peField ? String(peField.value || '') : '';
+      
       var seed = (typeof eng.seedFor === 'function') ? eng.seedFor(v) : undefined;
       var out = eng.obfuscate(bytes, v, label, seed);
       if (!out || !out.length) { msg(t('lua.err.empty', '混淆结果为空'), 'err'); return; }
+
+      var nameNote = '';
+      var spec = param;
+      
+      if (!hasNameParam(param) && pe.p.lang === 'lua') {
+        spec = 'names=' + makeRandomNames(param, 16);
+        nameNote = ' · 变量名已随机';
+      }
+      if (spec && root.OBF && typeof root.OBF.applyNames === 'function') {
+        var txt;
+        try { txt = new TextDecoder('utf-8').decode(new Uint8Array(out)); }
+        catch (e) { txt = null; }
+        if (txt !== null) {
+          
+
+          var renamed = root.OBF.applyNames(txt, spec, pe.p.lang);
+          var rep = renamed && renamed.report;
+          if (rep && rep.changed) {
+            var enc = new TextEncoder();
+            out = enc.encode(renamed.text);
+            if (hasNameParam(param)) {
+              var mp = rep.map || {}, ks = Object.keys(mp);
+              if (ks.length) nameNote = ' · 已改名 ' + ks[0] + '→' + mp[ks[0]] +
+                (ks.length > 1 ? ' 等 ' + ks.length + ' 个' : '');
+            }
+          } else if (hasNameParam(param)) {
+            nameNote = rep && rep.noAux
+              ? ' · 该语言产物不含可改名的辅助变量（参数未生效）'
+              : (rep && rep.notes.length
+                 ? ' · 变量名参数未生效（' + rep.notes[0] + '）'
+                 : ' · 变量名参数未生效');
+          }
+        }
+      }
+
       var how = await writeOut(out, name);
       var o = $('output');
       if (o) {
         o.value = t('lua.report', 'Algorithm: {a}\nInput: {i} bytes\nOutput: {o} bytes\nSaved as: {f}\n\nThe obfuscated source was written to a file; it is not shown here on purpose.')
           .replace('{a}', label).replace('{i}', String(bytes.length))
-          .replace('{o}', String(out.length)).replace('{f}', name);
+          .replace('{o}', String(out.length)).replace('{f}', name)
+          + (nameNote ? '\n' + nameNote.replace(/^ · /, '') : '');
       }
       var done = how === 'handle'
         ? t('lua.saved', '已写入所选文件：') + name
         : t('lua.downloaded', '已开始下载：') + name + t('lua.tail', '（由浏览器保存对话框选择位置）');
-      msg(done + ' · ' + (eng.group || '') + ' · ' + label + ' · ' + bytes.length + ' → ' + out.length + ' 字节', 'ok');
+      msg(done + ' · ' + (eng.group || '') + ' · ' + label + ' · ' + bytes.length + ' → ' + out.length + ' 字节' + nameNote, 'ok');
     } catch (e) {
       msg(t('lua.err.fail', '混淆失败：') + (e && e.message ? e.message : String(e)), 'err');
+      var oe = $('output'); if (oe) oe.value = '';   
+    } finally {
+      running = false;
     }
   }
 
@@ -1903,11 +2020,11 @@ if (typeof document !== 'undefined' && document.addEventListener) {
           syncUI();
           msg(t('lua.pickok', '输出文件已选定，点【加密】即可写入。'), 'ok');
         } catch (e) {
-          syncUI();   /* 用户取消不算错误，保持回退下载 */
+          syncUI();   
         }
       });
     }
-    /* 捕获阶段拦截【加密】：只拦 <lang>-obf-*，其余算法完全不受影响 */
+    
     document.addEventListener('click', function (e) {
       var target = e && e.target;
       var btn = target && target.id === 'btnEnc' ? target

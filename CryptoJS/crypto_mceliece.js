@@ -23,11 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* Classic McEliece 348864（Niederreiter 版）
-   逐行移植自 PQClean clean 实现（liboqs 内置），参数 GFBITS=12 SYS_N=3488 SYS_T=64
-   sk 布局: [0:40] 保留(pivots) | [40:168] irr | [168:6056] cond | [6056:6492] s
-   参考: PQClean/crypto_kem/mceliece348864/clean
-   规范: https://classic.mceliece.org                                        */
+
 (function () {
   'use strict';
   var GFBITS = 12, SYS_N = 3488, SYS_T = 64, GFMASK = (1 << GFBITS) - 1;
@@ -41,8 +37,7 @@
   var SYSNB = SYS_N / 8;                              // 436
   var RBYTES = SYSNB + (1 << GFBITS) * 4 + SYS_T * 2 + 32;  // 16980
 
-  /* ---------- SHAKE256（BigInt 实现，正确性优先） ---------- */
-  var M64 = 0xFFFFFFFFFFFFFFFFn;
+  
   var RCk = [
     0x0000000000000001n,0x0000000000008082n,0x800000000000808An,0x8000000080008000n,
     0x000000000000808Bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,
@@ -51,56 +46,80 @@
     0x8000000000008002n,0x8000000000000080n,0x000000000000800An,0x800000008000000An,
     0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
   var ROTk = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
-  function rotl64(x, n) { n = BigInt(n); if (n === 0n) return x; return ((x << n) | (x >> (64n - n))) & M64; }
-  function keccakF(A) {
-    var C = new Array(5), B = new Array(25), x, y, i, d, rnd;
+  var RC_LO = new Uint32Array(24), RC_HI = new Uint32Array(24);
+  for (var _ri = 0; _ri < 24; _ri++) {
+    RC_LO[_ri] = Number(RCk[_ri] & 0xFFFFFFFFn);
+    RC_HI[_ri] = Number(RCk[_ri] >> 32n);
+  }
+  function rotl32p(lo, hi, r) {
+    if (r === 0) return [lo, hi];
+    if (r >= 32) { var t = lo; lo = hi; hi = t; r -= 32; }
+    return [((lo << r) | (hi >>> (32 - r))) >>> 0, ((hi << r) | (lo >>> (32 - r))) >>> 0];
+  }
+  function keccakF(AL, AH) {
+    var CL = new Uint32Array(5), CH = new Uint32Array(5);
+    var BL = new Uint32Array(25), BH = new Uint32Array(25);
+    var rnd, x, y, i, l, h, a, b, c, rp, dl, dh, rr, ti;
     for (rnd = 0; rnd < 24; rnd++) {
-      for (x = 0; x < 5; x++) C[x] = A[x] ^ A[x+5] ^ A[x+10] ^ A[x+15] ^ A[x+20];
       for (x = 0; x < 5; x++) {
-        d = C[(x+4)%5] ^ rotl64(C[(x+1)%5], 1);
-        for (y = 0; y < 5; y++) A[x + 5*y] ^= d;
+        l = 0; h = 0;
+        for (y = 0; y < 5; y++) { l ^= AL[x + 5*y]; h ^= AH[x + 5*y]; }
+        CL[x] = l >>> 0; CH[x] = h >>> 0;
+      }
+      for (x = 0; x < 5; x++) {
+        rp = rotl32p(CL[(x+1)%5], CH[(x+1)%5], 1);
+        dl = (CL[(x+4)%5] ^ rp[0]) >>> 0; dh = (CH[(x+4)%5] ^ rp[1]) >>> 0;
+        for (y = 0; y < 5; y++) {
+          AL[x+5*y] = (AL[x+5*y] ^ dl) >>> 0;
+          AH[x+5*y] = (AH[x+5*y] ^ dh) >>> 0;
+        }
       }
       for (i = 0; i < 25; i++) {
-        x = i % 5; y = (i / 5) | 0;
-        B[y + 5 * ((2*x + 3*y) % 5)] = rotl64(A[i], ROTk[i]);
+        rr = rotl32p(AL[i], AH[i], ROTk[i]);
+        ti = ((i/5)|0) + 5 * ((2*(i%5) + 3*((i/5)|0)) % 5);
+        BL[ti] = rr[0]; BH[ti] = rr[1];
       }
       for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) {
-        A[x + 5*y] = B[x + 5*y] ^ ((~B[((x+1)%5) + 5*y] & M64) & B[((x+2)%5) + 5*y]);
+        a = x + 5*y; b = ((x+1)%5) + 5*y; c = ((x+2)%5) + 5*y;
+        AL[a] = (BL[a] ^ ((~BL[b]) & BL[c])) >>> 0;
+        AH[a] = (BH[a] ^ ((~BH[b]) & BH[c])) >>> 0;
       }
-      A[0] ^= RCk[rnd];
+      AL[0] = (AL[0] ^ RC_LO[rnd]) >>> 0;
+      AH[0] = (AH[0] ^ RC_HI[rnd]) >>> 0;
     }
   }
   function shake256Bytes(input, outLen) {
-    var rate = 136, A = new Array(25), i, j, lane, off;
-    for (i = 0; i < 25; i++) A[i] = 0n;
+    var rate = 136, AL = new Uint32Array(25), AH = new Uint32Array(25), i, off, p;
     var n = input.length;
     var padLen = rate - (n % rate);
     var padded = new Uint8Array(n + padLen);
     padded.set(input);
     padded[n] = 0x1F;
     padded[n + padLen - 1] ^= 0x80;
+    var pdv = new DataView(padded.buffer);
     for (off = 0; off < padded.length; off += rate) {
-      for (i = 0; i < rate / 8; i++) {
-        lane = 0n;
-        for (j = 0; j < 8; j++) lane |= BigInt(padded[off + i*8 + j]) << BigInt(8*j);
-        A[i] ^= lane;
+      for (i = 0; i < 17; i++) {
+        AL[i] = (AL[i] ^ pdv.getUint32(off + i*8, true)) >>> 0;
+        AH[i] = (AH[i] ^ pdv.getUint32(off + i*8 + 4, true)) >>> 0;
       }
-      keccakF(A);
+      keccakF(AL, AH);
     }
-    var out = new Uint8Array(outLen), p = 0;
-    var blk = new Uint8Array(rate);
+    var out = new Uint8Array(outLen); p = 0;
+    var blk = new Uint8Array(rate), bdv = new DataView(blk.buffer);
     while (p < outLen) {
-      for (i = 0; i < rate / 8; i++)
-        for (j = 0; j < 8; j++) blk[i*8 + j] = Number((A[i] >> BigInt(8*j)) & 0xFFn);
+      for (i = 0; i < 17; i++) {
+        bdv.setUint32(i*8, AL[i], true);
+        bdv.setUint32(i*8 + 4, AH[i], true);
+      }
       var take = outLen - p; if (take > rate) take = rate;
       for (i = 0; i < take; i++) out[p + i] = blk[i];
       p += take;
-      if (p < outLen) keccakF(A);
+      if (p < outLen) keccakF(AL, AH);
     }
     return out;
   }
 
-  /* ---------- GF(2^12) ---------- */
+  
   function gfIsZero(a) { var t = a; t -= 1; t >>= 19; return t; }
   function gfAdd(a, b) { return a ^ b; }
   function gfMul(a, b) {
@@ -132,7 +151,7 @@
   }
   function gfFrac(den, num) { return gfMul(gfInv(den), num); }
 
-  /* ---------- util ---------- */
+  
   function loadGf(src, o) { return (src[o] | (src[o+1] << 8)) & GFMASK; }
   function load4(inp, o) { return ((inp[o] | (inp[o+1] << 8) | (inp[o+2] << 16)) + inp[o+3] * 16777216) >>> 0; }
   function bitrev(a) {
@@ -143,7 +162,7 @@
     return a >> 4;
   }
 
-  /* ---------- transpose_64x64（BigInt，64 元素，正确性优先） ---------- */
+  
   function load8B(b, o) {
     var v = 0n;
     for (var j = 7; j >= 0; j--) v = (v << 8n) | BigInt(b[o + j]);
@@ -169,7 +188,7 @@
     }
   }
 
-  /* ---------- benes ---------- */
+  
   function benesLayer(A, C, lgs) {
     var i, j, s = 1 << lgs, d, p = 0;
     for (i = 0; i < 64; i += s * 2) {
@@ -212,7 +231,7 @@
     transpose64(A);
     for (i = 0; i < 64; i++) store8B(r, i * 8, A[i]);
   }
-  /* support_gen: s[i] 由 L 的 GFBITS 行逐位拼出 */
+  
   function supportGen(c) {
     var L = [], i, j, a;
     for (j = 0; j < GFBITS; j++) L.push(new Uint8Array((1 << GFBITS) / 8));
@@ -229,7 +248,7 @@
     return s;
   }
 
-  /* ---------- root / synd / bm ---------- */
+  
   function evalPoly(f, a) {
     var r = f[SYS_T], i;
     for (i = SYS_T - 1; i >= 0; i--) { r = gfMul(r, a); r = gfAdd(r, f[i]); }
@@ -256,7 +275,7 @@
       d = 0;
       mn = Math.min(N, SYS_T);
       for (i = 0; i <= mn; i++) d ^= gfMul(C[i], s[N - i]);
-      /* C: uint16_t mne/mle —— 必须显式模拟 16 位下溢与右移 */
+      
       mne = (d - 1) & 0xFFFF;
       mne = (mne >> 15);
       mne = (mne - 1) & 0xFFFF;
@@ -276,7 +295,7 @@
     for (i = 0; i <= SYS_T; i++) out[i] = C[SYS_T - i];
   }
 
-  /* ---------- encrypt（Niederreiter） ---------- */
+  
   function sameMask(x, y) {
     var mask = (x ^ y);
     mask -= 1;
@@ -284,7 +303,7 @@
     mask = -mask;
     return mask & 0xFF;
   }
-  /* 生成重量 SYS_T 的错误向量；rnd(n) 返回 n 个随机字节 */
+  
   function genE(rnd) {
     var i, j, eq, count;
     var ind = new Int32Array(SYS_T), val = new Uint8Array(SYS_T);
@@ -311,7 +330,7 @@
     }
     return e;
   }
-  /* syndrome: s[i] = <row_i, e> */
+  
   function syndrome(pk, e) {
     var s = new Uint8Array(SYND_BYTES), row = new Uint8Array(SYS_N / 8);
     var i, j, b, p = 0;
@@ -340,7 +359,7 @@
     return { ct: c, ss: shake256Bytes(oneEc, 32), e: e };
   }
 
-  /* ---------- decrypt ---------- */
+  
   function decrypt(sk, c) {
     var i, w = 0, t;
     var r = new Uint8Array(SYS_N / 8);
@@ -365,13 +384,13 @@
       w += t;
     }
     synd(sCmp, g, L, e);
-    /* C: uint16_t check */
+    
     var check = w & 0xFFFF;
     check ^= SYS_T;
     for (i = 0; i < SYS_T * 2; i++) check |= s[i] ^ sCmp[i];
     check = (check - 1) & 0xFFFF;
     check = check >> 15;
-    /* C: return check ^ 1 —— 返回 0 表示成功 */
+    
     var ret = (check ^ 1) & 0xFFFF;
     return { ok: ret === 0, e: e };
   }
@@ -388,12 +407,9 @@
     return shake256Bytes(pre, 32);
   }
 
-  /* ================= 密钥生成 ================= */
-  /* 以下逐行移植自 PQClean clean: sk_gen.c / pk_gen.c / controlbits.c
-     已与官方 NIST KAT（seed→pk/sk）逐字节交叉验证 3 组 + 完整 261120/6492 字节 */
   function storeGf(d, o, a) { d[o] = a & 0xFF; d[o + 1] = (a >> 8) & 0xFF; }
 
-  /* GF((2^12)^64) 乘法（sk_gen.c GF_mul） */
+  
   function gfPolyMul(out, in0, in1) {
     var prod = new Int32Array(2 * SYS_T - 1), i, j;
     for (i = 0; i < SYS_T; i++) for (j = 0; j < SYS_T; j++) prod[i + j] ^= gfMul(in0[i], in1[j]);
@@ -404,7 +420,7 @@
     }
     for (i = 0; i < SYS_T; i++) out[i] = prod[i];
   }
-  /* genpoly_gen：求 f 的极小多项式（= Goppa 多项式系数） */
+  
   function genpolyGen(f) {
     var mat = new Int32Array((SYS_T + 1) * SYS_T);
     var i, j, k, c, m, inv, t;
@@ -431,7 +447,7 @@
     for (i = 0; i < SYS_T; i++) out[i] = mat[SYS_T * SYS_T + i];
     return out;
   }
-  /* int32 双调排序（与 PQClean int32_sort 同一网络） */
+  
   function int32Sort(x, off, n) {
     if (n < 2) return;
     var top = 1, p, q, r, i, a, t;
@@ -454,7 +470,7 @@
       }
     }
   }
-  /* uint64_sort 等价实现：按 (perm 值, 原下标) 字典序排索引（避开 2^53 精度问题） */
+  
   function sortIdxByPerm(perm) {
     var n = perm.length, idx = new Int32Array(n), i, top = 1, p, q, r, t;
     for (i = 0; i < n; i++) idx[i] = i;
@@ -476,9 +492,20 @@
     }
     return idx;
   }
-  /* pk_gen：由 Goppa 多项式 + 排列生成系统形式公钥 */
-  function pkGen(irrBytes, perm) {
-    var i, j, k, row, c, b;
+  
+  var PK_BLOCK = 128;
+  function xorRow64(m, dst, src, W) {
+    var c = 0, end = W - 3;
+    for (; c < end; c += 4) {
+      m[dst + c] ^= m[src + c]; m[dst + c + 1] ^= m[src + c + 1];
+      m[dst + c + 2] ^= m[src + c + 2]; m[dst + c + 3] ^= m[src + c + 3];
+    }
+    for (; c < W; c++) m[dst + c] ^= m[src + c];
+  }
+  function pkGen(irrBytes, perm, opts) {
+    var wantPk = !opts || opts.wantPk !== false;
+    var onProgress = opts && opts.onProgress;
+    var i, j, k, kb, row, b, mask;
     var g = new Int32Array(SYS_T + 1), L = new Int32Array(SYS_N), inv = new Int32Array(SYS_N);
     g[SYS_T] = 1;
     for (i = 0; i < SYS_T; i++) g[i] = loadGf(irrBytes, i * 2);
@@ -491,7 +518,7 @@
     for (i = 0; i < SYS_N; i++) inv[i] = gfInv(inv[i]);
     var buf = new ArrayBuffer(PK_NROWS * SYSNB);
     var matU8 = new Uint8Array(buf), matU32 = new Uint32Array(buf);
-    var U32W = SYSNB / 4, mask;   // 109
+    var U32W = SYSNB / 4;
     matU8.fill(0);
     for (i = 0; i < SYS_T; i++) {
       for (j = 0; j < SYS_N; j += 8) {
@@ -510,29 +537,40 @@
       for (j = 0; j < SYS_N; j++) inv[j] = gfMul(inv[j], L[j]);
     }
     for (i = 0; i < (PK_NROWS + 7) / 8; i++) {
+      var lim = U32W, wi = i >> 2, sh = ((i & 3) << 3);
       for (j = 0; j < 8; j++) {
         row = i * 8 + j;
         if (row >= PK_NROWS) break;
-        for (k = row + 1; k < PK_NROWS; k++) {
-          mask = (matU8[row * SYSNB + i] ^ matU8[k * SYSNB + i]) >> j;
-          mask &= 1; mask = -mask;
-          if (mask) for (c = 0; c < U32W; c++) matU32[row * U32W + c] ^= matU32[k * U32W + c];
+        if (onProgress && row % PK_BLOCK === 0) onProgress(row, PK_NROWS);
+        var rowW = row * U32W;
+        var pv = (matU32[rowW + wi] >> (sh + j)) & 1, pcur = pv;
+        for (kb = row + 1; kb < PK_NROWS; kb += PK_BLOCK) {
+          var ke = kb + PK_BLOCK; if (ke > PK_NROWS) ke = PK_NROWS;
+          var kW = kb * U32W;
+          for (k = kb; k < ke; k++, kW += U32W) {
+            if (((matU32[kW + wi] >> (sh + j)) & 1) !== pcur) {
+              xorRow64(matU32, rowW, kW, lim); pcur = 1;
+            }
+          }
         }
-        if (((matU8[row * SYSNB + i] >> j) & 1) === 0) return null;
-        for (k = 0; k < PK_NROWS; k++) {
-          if (k !== row) {
-            mask = (matU8[k * SYSNB + i] >> j) & 1; mask = -mask;
-            if (mask) for (c = 0; c < U32W; c++) matU32[k * U32W + c] ^= matU32[row * U32W + c];
+        if (((matU32[rowW + wi] >> (sh + j)) & 1) === 0) return null;
+        for (kb = 0; kb < PK_NROWS; kb += PK_BLOCK) {
+          var ke2 = kb + PK_BLOCK; if (ke2 > PK_NROWS) ke2 = PK_NROWS;
+          var kW2 = kb * U32W;
+          for (k = kb; k < ke2; k++, kW2 += U32W) {
+            if (k !== row && ((matU32[kW2 + wi] >> (sh + j)) & 1))
+              xorRow64(matU32, kW2, rowW, lim);
           }
         }
       }
     }
+    if (!wantPk) return { pk: null, pi: pi };
     var pk = new Uint8Array(PK_BYTES);
     for (i = 0; i < PK_NROWS; i++)
       for (j = 0; j < PK_ROW_BYTES; j++) pk[i * PK_ROW_BYTES + j] = matU8[i * SYSNB + PK_NROWS / 8 + j];
     return { pk: pk, pi: pi };
   }
-  /* controlbits：Nassimi-Sahni 算法，把排列压成 Benes 网络控制位 */
+
   function cbrec(out, pos, step, pi, w, n, temp) {
     var x, y, i, j, k, fj, Fx, Fx1, lk, Ly, Ly1, px, cx, Ax, ppcx, ppcpx, cpx, q;
     if (w === 1) { out[pos >> 3] ^= pi[0] << (pos & 7); return; }
@@ -600,7 +638,7 @@
     }
     int32Sort(temp, 0, n);
     pos -= (2 * w - 2) * step * (n / 2);
-    /* C 的 q 在 temp 之后，实占 n 个 int16：前 n/2 给第一个递归，后 n/2 给第二个 */
+    
     q = new Int16Array(n);
     for (j = 0; j < n / 2; j++) {
       q[j] = (temp[2 * j] & 0xffff) >> 1;
@@ -638,8 +676,9 @@
     }
     return out;
   }
-  /* 由 shake256 展开结果 r 构造密钥对 */
-  function mceKeygenFromR(seed32, r) {
+  
+  function mceKeygenFromR(seed32, r, opts) {
+    var wantPk = !opts || opts.wantPk !== false;
     var i, rp = r.length - 32 - SYS_T * 2;
     var sk = new Uint8Array(SK_BYTES);
     sk.set(seed32, 0);
@@ -653,33 +692,41 @@
     rp -= (1 << GFBITS) * 4;
     var perm = new Uint32Array(1 << GFBITS);
     for (i = 0; i < (1 << GFBITS); i++) perm[i] = load4(r, rp + i * 4);
-    var res = pkGen(irrb, perm);
+    var res = pkGen(irrb, perm, opts);
     if (!res) return null;
     sk.set(controlbitsFromPermutation(res.pi, GFBITS, 1 << GFBITS), 40 + IRR_BYTES);
     sk.set(r.subarray(0, SYSNB), 40 + IRR_BYTES + COND_BYTES);
-    /* store8(sk+32, 0xFFFFFFFF)：8 字节 0x00000000FFFFFFFF，小端 */
     for (i = 32; i < 36; i++) sk[i] = 0xFF;
     return { pk: res.pk, sk: sk };
   }
-  /* 完整密钥生成：seed 结构 0x40 ‖ 32 字节（与 PQClean 一致） */
-  function mceKeygen(seed32) {
+  function mceKeygen(seed32, opts) {
     var s33 = new Uint8Array(33), cur = new Uint8Array(seed32), res, r, next;
     s33[0] = 64;
     for (var att = 0; att < 64; att++) {
       s33.set(cur, 1);
       r = shake256Bytes(s33, RBYTES);
       next = r.subarray(RBYTES - 32, RBYTES);
-      res = mceKeygenFromR(cur, r);
+      res = mceKeygenFromR(cur, r, opts);
       if (res) return res;
       cur = new Uint8Array(next);
     }
     return null;
   }
+  function expandPk(skBytes, opts) {
+    var sk = new Uint8Array(skBytes);
+    if (sk.length !== SK_BYTES) throw new Error('私钥长度应为 ' + SK_BYTES + ' 字节');
+    var res = mceKeygen(sk.subarray(0, 32), { wantPk: true, onProgress: opts && opts.onProgress });
+    if (!res) throw new Error('公钥展开失败：seed 重放未成功');
+    var diff = 0;
+    for (var i = 0; i < SK_BYTES; i++) diff |= res.sk[i] ^ sk[i];
+    if (diff) throw new Error('公钥展开失败：私钥与 seed 重放不一致');
+    return res.pk;
+  }
 
   var API = { kemDec: kemDec, decrypt: decrypt, shake256Bytes: shake256Bytes,
                    supportGen: supportGen, synd: synd, bm: bm, gfMul: gfMul, gfInv: gfInv,
                    transpose64: transpose64, kemEnc: kemEnc, genE: genE, syndrome: syndrome,
-                   mceKeygen: mceKeygen, mceKeygenFromR: mceKeygenFromR, pkGen: pkGen,
+                   mceKeygen: mceKeygen, mceKeygenFromR: mceKeygenFromR, pkGen: pkGen, expandPk: expandPk,
                    genpolyGen: genpolyGen, controlbitsFromPermutation: controlbitsFromPermutation,
                    RBYTES: RBYTES, SYSNB: SYSNB,
                    GFBITS: GFBITS, SYS_N: SYS_N, SYS_T: SYS_T, SYND_BYTES: SYND_BYTES,
@@ -687,15 +734,10 @@
                    IRR_BYTES: IRR_BYTES, COND_BYTES: COND_BYTES };
   window.__MCE = API;
 
-  /* ---------------- 注册到算法表 ---------------- */
+  
   if (typeof reg === 'function') {
     function rndBytes(n) {
-      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-        var a = new Uint8Array(n); crypto.getRandomValues(a); return a;
-      }
-      var a2 = new Uint8Array(n);
-      for (var i = 0; i < n; i++) a2[i] = (Math.random() * 256) | 0;
-      return a2;
+      return lsctRandomBytes(n);
     }
     var INFO = 'Classic McEliece 348864：码基后量子 KEM（二元 Goppa 码），抗量子攻击。' +
       '公钥 261120 字节（约 255KB，建议【载入文件】导入）、私钥 6492 字节、密文 96 字节、密钥 32 字节。' +
@@ -721,27 +763,36 @@
         return bytesOut(API.kemDec(sk, c), fmt);
       } });
 
-    var KG_INFO = '生成 Classic McEliece 348864 密钥对：公钥 261120 字节（约 255KB）、私钥 6492 字节。' +
-      '流程：随机 Goppa 多项式 → 随机排列 → 系统形式公钥 → Benes 控制位压缩。' +
-      '已过官方 NIST KAT（3 组种子，pk/sk 逐字节一致）。' +
-      '输出约 53 万字符；参数栏填 sk 只输出私钥（12984 字符）。约 0.2 秒。';
+    var KG_INFO = 'Classic McEliece 348864 密钥生成：默认只产私钥（6492 字节），约 0.1 秒。' +
+      '流程：Goppa 多项式 → 排列 → Benes 控制位 → sk；公钥按需由 sk 内 seed 重放展开。' +
+      '参数填 pk / full 或 64位Hex,pk 才展开公钥（261120 字节），并可看进度；' +
+      '点「解密」并粘贴 sk 的 Hex 可单独导出公钥。已过官方 NIST KAT（pk/sk 逐字节一致）。';
     reg({ id: 'mceliece348864-keygen', name: 'Classic McEliece 348864 密钥生成（官方 KAT 验证）',
-      group: '后量子密码', key: false, param: true,
-      paramLabel: '留空=随机生成；填 64 位 Hex=用该种子确定性生成；填 sk=只输出私钥',
+      group: '后量子密码', key: false, param: true, oneway: true, paramOptional: true,
+      paramLabel: '留空或 sk=只产私钥；pk / full=展开公钥；64位Hex=确定性种子，可加 ,pk',
       info: KG_INFO,
       enc: function (b, kk, pp, fmt) {
-        var seed = null, onlySk = false;
+        var seed = null, wantPk = false;
         if (pp) {
-          var s = String(pp).trim();
-          if (/^[0-9a-fA-F]{64}$/.test(s)) seed = hexToBytes(s);
-          else if (/sk/i.test(s)) onlySk = true;
+          var ps = String(pp).trim().split(/[,\s]+/);
+          for (var z = 0; z < ps.length; z++) {
+            if (/^[0-9a-fA-F]{64}$/.test(ps[z])) seed = hexToBytes(ps[z]);
+            else if (/^(pk|full)$/i.test(ps[z])) wantPk = true;
+          }
         }
         if (!seed) seed = rndBytes(32);
-        var res = API.mceKeygen(seed);
+        var opts = { wantPk: wantPk, onProgress: (typeof self !== 'undefined' && self.__LSCT_PROGRESS) || null };
+        var res = API.mceKeygen(seed, opts);
         if (!res) throw new Error('密钥生成失败（概率极低），请重试');
-        if (onlySk) return bytesOut(res.sk, fmt);
+        if (!wantPk) return bytesOut(res.sk, fmt);
         return bytesOut(res.pk, fmt) + '\n::K::' + bytesOut(res.sk, fmt);
       },
-      dec: false });
+      dec: function (str, kk, pp, fmt) {
+        var h = String(kk || str || '').replace(/\s/g, '');
+        var sk = hexToBytes(h);
+        if (sk.length !== SK_BYTES) throw new Error('请在输入或密钥栏粘贴 ' + SK_BYTES + ' 字节私钥 Hex');
+        var opts = { onProgress: (typeof self !== 'undefined' && self.__LSCT_PROGRESS) || null };
+        return bytesOut(API.expandPk(sk, opts), fmt);
+      } });
   }
 })();

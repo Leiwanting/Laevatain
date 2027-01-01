@@ -23,36 +23,10 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 门限密码：FROST（RFC 9591）+ GG20（ECDSA 门限签名）
- * ------------------------------------------------------------
- * 本文件由原 frost_core.js 与 gg20_core.js 合并而成 —— 两者同属
- * 「多方协作签名」这一族，分开反而不便对照。
- *
- * FROST   —— RFC 9591（已成正式标准）Ed25519 版本，官方 14 组向量全过。
- *            推荐用于新系统。
- * GG20    —— 2023 年披露的 Alpha-Rays 攻击针对的正是 GG18/GG20 实现，
- *            且本实现【只含算术核心】（Paillier + MtA），没有原论文的
- *            范围证明、MtA 正确性证明、一致性证明，挡不住恶意参与者。
- *            已挂 🔴 严重提示，建议改用 FROST。
- *
- * ⚠ 历史 bug：frost_core.js 里的 fqMul/fqAdd/fqInv 等（模 2^255-19）
- *   与 BLS12-381 基域的同名运算【重名冲突】，后者被覆盖后 BLS 配对直接崩，
- *   报「G2 点不在曲线上」。只有 FROST 与 BLS 同时加载才暴露。
- *   已全部加 edq 前缀。
- * ⚠ FROST 的群阶是 2^252 + 27742317777372353535851937790883648493，
- *   【不是】2^252 - 1（差约 2.8e37），现在按定义算而非写死。
- * ============================================================ */
-/* ============================================================
- * FROST（RFC 9591）—— Ed25519 / SHA-512 套件，纯 JS 实现
- * 含 Ed25519 的 twisted Edwards 点运算（a = -1）
- * ============================================================ */
+
 var FROST_CTX = 'FROST-ED25519-SHA512-v1';
 var ED_P = (1n << 255n) - 19n;
-/* 群阶 L = 2^252 + 27742317777372353535851937790883648493
-   我第一版凭记忆写成 2^252 - 1（…570602495），与真实值差约 2.8e37，
-   导致 scReduce 的模数错误、所有标量运算结果都不对。
-   这个常量必须按定义计算，不能靠记忆。 */
+
 var ED_L = (1n << 252n) + 27742317777372353535851937790883648493n;
 var ED_D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n;
 
@@ -83,8 +57,8 @@ var ED_B = (function () {
   var num = edqSub(y2, 1n);
   var den = edqAdd(edqMul(ED_D, y2), 1n);
   var x = edqSqrt(edqMul(num, edqInv(den)));
-  /* 基点必须取 x 为【偶数】的那个平方根（标准 B 的 x 最低位为 0）。
-     edqSqrt 可能返回负分支，导致序列化最后字节多出 0x80。 */
+  
+
   if ((x & 1n) === 1n) x = edqSub(0n, x);
   return [x, y];
 })();
@@ -110,24 +84,6 @@ function edMul(P, k) {
   return R;
 }
 
-/* ============================================================
- * 快速标量乘 edMulFast —— 扩展坐标 (X:Y:Z:T)，全程无模逆
- * ------------------------------------------------------------
- * 动因：edAdd 每次做 2 次 edqInv（模幂，约 380 次 BigInt 模乘），
- *   一次标量乘要 ~190 次模逆，实测 35 ms；Ristretto255 编码再叠加
- *   invsqrt，界面上单次运算达 92 ms，而同结构的 Decaf448 仅 3 ms。
- *   实测确认：模逆次数就是瓶颈，不是算法结构问题。
- *
- * 做法：仿射 -> 扩展坐标 (x=X/Z, y=Y/Z, T=XY/Z)，加法/倍点只做乘法，
- *   最后转回仿射只做 1 次模逆。标量乘的模逆次数 190 -> 1。
- *
- * 公式（add-2008-hwcd / dbl-2008-hwcd，本曲线 a = -1）已与【上方
- *   被 FROST / RFC 9591 官方向量验证过的 edAdd / edMul】做等价对照：
- *   基点标量乘 60 组随机 + 40 组生成点 + 点加 40 组 + 倍点 20 组
- *   + k=0/1/L-1 边界，共 163/163 逐坐标一致。
- *
- * 注意：不改动 edAdd / edMul 本身 —— FROST 仍走已验证的旧路径。
- * ============================================================ */
 function edToProj(P) {
   return P === null ? [0n, 1n, 1n, 0n] : [P[0], P[1], 1n, edqMul(P[0], P[1])];
 }
@@ -143,7 +99,7 @@ function edProjAdd(P, Q) {
   var e = edqSub(edqMul(edqAdd(X1, Y1), edqAdd(X2, Y2)), edqAdd(a, b));
   var f = edqSub(d, c);
   var g = edqAdd(d, c);
-  var h = edqAdd(b, a);             /* a = -1 时 H = B + A */
+  var h = edqAdd(b, a);             
   return [edqMul(e, f), edqMul(g, h), edqMul(f, g), edqMul(e, h)];
 }
 function edProjDbl(P) {
@@ -151,7 +107,7 @@ function edProjDbl(P) {
   var a = edqMul(X1, X1);
   var b = edqMul(Y1, Y1);
   var c = edqMul(2n, edqMul(Z1, Z1));
-  var d = edqSub(0n, a);            /* a = -1 时 D = -A */
+  var d = edqSub(0n, a);            
   var e = edqSub(edqMul(edqAdd(X1, Y1), edqAdd(X1, Y1)), edqAdd(a, b));
   var g = edqAdd(d, b);
   var f = edqSub(g, c);
@@ -168,20 +124,18 @@ function edProjMul(P, k) {
   }
   return R;
 }
-/* 扩展坐标 -> 仿射（仅此一处模逆） */
+
 function edProjToAff(R) {
   if (R[2] === 0n) return null;
   var zi = edqInv(R[2]);
   return [edqMul(R[0], zi), edqMul(R[1], zi)];
 }
 function edMulFast(P, k) { return edProjToAff(edProjMul(P, k)); }
-/* 标量乘后再加一个点，全程扩展坐标 —— 用于 Ristretto 的「B·k + Q」 */
+
 function edMulFastAdd(P, k, Q) {
   return edProjToAff(edProjAdd(edProjMul(P, k), edToProj(Q)));
 }
-/* 多标量乘 sum(si·Pi)：全程扩展坐标，末尾 1 次模逆。
-   原实现每点一次 edMul（190 次模逆）+ 一次 edAdd（2 次模逆），
-   1000 个点的 MSM 要 ~19 万次模逆 —— 这是 Bulletproofs 慢的根因。 */
+
 function edMultiScalarMul(points, scalars) {
   var acc = [0n, 1n, 1n, 0n];
   for (var i = 0; i < scalars.length; i++) {
@@ -269,7 +223,7 @@ function frostTrustedDealer(secret, t, n) {
   for (i = 0; i < n; i++) shares[i + 1] = sp.shares[i];
   return { shares: shares, groupPublicKey: edSerialize(edMulFast(ED_B, secret)), secret: secret, coeffs: sp.coeffs };
 }
-/* 第一轮：每个参与者生成 nonce 与承诺 */
+
 function frostRoundOne(skShare, randH, randB) {
   var d = frostNonceGen(skShare, randH), e = frostNonceGen(skShare, randB);
   return { d: d, e: e, D: edSerialize(edMulFast(ED_B, d)), E: edSerialize(edMulFast(ED_B, e)) };
@@ -287,7 +241,7 @@ function frostGroupCommitment(commitmentList, bindingFactors) {
     if (rho === null) throw new Error('缺少参与者 ' + id + ' 的绑定因子');
     var D = edDeserialize(commitmentList[i].D), E = edDeserialize(commitmentList[i].E);
     if (!D || !E) throw new Error('承诺点无法反序列化');
-    /* 全程扩展坐标累加：n 个参与者只做 1 次模逆（原为 2n+2n 次） */
+    
     acc = edProjAdd(acc, edToProj(D));
     acc = edProjAdd(acc, edProjMul(E, rho));
   }
@@ -298,7 +252,7 @@ function frostAggregate(R, sigShares) {
   for (var i = 0; i < sigShares.length; i++) z = (z + sigShares[i]) % ED_L;
   return frostCat([edSerialize(R), scLe(z)]);
 }
-/* 标准 Ed25519 验证：8*z*B == 8*R + 8*c*pk */
+
 function frostVerify(sig, msg, pkBytes) {
   if (sig.length !== 64) return false;
   var R = edDeserialize(sig.subarray(0, 32)), A = edDeserialize(pkBytes);
@@ -306,8 +260,8 @@ function frostVerify(sig, msg, pkBytes) {
   var z = scReduce(sig.subarray(32, 64));
   if (z >= ED_L) return false;
   var c = frostH2(frostCat([sig.subarray(0, 32), pkBytes, msg]));
-  /* 原写法 edMul(edMul(A, c), 8n) 是【两次】标量乘 —— 标量可先合并为 c*8。
-     两侧各一次 MSM，模逆从 ~570 次降到 2 次。 */
+  
+
   var lhs = edMulFast(ED_B, (z * 8n) % ED_L);
   var rhs = edMultiScalarMul([R, A], [8n, (c * 8n) % ED_L]);
   return edEqual(lhs, rhs);
@@ -338,16 +292,6 @@ function frostSign(msg, skShares, participantIds, pkBytes, randMap) {
   return frostAggregate(R, shares);
 }
 
-/* ============================================================
- * GG20 阈值 ECDSA（Gennaro & Goldfeder 2020, ACM CCS）
- * t-of-n：任意 t 个参与者合作才能产生一个标准 ECDSA 签名，
- * 少于 t 个无法签名，且全程不重建完整私钥。
- *
- * ⚠️ 本实现只覆盖协议的【算术核心】（Paillier + MtA + 份额聚合），
- *    刻意省略了原论文中的零知识证明（范围证明 / MtA 证明 / 一致性证明）。
- *    缺少这些证明正是 Alpha-Rays（2023）攻击的切入点。
- *    详见页面「安全提示」。仅用于学习与协议演示，勿用于真实资产。
- * ============================================================ */
 var GG20_CURVE = 'k1';
 
 function gg20ModInv(a, m) {
@@ -431,20 +375,84 @@ function gg20Dec(pk, c) {
 function gg20AddEnc(pk, c1, c2) { return (c1 * c2) % pk.n2; }
 function gg20MulEnc(pk, c, k) { return gg20Powm(c, k, pk.n2); }
 
-/* MtA：A 持 a，B 持 b，产出 α(归A) 与 β(归B)，满足 α + β ≡ a·b (mod q)。
-   必须【用加法】构造补偿项：c = Enc(a)^b · Enc(β')。
-   我第一版写成 Enc(-β')，在 Paillier 明文空间 mod N 下会得到
-   α' = N + (a·b - β')，再 mod q 后与 β' 相加并不等于 a·b ——
-   只要 a·b < β'（小数值测试时几乎必然）就会出错。
-   改为加法形式后 α' = a·b + β' 精确无环绕（需 a·b + β' < N，
-   即 Paillier 模数位数 > 2·log2(q) + 安全余量），β 取 -β' mod q，
-   于是 α + β ≡ a·b + β' - β' ≡ a·b (mod q)。 */
 function gg20MtA(pkA, a, pkB, b, q) {
   var cA = gg20Enc(pkA, a);
   var betaP = gg20RandBits(q.toString(2).length) % q;
   var c = gg20AddEnc(pkA, gg20MulEnc(pkA, cA, b), gg20Enc(pkA, betaP));
   var alpha = gg20Dec(pkA, c) % q;
   var beta = (q - betaP) % q;
+  return { alpha: alpha, beta: beta };
+}
+
+function gg20PaillierKeyZK(bits, aux, stats, sid) {
+  var MD = (typeof GG18_MOD !== 'undefined') ? GG18_MOD : null;
+  var FC = (typeof GG18_FAC !== 'undefined') ? GG18_FAC : null;
+  var Z  = (typeof GG18_ZK !== 'undefined') ? GG18_ZK : null;
+  if (!MD || !FC || !Z) throw new Error('GG20 密钥生成期证明套件未加载：需要 GG18_MOD / GG18_FAC / GG18_ZK');
+  bits = bits || 1024;
+  var bm = MD.genBlumModulus(bits);
+  var n = bm.n, n2 = n * n;
+  var lam = (bm.p - 1n) * (bm.q - 1n) / gg20Gcd(bm.p - 1n, bm.q - 1n);
+  var pk = { p: bm.p, q: bm.q, n: n, n2: n2, lam: lam,
+             mu: gg20ModInv(lam, n), bits: bits, phi: bm.phi };
+  
+  
+  var pfMod = MD.prove(n, bm.p, bm.q, bm.phi, 80, undefined, sid);
+  var vMod = MD.verify(n, pfMod, sid);
+  if (!vMod.ok) throw new Error('Π^mod 验证失败：' + vMod.why.join('；'));
+  
+  var sec = { l: FC.DEF.l, eps: FC.DEF.eps, q: 1n << BigInt(FC.DEF.qbits) };
+  var Nroot = FC.isqrt(n);
+  var pfFac = FC.prove(bm.p, bm.q, n, Nroot, aux, sec, sid);
+  var vFac = FC.verify(n, Nroot, aux, sec, pfFac, sid);
+  if (!vFac.ok) throw new Error('Π^fac 验证失败：' + vFac.why.join('；'));
+  if (stats) { stats.mod++; stats.fac++; }
+  return { pk: pk, mod: { ok: vMod.ok, checks: vMod.checks },
+           fac: { ok: vFac.ok, checks: vFac.checks } };
+}
+
+function gg20MtAZK(pkA, a, pkB, b, q, rp, stats) {
+  var Z = (typeof GG18_ZK !== 'undefined') ? GG18_ZK : null;
+  var AF = (typeof GG18_AFF !== 'undefined') ? GG18_AFF : null;
+  if (!Z || !AF) throw new Error('GG20 零知识证明套件未加载：需要 GG18_ZK 与 GG18_AFF');
+  var l = 256, lp = 256, eps = 384;
+  
+
+  if (b === 0n) throw new Error('MtA 零知识证明要求 b ≠ 0（Π^aff-g 承诺点不能为无穷远）');
+
+  
+  var rhoA = Z.randUnit(pkA);
+  var cA = Z.encP(pkA, a, rhoA);
+  var pfEnc = Z.prove(a, rhoA, pkA, rp, l, eps);
+  if (pfEnc.K !== cA) throw new Error('Π^enc 证明密文与 MtA 输入密文不一致');
+  var eRec = Z.challenge(pkA, rp, pfEnc.K, pfEnc.S, pfEnc.A, pfEnc.C, l, eps);
+  if (eRec !== pfEnc.e) throw new Error('Π^enc 挑战重算失败（证明被篡改或 e 是伪造的）');
+  var vEnc = Z.verify(cA, pkA, rp, l, eps, pfEnc);
+  if (!vEnc.ok) throw new Error('Π^enc 验证失败：' + vEnc.why.join('；'));
+
+  
+  var betaP = Z.randBits(q.toString(2).length) % q;
+  var rho = Z.randUnit(pkA), rhoY = Z.randUnit(pkA);
+  var pfAff = AF.prove(b, betaP, rho, rhoY, pkA, rp, cA, l, lp, eps);
+  if (pfAff.C !== cA) throw new Error('Π^aff-g 输入密文与 MtA 输入密文不一致');
+  var vAff = AF.verify(pfAff, pkA, rp);
+  if (!vAff.ok) throw new Error('Π^aff-g 验证失败：' + vAff.why.join('；'));
+
+  var DC = (typeof GG18_DEC !== 'undefined') ? GG18_DEC : null;
+  if (!DC) throw new Error('GG20 解密份额证明套件未加载：需要 GG18_DEC');
+  var pfDec = DC.prove(betaP, rhoY, pkA, rp, l, eps);
+  if (pfDec.C !== pfAff.Y) throw new Error('Π^dec 密文与 Π^aff-g 的 Y 密文不一致');
+  var vDec = DC.verify(pfDec, pkA, rp);
+  if (!vDec.ok) throw new Error('Π^dec 验证失败：' + vDec.why.join('；'));
+  if (((pfDec.X % q) + q) % q !== ((betaP % q) + q) % q)
+    throw new Error('Π^dec 声明标量与 β 份额不一致');
+
+  var alpha = gg20Dec(pkA, pfAff.D) % q;
+  var beta = (q - pfDec.X) % q;
+  
+  if ((((alpha + beta) % q) + q) % q !== (((a * b) % q) + q) % q)
+    throw new Error('MtA 结果与零知识证明不一致');
+  if (stats) { stats.enc++; stats.aff++; stats.dec++; }
   return { alpha: alpha, beta: beta };
 }
 
@@ -471,32 +479,203 @@ function gg20Lagrange(id, ids, q) {
   return (num * gg20ModInv(den, q)) % q;
 }
 
+function gg20Abort(phase, party, why) {
+  var e = new Error('[CGGMP21 abort] phase=' + phase + ' party=' + party + ' :: ' + why);
+  e.code = 'CGGMP_ABORT'; e.phase = phase; e.party = party; e.why = why;
+  throw e;
+}
+function gg20H(parts) {
+  var d = sha512Digest(strToBytes(parts.join('|')));
+  var h = '';
+  for (var i = 0; i < d.length; i++) h += d[i].toString(16).padStart(2, '0');
+  return h;
+}
+
+function gg20Setup(bits, n, sidSeed) {
+  var Z = (typeof GG18_ZK !== 'undefined') ? GG18_ZK : null;
+  if (!Z) gg20Abort('setup', 0, 'GG18_ZK 未加载');
+  var aux = [], rp = [];
+  for (var i = 0; i < n; i++) {
+    aux.push(Z.ringPedersen(bits));
+    rp.push(Z.ringPedersen(bits));
+  }
+  return { bits: bits, n: n, aux: aux, rp: rp,
+    sid: gg20H(['cggmp21-setup', String(bits), String(n), String(sidSeed || 'default-session')]) };
+}
+
+function gg20PolyFromShares(ids, shares, q) {
+  var n = ids.length, coeffs = new Array(n).fill(0n), i, j, k;
+  for (i = 0; i < n; i++) {
+    var den = 1n, poly = [1n];
+    for (j = 0; j < n; j++) {
+      if (j === i) continue;
+      den = (den * (((BigInt(ids[i]) - BigInt(ids[j])) % q + q) % q)) % q;
+      var np = new Array(poly.length + 1).fill(0n);
+      for (k = 0; k < poly.length; k++) {
+        np[k] = (np[k] - poly[k] * BigInt(ids[j])) % q;
+        np[k + 1] = (np[k + 1] + poly[k]) % q;
+      }
+      poly = np;
+    }
+    var inv = gg20ModInv(den, q);
+    for (k = 0; k < n; k++) coeffs[k] = (coeffs[k] + ((shares[i] % q) * inv % q) * poly[k]) % q;
+  }
+  return coeffs.map(function (x) { return ((x % q) + q) % q; });
+}
+
+function gg20GroupPublic(shares, ids, curve, G) {
+  var q = curve.n, sk = 0n;
+  for (var i = 0; i < ids.length; i++)
+    sk = (sk + gg20Lagrange(ids[i], ids, q) * (shares[i] % q)) % q;
+  sk = ((sk % q) + q) % q;
+  return { sk: sk, Q: curve.mul(sk, G) };
+}
+
+function gg20VssCommit(coeffs, curve, G) {
+  var C = [];
+  for (var j = 0; j < coeffs.length; j++) C.push(curve.mul(((coeffs[j] % curve.n) + curve.n) % curve.n, G));
+  return C;
+}
+function gg20VssVerifyShare(id, share, C, curve, G) {
+  var q = curve.n, acc = null, xi = BigInt(id);
+  for (var j = 0; j < C.length; j++) {
+    var e = 1n, p = 0n;
+    
+    p = 1n;
+    for (var k = 0; k < j; k++) p = (p * xi) % q;
+    e = p;
+    var T = curve.mul(e, C[j]);
+    acc = acc ? curve.add(acc, T) : T;
+  }
+  var L = curve.mul(((share % q) + q) % q, G);
+  return !!(acc && L && L.x === acc.x && L.y === acc.y);
+}
+
+function gg20KeyGenFull(xShares, ids, setup, stats) {
+  var Z = GG18_ZK, LG = GG18_LOG, MD = GG18_MOD, FC = GG18_FAC;
+  if (!Z || !LG || !MD || !FC) gg20Abort('keygen', 0, '零知识证明套件未加载');
+  var curve = CURVES[GG20_CURVE], q = curve.n, G = { x: curve.gx, y: curve.gy };
+  var l = 256, eps = 384, n = ids.length;
+  var parties = [], broadcast = [];
+  for (var i = 0; i < n; i++) {
+    var id = ids[i], x = ((xShares[i] % q) + q) % q;
+    
+    var kz = gg20PaillierKeyZK(setup.bits, setup.aux[i], stats);
+    var pk = kz.pk;
+    
+    var rho = Z.randUnit(pk);
+    var pfLog, vLog;
+    try {
+      pfLog = LG.prove(x, rho, pk, l, eps);
+      vLog = LG.verify(pfLog, pk);
+    } catch (e) { gg20Abort('keygen', id, 'Π^log 生成/验证异常：' + e.message); }
+    if (!vLog.ok) gg20Abort('keygen', id, 'Π^log 验证失败：' + vLog.why.join('；'));
+    var X = curve.mul(x, G);
+    if (!pfLog.Q || pfLog.Q.x !== X.x || pfLog.Q.y !== X.y)
+      gg20Abort('keygen', id, 'Π^log 承诺点与份额 EC 点不一致');
+    if (stats) stats.log++;
+    parties.push({ id: id, x: x, pk: pk, rp: setup.rp[i], aux: setup.aux[i],
+                   X: X, pfLog: pfLog, mod: kz.mod, fac: kz.fac });
+    broadcast.push(gg20H([setup.sid, String(id), pk.n.toString(16), X.x.toString(16), X.y.toString(16)]));
+  }
+  
+  var bcHash = gg20H(broadcast);
+  
+  var gp = gg20GroupPublic(xShares, ids, curve, G);
+  return { parties: parties, groupPublic: gp.Q, groupSecret: gp.sk,
+           sid: setup.sid, broadcast: broadcast, bcHash: bcHash };
+}
+
+function gg20RefreshFull(keygen, shares, coeffs, stats) {
+  var Z = GG18_ZK, curve = CURVES[GG20_CURVE], q = curve.n, G = { x: curve.gx, y: curve.gy };
+  var n = keygen.parties.length, ids = keygen.parties.map(function (p) { return p.id; });
+  
+  var rc = [0n];
+  for (var j = 1; j < coeffs.length; j++) rc.push(Z.randBits(q.toString(2).length) % q);
+  var fresh = [];
+  for (var i = 0; i < n; i++) {
+    var xi = BigInt(ids[i]), px = 0n;
+    for (var k = rc.length - 1; k >= 0; k--) px = (px * xi + rc[k]) % q;
+    fresh.push(((shares[i] % q) + q) % q + px % q);
+  }
+  
+  var C = gg20VssCommit(rc, curve, G);
+  for (i = 0; i < n; i++) {
+    if (!gg20VssVerifyShare(ids[i], pxFor(ids[i], rc, q), C, curve, G))
+      gg20Abort('refresh', ids[i], '刷新份额 VSS 校验失败');
+    if (stats) stats.refresh++;
+  }
+  
+  var rotated = [];
+  for (i = 0; i < n; i++) {
+    var kz = gg20PaillierKeyZK(keygen.parties[i].pk.bits, keygen.parties[i].aux, stats);
+    rotated.push(kz.pk);
+    if (stats) stats.rotate++;
+  }
+  
+  var gp2 = gg20GroupPublic(fresh, ids, curve, G);
+  if (!gp2.Q || !keygen.groupPublic || gp2.Q.x !== keygen.groupPublic.x || gp2.Q.y !== keygen.groupPublic.y)
+    gg20Abort('refresh', 0, '刷新后群公钥改变（刷新多项式常数项不为 0）');
+  if (gp2.sk !== keygen.groupSecret)
+    gg20Abort('refresh', 0, '刷新后群私钥常数项改变');
+  return { shares: fresh, pks: rotated, vss: C, groupPublic: gp2.Q };
+}
+function pxFor(id, coeffs, q) {
+  var xi = BigInt(id), px = 0n;
+  for (var j = coeffs.length - 1; j >= 0; j--) px = (px * xi + coeffs[j]) % q;
+  return px;
+}
+
 function gg20Sign(msgHash, shares, ids, t, n, paillierBits) {
   var curve = CURVES[GG20_CURVE], q = curve.n, G = { x: curve.gx, y: curve.gy };
   var i, j;
   paillierBits = paillierBits || 1024;
-  /* Paillier 明文空间必须容纳 a·b + β'（约 2·log2(q) 位），否则 mod N 环绕会使 MtA 结果错误 */
   if (paillierBits < 2 * q.toString(2).length + 128)
     throw new Error('Paillier 模数至少需 ' + (2 * q.toString(2).length + 128) + ' 位，当前 ' + paillierBits + ' 位');
-  var pks = [];
-  for (i = 0; i < ids.length; i++) pks.push(gg20PaillierKey(paillierBits || 1024));
-  var w = [], x = [];
+  var need = ['GG18_ZK','GG18_AFF','GG18_MOD','GG18_FAC','GG18_DEC','GG18_LOG'];
+  for (i = 0; i < need.length; i++)
+    if (typeof globalThis[need[i]] === 'undefined') gg20Abort('setup', 0, need[i] + ' 未加载');
+
+  
+  var setup = gg20Setup(paillierBits, ids.length, gg20H(['sid', String(paillierBits), ids.join(','), String(msgHash)]));
+  var zkStats = { enc: 0, aff: 0, dec: 0, mod: 0, fac: 0, log: 0, refresh: 0, rotate: 0, vss: 0 };
+
+  
+  var sp = { shares: [] };
+  for (i = 0; i < ids.length; i++) sp.shares.push(((shares[i] % q) + q) % q);
+  var kg = gg20KeyGenFull(sp.shares, ids, setup, zkStats);
+  
+  var coeffs = gg20PolyFromShares(ids, sp.shares, q);
+  var C = gg20VssCommit(coeffs, curve, G);
   for (i = 0; i < ids.length; i++) {
-    x.push(shares[i]);
-    w.push((gg20Lagrange(ids[i], ids, q) * shares[i]) % q);
+    if (!gg20VssVerifyShare(ids[i], sp.shares[i], C, curve, G))
+      gg20Abort('keygen', ids[i], 'Feldman VSS 份额校验失败');
+    zkStats.vss++;
   }
+
+  
+  var rf = gg20RefreshFull(kg, sp.shares, coeffs, zkStats);
+  var pks = rf.pks;
+
+  
   var k = [], gamma = [];
   for (i = 0; i < ids.length; i++) {
     k.push(1n + (gg20RandBits(q.toString(2).length) % (q - 1n)));
     gamma.push(1n + (gg20RandBits(q.toString(2).length) % (q - 1n)));
   }
+  var w = [];
+  for (i = 0; i < ids.length; i++) w.push((gg20Lagrange(ids[i], ids, q) * sp.shares[i]) % q);
   var delta = [];
+  function mtPair(i, j, ai, bj, rp) {
+    try { return gg20MtAZK(pks[i], ai, pks[j], bj, q, rp, zkStats); }
+    catch (e) { gg20Abort('presign', ids[j], 'MtA 证明失败：' + e.message); }
+  }
   for (i = 0; i < ids.length; i++) {
     var d = (k[i] * gamma[i]) % q;
     for (j = 0; j < ids.length; j++) {
       if (i === j) continue;
-      var mt = gg20MtA(pks[i], k[i], pks[j], gamma[j], q);
-      d = (d + mt.alpha) % q;         /* i 方持有 */
+      var mt = mtPair(i, j, k[i], gamma[j], kg.parties[i].rp);
+      d = (d + mt.alpha) % q;
       delta[j] = ((delta[j] || 0n) + mt.beta) % q;
     }
     delta[i] = ((delta[i] || 0n) + d) % q;
@@ -508,33 +687,41 @@ function gg20Sign(msgHash, shares, ids, t, n, paillierBits) {
     var gi = curve.mul(gamma[i], G);
     Gamma = Gamma ? curve.add(Gamma, gi) : gi;
   }
+  if (!Gamma) gg20Abort('presign', 0, 'Gamma 为无穷远点');
   var deltaInv = gg20ModInv(deltaAll, q);
   var R = curve.mul(deltaInv, Gamma);
   var r = R.x % q;
-  if (r === 0n) throw new Error('r 为零，请重试');
+  if (r === 0n) gg20Abort('presign', 0, 'r 为零');
+  
+  var preHash = gg20H([setup.sid, r.toString(16), Gamma.x.toString(16), Gamma.y.toString(16), kg.bcHash]);
+
+  
   var s = 0n, sigma = [];
   for (i = 0; i < ids.length; i++) sigma.push((k[i] * w[i]) % q);
   for (i = 0; i < ids.length; i++) {
     for (j = 0; j < ids.length; j++) {
       if (i === j) continue;
-      var mt2 = gg20MtA(pks[i], k[i], pks[j], w[j], q);
+      var mt2 = mtPair(i, j, k[i], w[j], kg.parties[i].rp);
       sigma[i] = (sigma[i] + mt2.alpha) % q;
       sigma[j] = (sigma[j] + mt2.beta) % q;
     }
   }
   for (i = 0; i < ids.length; i++) s = (s + msgHash * k[i] + r * sigma[i]) % q;
-  if (s === 0n) throw new Error('s 为零，请重试');
-  return { r: r, s: s, R: R };
+  if (s === 0n) gg20Abort('sign', 0, 's 为零');
+  return { r: r, s: s, R: R,
+    zk: { scheme: 'CGGMP21 Π^mod + Π^fac + Π^log + Π^enc + Π^aff-g + Π^dec',
+          phases: ['setup','keygen','refresh','presign','sign'],
+          sid: setup.sid, preHash: preHash, abort: 'identifiable(phase+party)',
+          proofs: zkStats, verified: true } };
 }
 
-/* ---- 标准 ECDSA 验证（GG20 形式：s*R == m*G + r*Q）---- */
 function gg20Verify(msgHash, sig, pubPoint) {
   var curve = CURVES[GG20_CURVE], q = curve.n, G = { x: curve.gx, y: curve.gy };
   if (!sig || !sig.r || !sig.s) return false;
   if (sig.r <= 0n || sig.r >= q || sig.s <= 0n || sig.s >= q) return false;
   var sInv = gg20ModInv(sig.s, q);
   if (sInv === null) return false;
-  /* 标准 ECDSA：u1 = m*s^-1, u2 = r*s^-1, 点 = u1*G + u2*Q，其 x == r */
+  
   var P1 = curve.mul((msgHash * sInv) % q, G);
   var P2 = curve.mul((sig.r * sInv) % q, pubPoint);
   var Pt = curve.add(P1, P2);

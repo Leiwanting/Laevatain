@@ -23,46 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（一）：Π^enc 范围证明
- * ------------------------------------------------------------
- * 背景：工具箱里的 gg20 条目【只有算术核心】（Paillier + MtA），
- *   原论文 Gennaro–Goldfeder 2018 (CCS) / GG20 (ePrint 2020/540)
- *   里的零知识证明全部缺失，页面已挂提示「挡不住恶意参与者」。
- *   Alpha-Rays（2023）攻击的切入点正是这里。本文件补上第一块。
- *
- * 本文件实现的是 CGGMP21（Canetti–Gennaro–Goldfeder–Makriyannis–Peled,
- *   "UC Non-Interactive, Proactive, Threshold ECDSA", ePrint 2021/060）
- *   Figure 9 的 Π^enc —— GG18 沿用的「Paillier 明文在范围内」证明。
- *
- * ⚠ 为什么要先查论文再写（本项目第 10 次栽在「凭记忆写密码学参数」）：
- *   我第一版按印象写成【无符号】构造：alpha ∈ [0, 2^{l+eps}]、
- *   挑战 e ∈ [0, 2^eps]。结果 z1 = alpha + e·k 必然溢出 2^{l+eps}，
- *   10 组里随机挂掉 3 组，报 "z1 out of range"。
- *   论文的正确形式【两者都是有符号的】：
- *       alpha ← ±2^{l+eps}，mu ← ±2^l·Ñ，gamma ← ±2^{l+eps}·Ñ，e ← ±q
- *   论文 completeness 原文：仅当 |alpha| ≥ 2^{l+eps} − q·2^l 时拒绝，
- *   概率 ≤ q/2^eps。取 l=256、eps=384 时该概率为 2^-128。
- *
- * ⚠ 第二个坑（更隐蔽）：验证时对【指数】取了 mod Ñ。
- *   s^{z1} mod Ñ 里的 z1 必须用【完整整数】，不能先约到模数——
- *   指数运算的周期是 ord(s)（整除 λ(Ñ)），不是 Ñ，取模后等式直接崩，
- *   报 "pedersen eq fail"，而且是 8 组里随机挂 1 组，最难查的那种。
- *   已统一走 powS()（有符号指数，负指数先求逆，指数不约简）。
- *
- * ⚠ 第三个坑：负指数。powm(base, -e) 若只把 e 取绝对值，算的是
- *   base^{+|e|} 而不是 base^{-|e|}，必须先 modinv。K^e、S^e、rho^e
- *   在 e 为负时全都走这条路径。
- *
- * 用途：MtA（乘法转加法）里每一条消息都要带这个证明。没有它，
- *   恶意方可以加密一个 m ≈ N 的值，使 m·(对方份额)+盲化 在 mod N 下
- *   静默回绕，份额被污染却不报错——这正是范围内界（q³ / 2^{l+eps}）
- *   挡住的攻击。
- * ============================================================ */
+
 (function () {
   var GG18ZK_HAS_BIGINT = (typeof BigInt !== 'undefined');
 
-  /* secp256k1 群阶 —— GG20 条目用的就是这条曲线 */
+  
   var GG18_Q = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
 
   function ggPowm(b, e, m) {
@@ -83,8 +48,8 @@
     return ((x1 % m) + m) % m;
   }
   function ggGcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a < 0n ? -a : a; }
-  /* 有符号指数：base^exp mod m。exp 可为负（先求逆）。
-     指数【不】取 mod —— 见文件头第二个坑。 */
+  
+
   function ggPowS(b, e, m) {
     if (e === 0n) return 1n % m;
     if (e > 0n) return ggPowm(b, e, m);
@@ -99,7 +64,7 @@
     for (var i = 0; i < b.length; i++) v = (v << 8n) | BigInt(b[i]);
     return v % (1n << BigInt(bits));
   }
-  /* 有符号均匀采样：[-2^b, 2^b] */
+  
   function ggRandSigned(b) { return ggRandBits(b + 1) - (1n << BigInt(b)); }
   function ggIsPrime(n, rounds) {
     if (n < 2n) return false;
@@ -139,13 +104,8 @@
     var lam = (m.p - 1n) * (m.q - 1n) / ggGcd(m.p - 1n, m.q - 1n);
     return { n: n, n2: n2, lam: lam, mu: ggInv(lam, n), bits: bits };
   }
-  /* Ring-Pedersen 参数 (Ñ, s, t)：t = s^λ mod Ñ，λ 保密。
-     真实协议里 Ñ 由【验证方】提供，保证 prover 不知道 log_s(t)；
-     本工具是单机演示，两者同机生成，已在说明里注明这一简化。
-     ⚠ λ 必须是【随机】指数，【不能】用 Carmichael 函数 λ(Ñ)=lcm(p-1,q-1)：
-       由欧拉定理 s^λ(Ñ) ≡ 1 mod Ñ，t 会恒等于 1，Pedersen 承诺退化成
-       s^z1，z3 完全不起作用 —— 表现是"篡改 z3 竟仍能通过验证"。
-       这个退化不报错、诚实 prover 照样全绿，是极易漏掉的一类错。 */
+  
+
   function ggRingPedersen(bits) {
     var m = ggRsaMod(bits);
     var s, lam, t, guard = 0;
@@ -166,19 +126,18 @@
     do { r = 2n + ggRandBits(pk.bits - 8); } while (ggGcd(r, pk.n) !== 1n || r >= pk.n);
     return r;
   }
-  /* Fiat–Shamir 挑战。论文是交互式的（e ← ±q 由验证方给），
-     单机非交互版用哈希导出，并强制落在 [-q, q]。 */
-  function ggChallenge(pk, rp, K, S, A, C, l, eps) {
-    var h = 'gg18-pi-enc|' + pk.n.toString(16) + '|' + rp.N.toString(16) + '|' +
+  
+
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function ggChallenge(pk, rp, K, S, A, C, l, eps, sid) {
+    var h = fsPrefix(sid) + 'gg18-pi-enc|' + pk.n.toString(16) + '|' + rp.N.toString(16) + '|' +
       rp.s.toString(16) + '|' + rp.t.toString(16) + '|' + K.toString(16) + '|' +
       S.toString(16) + '|' + A.toString(16) + '|' + C.toString(16) + '|' + l + '|' + eps;
     var bytes = new TextEncoder().encode(h);
     return gg18DigestToBig(GG18_SHA512(bytes)) % (2n * GG18_Q + 1n) - GG18_Q;
   }
-  /* 挑战哈希用项目已有的同步 SHA-512（crypto_core.js 的 sha512Digest，
-     底座在 bundle 之前加载，运行时必然已就绪）。
-     WebCrypto 的 subtle.digest 是异步的，而 Fiat–Shamir 挑战必须在
-     证明生成流程中间同步拿到，所以这里只能走同步实现。 */
+  
+
   function GG18_SHA512(bytes) {
     if (typeof sha512Digest === 'function') return sha512Digest(bytes);
     if (typeof GG18_SHA512_SYNC === 'function') return GG18_SHA512_SYNC(bytes);
@@ -190,12 +149,11 @@
     return v;
   }
 
-  /* ---- Π^enc 证明：K = (1+N)^k · ρ^N mod N²，且 |k| < 2^l ---- */
-  function gg18RangeProve(k, rho, pk, rp, l, eps) {
+  
+  function gg18RangeProve(k, rho, pk, rp, l, eps, sid) {
     var alpha = ggRandSigned(l + eps);
-    /* ⚠ b161 修正：CGGMP21 原文是 μ ← ±2^ℓ·Ñ、γ ← ±2^{ℓ+ε}·Ñ（Ñ 因子保证
-       Pedersen 承诺的隐藏性）。此前写成 ±2^{ℓ+16} / ±2^{ℓ+ε+16}，比论文弱 ——
-       该错误不报错、诚实 prover 照样全绿。现按论文取值，与 Π^aff 一致。 */
+    
+
     var mu = ggRandSigned(l) * rp.N;
     var gamma = ggRandSigned(l + eps) * rp.N;
     var r = ggRandUnit(pk);
@@ -203,7 +161,7 @@
     var A = (ggPowS(1n + pk.n, alpha, pk.n2) * ggPowm(r, pk.n, pk.n2)) % pk.n2;
     var C = (ggPowS(rp.s, alpha, rp.N) * ggPowS(rp.t, gamma, rp.N)) % rp.N;
     var K = ggEncP(pk, k, rho);
-    var e = ggChallenge(pk, rp, K, S, A, C, l, eps);
+    var e = ggChallenge(pk, rp, K, S, A, C, l, eps, sid);
     return {
       K: K, S: S, A: A, C: C,
       z1: alpha + e * k,
@@ -212,7 +170,7 @@
       e: e
     };
   }
-  /* 验证：两个等式 + 一个范围界。范围界才是抓作弊者的那一道。 */
+  
   function gg18RangeVerify(K, pk, rp, l, eps, pf) {
     var out = { ok: false, why: [], checks: {} };
     var B = 1n << BigInt(l + eps);
@@ -264,11 +222,6 @@
     toObj: gg18ToObj, parseBig: gg18ParseBig
   };
 
-  /* ============================================================
-   * 条目注册（必须在 IIFE 内 —— gg18ParseBig 等是本作用域的局部函数，
-   *   注册到 IIFE 外面会 ReferenceError，且只在【实际调用条目】时才炸，
-   *   加载阶段和静态检查都发现不了。）
-   * ============================================================ */
   if (typeof reg === 'function') {
   var GG18_DEF = { bits: 1024, l: 256, eps: 384 };
 
@@ -369,7 +322,7 @@
         C: gg18ParseBig(o.C, 'C'), z1: gg18ParseBig(o.z1, 'z1'), z2: gg18ParseBig(o.z2, 'z2'),
         z3: gg18ParseBig(o.z3, 'z3'), e: gg18ParseBig(o.e, 'e')
       };
-      /* 挑战必须重算：若直接采信证明里带的 e，伪造者可以任意指定。 */
+      
       var eRecomputed = ggChallenge(pk, rp, pf.K, pf.S, pf.A, pf.C, l, eps);
       var fresh = (eRecomputed === pf.e);
       var v = gg18RangeVerify(pf.K, pk, rp, l, eps, pf);

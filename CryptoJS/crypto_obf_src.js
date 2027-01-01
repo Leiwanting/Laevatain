@@ -23,24 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_obf_src.js —— 多语言源码混淆（第 186 批）
- *
- * 六种语言 × 3~4 档 = 20 档：C++ / Java / Python / JS / HTML / CSS。
- * 沿用 Lua 混淆的「文件输出」通道，条目 id 统一 <lang>-obf-<variant>，
- * UI 按 id 前缀查 OBF.engines，不再为每种语言写一套拦截逻辑。
- *
- * ★ 全部变换只做【切片替换】，不重建源码、不用 printer：
- *   scanner 把源码切成 token，变换函数收集 [起,止,替换文本]，
- *   applyEdits 从后往前应用。缩进 / 换行 / 未触及的空白逐字节原样保留 ——
- *   这是语义等价的结构性保证，也避免「编码与解码同时写反却自洽」的老坑。
- *
- * ★ 不重组控制流、不改标识符。字符串与数字的改写都带保守判据：
- *   带前缀字面量、非 ASCII（Java/Python 的 \ooo / \x 是码位而非字节）、
- *   未支持的转义、正则字面量、raw string、三引号 —— 一律跳过，宁可少改。
- *
- * 定位：可读性混淆，不是加密。载荷档（py/js 的装载档）把解码器与原文
- * 放在同一个文件里，任何人都能还原，说明文案里如实写明。
- */
+
 (function (root) {
   'use strict';
   var OBF = root.OBF;
@@ -48,9 +31,6 @@
 
   var S = OBF.b2l, B = OBF.l2b;
 
-  /* ---------------- 通用词法器 ----------------
-   * 产出 {t, a, b, raw}；t ∈ ws / comment / str / num / ident / other。
-   * cfg: quotes, line, block, triples, raw(cpp R"..."), regex(js), multilineStr。 */
   function scan(src, cfg) {
     var toks = [], i = 0, n = src.length, c, c2, j, k, m, q, ok, d;
     function idCh(ch) { return /[A-Za-z0-9_$]/.test(ch); }
@@ -64,7 +44,7 @@
     while (i < n) {
       c = src.charAt(i); c2 = src.substr(i, 2);
 
-      /* 三引号 / 模板字符串：整体跳过，不参与任何变换 */
+      
       if (cfg.triples) {
         var tri = null;
         for (k = 0; k < cfg.triples.length; k++) {
@@ -77,7 +57,7 @@
           i = j; continue;
         }
       }
-      /* C++ raw string R"delim( ... )delim" */
+      
       if (cfg.raw && c === 'R' && src.charAt(i + 1) === '"') {
         var p = i + 2, eq = '';
         while (p < n && eq.length < 16 && src.charAt(p) !== '(') { eq += src.charAt(p); p++; }
@@ -88,21 +68,21 @@
           i = j; continue;
         }
       }
-      /* 行注释 */
+      
       if (cfg.line && c2 === cfg.line) {
         j = src.indexOf('\n', i); if (j < 0) j = n;
         toks.push({ t: 'comment', a: i, b: j, raw: src.slice(i, j), line: true });
         i = j; continue;
       }
-      /* 块注释 */
+      
       if (cfg.block && c2 === cfg.block[0]) {
         var e2 = src.indexOf(cfg.block[1], i + 2);
         j = e2 < 0 ? n : e2 + cfg.block[1].length;
         toks.push({ t: 'comment', a: i, b: j, raw: src.slice(i, j), line: false });
         i = j; continue;
       }
-      /* JS 正则字面量：仅在「前一个有效字符允许表达式起始」时识别，
-         否则 / 一律当除号。识别后整体跳过，避免正则里的 // 被当注释、数字被改写。 */
+      
+
       if (cfg.regex && c === '/' && c2 !== '//' && c2 !== '/*') {
         var pv = prevMeaningful(i);
         var allow = /[=([!,:;?{}&|+\-*%~^<>]/.test(pv) || pv === '';
@@ -130,7 +110,7 @@
           }
         }
       }
-      /* 字符串字面量 */
+      
       if (cfg.quotes && cfg.quotes.indexOf(c) >= 0) {
         q = c; j = i + 1; ok = true;
         while (j < n) {
@@ -144,20 +124,20 @@
         toks.push({ t: 'str', a: i, b: j, raw: src.slice(i, j), q: q, skip: !ok });
         i = j; continue;
       }
-      /* 数字（尽量宽读，具体是不是十进制整数由 numRep 再判） */
+      
       if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src.charAt(i + 1)))) {
         j = i;
         while (j < n && /[0-9A-Za-z_.]/.test(src.charAt(j))) j++;
         toks.push({ t: 'num', a: i, b: j, raw: src.slice(i, j) });
         i = j; continue;
       }
-      /* 标识符 */
+      
       if (idStart(c)) {
         j = i + 1; while (j < n && idCh(src.charAt(j))) j++;
         toks.push({ t: 'ident', a: i, b: j, raw: src.slice(i, j) });
         i = j; continue;
       }
-      /* 空白 */
+      
       if (/[ \t\r\n]/.test(c)) {
         j = i + 1; while (j < n && /[ \t\r\n]/.test(src.charAt(j))) j++;
         toks.push({ t: 'ws', a: i, b: j, raw: src.slice(i, j) });
@@ -169,11 +149,11 @@
     return toks;
   }
 
-  /* ---------------- 共用变换 ---------------- */
+  
   function eraseComments(toks, edits, foldWS) {
     toks.forEach(function (t) {
       if (t.t === 'comment') {
-        /* 换行保留 → 行号不变，JS 的 ASI / C++ 预处理指令都不受影响 */
+        
         edits.push({ a: t.a, b: t.b, rep: t.raw.replace(/[^\r\n]/g, ' ') });
       }
     });
@@ -192,8 +172,8 @@
       if (r !== t.raw) edits.push({ a: t.a, b: t.b, rep: r });
     });
   }
-  /* 纯十进制整数（可带整型后缀）→ 0x。
-     前后相邻若还有标识符字符 / 小数点 / 数字分隔符，一律跳过。 */
+  
+
   function numRep(src, t) {
     var prev = src.charAt(t.a - 1), next = src.charAt(t.b);
     if (/[A-Za-z0-9_$.']/.test(prev)) return null;
@@ -212,7 +192,7 @@
     });
   }
 
-  /* 转义串解析：flavor c / js / py。返回码位数组；遇到不支持的转义返回 null。 */
+  
   function unescape(s, flavor) {
     var out = [], i = 0, ch, hx, j;
     while (i < s.length) {
@@ -224,7 +204,7 @@
       var SIMPLE = { n: 10, t: 9, r: 13, a: 7, b: 8, f: 12, v: 11 };
       if (Object.prototype.hasOwnProperty.call(SIMPLE, e)) { out.push(SIMPLE[e]); i++; continue; }
       if (e === '0' && (flavor === 'js' || flavor === 'py')) {
-        /* \0 后跟数字在 JS 严格模式非法 / Python 是八进制：整段跳过，不猜 */
+        
         if (/[0-9]/.test(s.charAt(i + 1))) return null;
         out.push(0); i++; continue;
       }
@@ -259,8 +239,8 @@
         while (j < s.length && hx.length < 3 && /[0-7]/.test(s.charAt(j))) { hx += s.charAt(j); j++; }
         out.push(parseInt(hx, 8)); i = j; continue;
       }
-      if ((e === '\n' || e === '\r') && flavor === 'js') { i++; continue; } /* 行续 */
-      return null; /* 未知转义：整段跳过，绝不猜 */
+      if ((e === '\n' || e === '\r') && flavor === 'js') { i++; continue; } 
+      return null; 
     }
     return out;
   }
@@ -270,7 +250,7 @@
   }
   function hex4(v) { return '\\u' + ('0000' + (v & 0xffff).toString(16)).slice(-4); }
   function hex2(v) { return '\\x' + ('00' + (v & 255).toString(16)).slice(-2); }
-  /* 紧邻前缀（u8"..." / L"..." / r"..." / f"..."）一律跳过 */
+  
   function hasPrefix(src, t) {
     var p = t.a - 1;
     while (p >= 0 && /[A-Za-z]/.test(src.charAt(p))) p--;
@@ -291,10 +271,8 @@
       if (t.t !== 'str' || t.skip || (t.q !== '"' && t.q !== "'") || hasPrefix(src, t)) return;
       var u = unescape(t.raw.slice(1, -1), 'js');
       if (!u) return;
-      /* b198（深挖）：源码按 Latin-1 逐字节处理，UTF-8 汉字是 3 个 >127 的
-       * 「字符」。若照旧 map(hex4)，会把每个字节变成一个独立 \u00XX 码点，
-       * 运行期输出从「中文」变成 mojibake「ä¸­æ」且不报错。
-       * addStrPy 早有此护栏，JS 侧漏了 —— 一律跳过含非 ASCII 的字面量。 */
+      
+
       if (u.some(function (x) { return x > 127; })) return;
       var rep = t.q + u.map(hex4).join('') + t.q;
       if (rep !== t.raw) edits.push({ a: t.a, b: t.b, rep: rep });
@@ -311,7 +289,7 @@
     });
   }
 
-  /* 载荷装载档：按 UTF-8 字节还原，避免把多字节源码当 Latin-1 解码 */
+  
   function payloadPy(body) {
     var arr = [], i, bytes = B(body);
     for (i = 0; i < bytes.length; i++) arr.push(bytes[i]);
@@ -323,7 +301,7 @@
     return '(0,eval)(new TextDecoder("utf-8").decode(Uint8Array.from([' + arr.join(',') + '])));\n';
   }
 
-  /* ---------------- C-like 三兄弟 ---------------- */
+  
   var CFG_CPP = { quotes: ['"', "'"], line: '//', block: ['/*', '*/'], raw: true };
   var CFG_JAVA = { quotes: ['"', "'"], line: '//', block: ['/*', '*/'], triples: ['"""'] };
   var CFG_JS = { quotes: ['"', "'"], line: '//', block: ['/*', '*/'], triples: ['`'], regex: true };
@@ -353,7 +331,7 @@
     return OBF.applyEdits(body, edits);
   }
 
-  /* ---------------- HTML ---------------- */
+  
   var RAW_TAGS = ['script', 'style', 'pre', 'textarea', 'code'];
   function scanHtml(src) {
     var toks = [], i = 0, n = src.length, j, m;
@@ -373,7 +351,7 @@
         j = mm ? i + mm.index + mm[0].length : n;
         toks.push({ t: 'raw', a: i, b: j, raw: src.slice(i, j) }); i = j; continue;
       }
-      /* 普通标签：< ... >，引号内的 > 不当结束 */
+      
       j = i + 1; var q = '';
       while (j < n) {
         var d = src.charAt(j);
@@ -386,7 +364,7 @@
     }
     return toks;
   }
-  /* 解析标签内部：返回 {head, attrs:[{name,val,quoted}], tail} */
+  
   function parseTag(raw) {
     var inner = raw.replace(/^<\s*\/?/, '').replace(/\/?\s*>$/, '');
     var out = { head: '', attrs: [], raw: raw }, i = 0, m;
@@ -413,14 +391,14 @@
       return x.name + '="' + x.val.replace(/"/g, '&quot;') + '"';
     });
     var slash = /^<\s*\//.test(p.raw) ? '/' : '';
-    /* 自闭合标签必须在 / 前留空格：min 档会去掉属性引号，写成 id=i/> 时
-       HTML 解析器会把 "i/" 当成属性值，语义悄悄变了。 */
+    
+
     var self = /\/\s*>$/.test(p.raw) ? ' />' : '>';
     return '<' + slash + p.head + (parts.length ? ' ' + parts.join(' ') : '') + self;
   }
   function entText(s) {
     return s.replace(/&[#a-zA-Z0-9]+;|[A-Za-z0-9]/g, function (mm) {
-      if (mm.charAt(0) === '&') return mm;               /* 已有实体不二次编码 */
+      if (mm.charAt(0) === '&') return mm;               
       return '&#x' + mm.charCodeAt(0).toString(16) + ';';
     });
   }
@@ -444,7 +422,7 @@
     return OBF.applyEdits(body, edits);
   }
 
-  /* ---------------- CSS ---------------- */
+  
   var CSS_KW = { white: '#ffffff', black: '#000000', red: '#ff0000',
     blue: '#0000ff', green: '#008000', yellow: '#ffff00', gray: '#808080',
     grey: '#808080', silver: '#c0c0c0', maroon: '#800000', olive: '#808000',
@@ -454,7 +432,7 @@
     var toks = scan(body, { quotes: ['"', "'"], block: ['/*', '*/'] }), edits = [];
     toks.forEach(function (t) {
       if (t.t === 'comment') {
-        /* CSS 注释等价于一个空白：删成空会把「div + 注释 + span」粘成一个选择器 */
+        
         edits.push({ a: t.a, b: t.b, rep: ' ' }); return;
       }
       if (t.t === 'ws') {
@@ -465,9 +443,6 @@
     var base = OBF.applyEdits(body, edits);
     if (variant === 'min') return base;
 
-    /* 声明值区：在「冒号之后到 ; } 之前」的连续片段上做替换。
-       不能按 token 做—— '#fff' 会被扫成 '#' + 'fff' 两个 token，正则永远匹配不到。
-       字符串与注释整体划为保护区，url() 里带引号的值也自动排除。 */
     var t2 = scan(base, { quotes: ['"', "'"], block: ['/*', '*/'] });
     var guard = t2.filter(function (t) { return t.t === 'str' || t.t === 'comment'; })
                   .map(function (t) { return [t.a, t.b]; });
@@ -496,7 +471,7 @@
     return OBF.applyEdits(base, e2);
   }
 
-  /* ---------------- 元数据与注册 ---------------- */
+  
   var GROUPS = { cpp: 'C++ 混淆', java: 'Java 混淆', py: 'Python 混淆',
     js: 'JS 混淆', html: 'HTML 混淆', css: 'CSS 混淆' };
   var VARIANTS = {
@@ -518,7 +493,7 @@
   var LANGS = ['cpp', 'java', 'py', 'js', 'html', 'css'];
   var LANG_FULL = { cpp: 'C++', java: 'Java', py: 'Python', js: 'JavaScript', html: 'HTML', css: 'CSS' };
 
-  /* 说明文案：语义等价的保证方式 + 限制 + 署名头，全部如实写。 */
+  
   var INFO = {};
   var DETAIL = {
     lex: '擦除注释并折叠多余空白，换行与缩进逐字节保留，行号不变；不改名、不动控制流。',
@@ -553,8 +528,8 @@
         var sp = OBF.splitPre(S(bytes));
         var body = tr(sp.body, variant);
         var head = OBF.headText(lang, label || NAMES[lang][variant]);
-        /* 前缀与正文是「字节的 Latin-1 表示」，用 l2b 原样还原；
-           署名含中文，必须用 UTF-8 单独编码，否则 l2b 会把汉字码位截断成乱码字节。 */
+        
+
         return OBF.concat(B(sp.bom + sp.shebang + sp.doctype), OBF.utf8(head), B(body));
       }
     };

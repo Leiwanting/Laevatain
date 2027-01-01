@@ -23,29 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * ZUC-128 国密流密码（GM/T 0001.1-2012）
- * 3GPP EEA3 / 128-EIA3 使用的密钥流生成器。
- * 已用【GM/T 0001.1-2012 原文】（国家密码管理局，祖冲之序列密码算法 第1部分：算法描述）核对：
- *   - 附录 A 表 1 的 S0 盒：与代码 256/256 逐项相同
- *   - 附录 C 计算实例 C.1（key=00×16, iv=00×16）：z1=27bede74, z2=018082da ✓
- *   - 附录 C 计算实例 C.2（key=ff×16, iv=ff×16）：z1=0657cfa0, z2=7096398b ✓
- *   - 附录 C 初始化中间值 X0/X1/X2/R1/R2/W：逐位相同
- * ⚠ LFSR 的模数是 2^31 - 1（0x7fffffff），不是 2^31。
- *   写错不报错、往返自洽，只有与参考实现比对才能发现。
- * ============================================================ */
-/* ========== ZUC-128（GM/T 0001.1-2012，即 3GPP EEA3/128-EIA3 的密钥流生成器）==========
-   常量取自 gmalg（纯 Python 国密实现），并已与独立的 C++ 实现【逐字节比对一致】：
-     - S0/S1 两张 256 项 S 盒：两来源完全相同
-     - 24 组随机 key/IV 的密钥流：gmalg 与 C++ 参考实现 24/24 一致
-   ⚠ 这里有一处【被自己改错过的历史】，记下来以免重蹈：
-     我曾断言「key=ff,iv=ff 期望 0657cfa0 是错的，真实值是 9d6cb516」——这是【错的】。
-     GM/T 0001.1-2012 附录 C.2 证明 0657cfa0 才是标准值，当初那次"纠正"把对的改成了错的。
-     （key=00,iv=ff 的正确值确实是 58fb515e，那一条当年的纠正是对的。）
-     教训：判定"参照物错了"之前，必须先拿到一手标准，不能凭另一个二手来源去推翻。
-   LFSR 的 16 个字都是【31 位】，不是 32 位：模数是 0x7fffffff，
-   且 s16 为 0 时要置成 0x7fffffff（避免全零退化）。这一点写错不会报错，
-   只会让所有输出都错——而且自洽，无法通过往返测试发现。 */
+
 var ZUC_S0 = [
   0x3e, 0x72, 0x5b, 0x47, 0xca, 0xe0, 0x0, 0x33, 0x4, 0xd1, 0x54, 0x98, 0x9, 0xb9, 0x6d, 0xcb,
   0x7b, 0x1b, 0xf9, 0x32, 0xaf, 0x9d, 0x6a, 0xa5, 0xb8, 0x2d, 0xfc, 0x1d, 0x8, 0x53, 0x3, 0x90,
@@ -103,11 +81,8 @@ function zucNew(key, iv) {
 }
 function zucLfsrWork(st, u) {
   var S = st.S;
-  /* ⚠ LFSR 的模数是 2^31 - 1（0x7fffffff），【不是】2^31（0x80000000）。
-     我第一版写成了 % 0x80000000，结果全部输出都错但不报错 —— 而且自洽，
-     往返加解密照样通过，只有与参考实现比对才暴露。
-     另外 S 各项最大 31 位、系数最大 2^21，累加和可达 2^52，
-     仍在 double 的 2^53 精确范围内，可以直接用 + 累加后取模。 */
+  
+
   var v = (S[15] * 0x8000 + S[13] * 0x20000 + S[10] * 0x200000 + S[4] * 0x100000 + S[0] * 0x100 + S[0] + (u || 0)) % 0x7fffffff;
   S.push(v === 0 ? ZUC_MASK31 : v);
   S.shift();
@@ -128,7 +103,7 @@ function zucInit(key, iv) {
     X2 = (((S[7] & 0xffff) << 16) | (S[5] >>> 15)) >>> 0;
     zucLfsrWork(st, zucF(st, X0, X1, X2) >>> 1);
   }
-  zucGenerate(st);   /* 首字丢弃，与规范一致 */
+  zucGenerate(st);   
   return st;
 }
 function zucGenerate(st) {
@@ -177,11 +152,11 @@ reg({ id: 'zuc', name: 'ZUC-128（国密流密码）', group: '对称加密', ke
   },
   dec: function (b, k, p, fmt, k2, ivHex) {
     p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
-    /* 解密收到的可能是字节，也可能是输出框里的文本——文本必须按输出格式
-       还原（以前一律当 base64 解，选 Hex 时整段解错，解出来是乱码）。 */
+    
+
     var data;
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-    else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+    else { data = strictBytesIn(b, fmt); }
     if (data.length < 16) throw new Error('密文至少需 16 字节（前 16 字节是 IV）');
     var iv = data.subarray(0, 16), ct = data.subarray(16);
     var key = hexToBytes(k);

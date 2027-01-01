@@ -23,17 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* MAYO 界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_mayo.js（须先加载），本文件只做界面注册。
- * 参数集 MAYO-1：csk 24B / cpk 1456B / sig 464B。
- *
- * 验收依据（testscript/t_mayo_full.js，全部由官方参考实现实跑对照）：
- *   KeyGen —— 100 组 NIST KAT，cpk 逐字节一致
- *   Verify —— 100 组官方签名全部接受；六类篡改全部拒绝
- *   Sign   —— 确定性随机源下的签名与官方 dsign 输出逐字节一致
- *   反向验证 —— 把三处已修缺陷注回实现文件，三条断言全部抓到
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -56,17 +46,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = b.replace(/^0[xX]/, '').replace(/\s+/g, '');
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) {
@@ -80,7 +67,7 @@
     return new Uint8Array(0);
   };
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'mayo-keygen',
     name: 'MAYO 密钥生成（多变量签名）',
@@ -112,7 +99,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'mayo-sign',
     name: 'MAYO 签名（多变量签名）',
@@ -140,7 +127,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'mayo-verify',
     name: 'MAYO 验签（多变量签名）',

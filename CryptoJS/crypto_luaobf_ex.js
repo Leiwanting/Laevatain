@@ -23,28 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* crypto_luaobf_ex.js —— Lua 源码混淆：补充档位（第 182 批）
- *
- * 在 core 三档（lite/rename/pack）与 adv 七档之上再补三档，覆盖
- * 「常见 / 不常见 / 流行 / 不流行」里此前缺的几种：
- *   vm    指令分派：把整块 \ddd 字符串切成若干段乱序存放，运行期按取指表
- *         逐段取回、table.concat 拼回后再 load —— 典型的「取指-解码-执行」外观。
- *   env   元表间接环境：load 的第四参数挂一个 setmetatable 环境，
- *         所有全局读写都经 __index / __newindex 转发，源码里看不到直接全局名解析。
- *   mark  隐写水印：头部之后插入一行长注释，内含零宽字符（U+200B/U+200C）
- *         按位编码的 LsCT 指纹；视觉上是一行空注释，可由 decodeMark 还原。
- *
- * 三条硬约束（沿用 adv 的教训）：
- *   1. 不重建表达式、不重组控制流。code 只经 lex/emit 做词法压缩 + 保守重命名，
- *      然后整块封进字符串由运行期 load —— 作用域、vararg、goto、return 全部原样。
- *   2. 不用 printer。语句正文永远来自 O.emit，不存在「打印错了却自洽」。
- *   3. 全部变换确定性（固定 LCG 种子），不做 Math.random，验收可逐字节复现。
- *
- * 输出文件最前面固定两行 LsCT 署名，BOM / #! shebang 保留在署名之前。
- * 兼容性：只用 Lua 5.1+ 都有的 loadstring/load、table.concat、setmetatable；
- *         env 档的第四参数是 Lua 5.3 语义，若宿主忽略该参数，语义仍等价，
- *         只是元表层不生效（已在说明里注明，不伪装成更强的保证）。
- */
+
 (function (root) {
   'use strict';
 
@@ -64,7 +43,7 @@
   };
   var ZW0 = '\u200B', ZW1 = '\u200C';
 
-  /* ---------- 确定性洗牌（LCG，不用 Math.random） ---------- */
+  
   function shuffle(n, seed) {
     var a = [], i, s = seed >>> 0, t, j;
     for (i = 0; i < n; i++) a.push(i);
@@ -73,10 +52,10 @@
       j = s % (i + 1);
       t = a[i]; a[i] = a[j]; a[j] = t;
     }
-    return a;                       /* a[pos] = 该位置存放的原始段下标 */
+    return a;                       
   }
 
-  /* encStr 产出的字面体一定形如 '"' + ('\ddd' * k) + '"'，按 4 字符单元切段 */
+  
   function splitLit(lit, k) {
     var body = lit.slice(1, lit.length - 1);
     var units = Math.floor(body.length / 4);
@@ -91,7 +70,7 @@
   function wrapVM(lit) {
     var segs = splitLit(lit, 5), n = segs.length, perm = shuffle(n, 0x5A17), i;
     var inv = [], stored = [];
-    for (i = 0; i < n; i++) inv[i] = perm.indexOf(i) + 1;   /* 1-based */
+    for (i = 0; i < n; i++) inv[i] = perm.indexOf(i) + 1;   
     for (i = 0; i < n; i++) stored.push(segs[perm[i]]);
     return 'local _LsS={' + stored.join(',') + '}\n' +
            'local _LsP={' + inv.join(',') + '}\n' +
@@ -168,7 +147,7 @@
     return O.concat(head, O.l2b(body + '\n'));
   }
 
-  /* 链式覆盖：先 adv 后 ex，不认识的档位交回上一层 */
+  
   var orig = O.obfuscate;
   O.obfuscate = function (bytes, variant, label, seed) {
     if (EX.indexOf(variant) >= 0) return exObfuscate(bytes, variant, label);

@@ -23,38 +23,9 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* JOSE —— JWS（RFC 7515）/ JWE（RFC 7516）/ JWK（RFC 7517）/ JWA（RFC 7518）
- *
- * 官方测试向量来源（两条互相独立的链路）：
- *   1) RFC 7520《Examples of Protecting Content Using JSON Object Signing and Encryption (JOSE)》
- *      —— IETF 官方示例文档，逐章给出 plaintext / key(JWK) / generated(cek,iv,epk) / output(compact,json)。
- *      经 dahnielson/rfc7520（4.1 全套 RSA 私钥）与 panva/jose cookbook（JWE 12 条 + JWS 8 条）收录。
- *   2) 与 Node 的 Web Crypto 交叉比对。
- *
- * 覆盖：
- *   JWS  alg: HS256/384/512  RS256/384/512  PS256/384/512  ES256/384/512  EdDSA（Ed25519/Ed448）
- *   JWE  alg: dir  A128KW/A192KW/A256KW  A128GCMKW/A192GCMKW/A256GCMKW
- *             RSA1_5  RSA-OAEP  RSA-OAEP-256/384/512
- *             ECDH-ES  ECDH-ES+A128KW/+A192KW/+A256KW
- *             PBES2-HS256+A128KW / PBES2-HS384+A192KW / PBES2-HS512+A256KW
- *   JWE  enc: A128GCM/A192GCM/A256GCM
- *             A128CBC-HS256 / A192CBC-HS384 / A256CBC-HS512
- *             A128CBC+HS256 / A192CBC+HS384 / A256CBC+HS512（RFC 7518 早期名，等价于上面三个）
- *
- * ⚠ 六个由官方向量钉死、凭直觉极易写错的点：
- *   1) A128CBC-HS256 的 CEK 是 32 字节，前 16 是 MAC_KEY、后 16 是 ENC_KEY —— 不是「16 字节密钥」。
- *      认证标签是 HMAC 结果的【前半截】（HS256 取 16 字节），AAD 长度按【位】计、64 位大端。
- *   2) AES-CBC 的 AAD 不进 AES，只进 HMAC；且 AL 是 AAD 的位长度，不是字节长度。
- *   3) JWE 的 AAD 默认是 protected 的 base64url 原文（ASCII 字节），不是解码后的字节。
- *      存在 unprotected 头时，AAD = ASCII(protected_b64u || '.' || BASE64URL(unprotected_json))。
- *   4) PBES2 的 salt 是 ASCII(alg) || 0x00 || p2s 三段拼接，不是裸 p2s。
- *   5) ECDH-ES 的 ConcatKDF AlgorithmID：dir 模式用 enc 名，KW 模式用 alg 名（如 "ECDH-ES+A128KW"）。
- *      apu/apv 是 base64url 解码后的字节参与拼接，长度前缀是 4 字节大端【字节数】。
- *   6) Web Crypto 不支持 RSAES-PKCS1-v1_5 加密/解密（只支持 RSA-OAEP），
- *      所以 RSA1_5 的模幂与去填充是本模块自己用 BigInt 实现的。
- */
+
 (function () {
-  /* ---------------- Web Crypto 取用（浏览器与 Node 通吃） ---------------- */
+  
   function subtle() {
     var c = (typeof globalThis !== 'undefined') ? globalThis.crypto : null;
     if (c && c.subtle) return c.subtle;
@@ -67,7 +38,7 @@
     return new Uint8Array(require('crypto').randomBytes(n));
   }
 
-  /* ---------------- base64url ---------------- */
+  
   function b64uEnc(b) {
     b = b instanceof Uint8Array ? b : new Uint8Array(b);
     var s = '';
@@ -96,7 +67,7 @@
     return Buffer.from(b).toString('utf8');
   }
 
-  /* ---------------- BigInt 工具（RSA1_5 需要自己算模幂） ---------------- */
+  
   function biFromB64u(s) {
     var b = b64uDec(s), h = '0x';
     for (var i = 0; i < b.length; i++) h += ('0' + b[i].toString(16)).slice(-2);
@@ -119,16 +90,16 @@
     }
     return r;
   }
-  /* PKCS#1 v1.5 加密块解填充：0x00 0x02 || PS(非零,>=8) || 0x00 || M */
+  
   function rsa15Unpad(em) {
     if (em[0] !== 0x00 || em[1] !== 0x02) return null;
     var i = 2;
     while (i < em.length && em[i] !== 0x00) i++;
-    if (i < 2 + 8) return null;           /* PS 至少 8 字节 */
+    if (i < 2 + 8) return null;           
     if (i >= em.length) return null;
     return em.subarray(i + 1);
   }
-  function rsa15Pad(m, k) { /* k = 模长字节数 */
+  function rsa15Pad(m, k) { 
     if (m.length > k - 11) throw new Error('PKCS#1 v1.5：消息过长（模长 ' + k + ' 字节）');
     var ps = rnd(k - 3 - m.length), out = new Uint8Array(k), p = 0;
     out[p++] = 0x00; out[p++] = 0x02;
@@ -137,7 +108,7 @@
     out.set(m, p);
     return out;
   }
-  /* 用 JWK 里的 n/e/d 做裸 RSA（Web Crypto 不给 RSA1_5） */
+  
   function rsa15EncWithJwk(jwk, m) {
     var n = biFromB64u(jwk.n), e = biFromB64u(jwk.e);
     var k = b64uDec(jwk.n).length;
@@ -160,7 +131,7 @@
     return m;
   }
 
-  /* 剥掉私钥分量：RSA 去 d/p/q/dp/dq/qi，EC 去 d —— 加密/验签只能喂公钥 */
+  
   function rsaPubOf(j) {
     var o = {};
     ['kty', 'n', 'e', 'kid', 'use', 'alg'].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
@@ -172,7 +143,7 @@
     return o;
   }
 
-  /* ---------------- JWA 算法表 ---------------- */
+  
   var HASH_BITS = { S256: 256, S384: 384, S512: 512 };
   var JWS_ALGS = {
     HS256: { kind: 'hmac', hash: 'SHA-256' },
@@ -189,7 +160,7 @@
     ES512: { kind: 'ecdsa', hash: 'SHA-512', crv: 'P-521', klen: 66 },
     EdDSA: { kind: 'eddsa' }
   };
-  /* enc: [密钥总长(字节), AES-CBC 用? , HMAC 位数, 标签截断(字节)] */
+  
   var ENC_ALGS = {
     A128GCM: { klen: 16, mode: 'gcm', tag: 16 },
     A192GCM: { klen: 24, mode: 'gcm', tag: 16 },
@@ -211,7 +182,7 @@
     return s;
   }
 
-  /* ---------------- JWK → CryptoKey ---------------- */
+  
   function jwkToKey(jwk, alg) {
     var A = JWS_ALGS[alg];
     if (!A) throw new Error('未知 JWS 算法：' + alg);
@@ -224,8 +195,8 @@
       return subtle().importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: A.hash }, false, usages);
     }
     if (A.kind === 'rsapss') {
-      /* ⚠ RSA-PSS 走 RsaHashedImportParams，hash 是必填；漏了会报
-         "can not be converted to 'RsaHashedImportParams' because 'hash' is required" */
+      
+
       return subtle().importKey('jwk', rsaPubOf(jwk) && jwk.d ? jwk : rsaPubOf(jwk),
         { name: 'RSA-PSS', hash: A.hash, saltLength: parseInt(alg.slice(2), 10) / 8 }, false, usages);
     }
@@ -239,9 +210,6 @@
     throw new Error('未支持：' + alg);
   }
 
-  /* ================= JWS（RFC 7515） ================= */
-  /* 签名输入 = ASCII(BASE64URL(protected) || '.' || BASE64URL(payload))
-     b64:false（RFC 7797）时 payload 段直接用原始字节，不编码 */
   function jwsSignInput(protectedB64u, payloadBytes, b64) {
     var head = utf8(protectedB64u + '.');
     if (b64 === false) {
@@ -257,9 +225,8 @@
 
   async function jwsSign(alg, keyJwkOrSecret, protectedObj, payloadBytes, opts) {
     opts = opts || {};
-    /* ⚠ protected 的【编码结果】才是签名输入的一部分，键顺序与是否为空串都影响结果。
-       若调用方已持有官方编码（opts.protectedB64u），必须直接采用，不能重新序列化对象：
-       RFC 7520 §4.7「Protecting Content Only」的 protected 是空串，重序列化会得到 "e30"，签名全错。 */
+    
+
     var protectedB64u = opts.protectedB64u != null
       ? opts.protectedB64u
       : b64uEnc(utf8(JSON.stringify(protectedObj)));
@@ -279,7 +246,7 @@
             : A.kind === 'rsa15' ? { name: 'RSASSA-PKCS1-v1_5' }
               : { name: 'ECDSA', hash: A.hash },
         ck, input));
-      if (A.kind === 'ecdsa') { /* Web Crypto 已是 raw r||s，JWS 要的就是这个格式，无需转换 */ }
+      if (A.kind === 'ecdsa') {  }
     }
     return {
       protected: protectedB64u,
@@ -300,8 +267,8 @@
       var mk = await subtle().importKey('raw', kb, { name: 'HMAC', hash: A.hash }, false, ['verify']);
       return subtle().verify('HMAC', mk, b64uDec(sigB64u), input);
     }
-    /* ⚠ 验签一律走 jwkToKey()：RSASSA 需要 hash、ECDSA 需要 namedCurve、PSS 需要 saltLength，
-       三者的 importKey 参数各不相同，手工拼容易漏字段（这里踩过：rsa15 漏 hash、ecdsa 传成 hash 而非 namedCurve）。 */
+    
+
     var ck = await jwkToKey(keyJwkOrSecret, alg);
     return subtle().verify(
       A.kind === 'rsapss' ? { name: 'RSA-PSS', saltLength: parseInt(alg.slice(2), 10) / 8 }
@@ -311,17 +278,6 @@
       ck, b64uDec(sigB64u), input);
   }
 
-  /* ================= JWE 密钥管理（alg） ================= */
-  /* Concat KDF（NIST SP 800-56A 的 JOSE 变体，RFC 7518 §4.6.2）
-   *
-   * ⚠ 这里有两处极易写错、且写错了不会报错只会「解不出 CEK」的地方，由 RFC 7520 §5.4/§5.5 钉死：
-   *   1) SuppPubInfo 是 keydatalen 的【4 字节裸值】，【不带】长度前缀。
-   *      它不像 AlgorithmID / PartyUInfo / PartyVInfo 那样是 length||data 结构。
-   *      我最初给它加了长度前缀，结果 8 种参数组合全部对不上官方 CEK。
-   *   2) SuppPrivInfo 是「缺席」（absent），不是「长度为 0 的空段」—— 连 4 字节的 0 都不能追加。
-   *      多追加一段 0x00000000 会让摘要完全不同。
-   *   正确布局：Counter(4) || Z || len+AlgorithmID || len+PartyUInfo || len+PartyVInfo || keydatalen(4 裸)
-   */
   function concatKdf(z, algId, apuB, apvB, keydatalen) {
     var parts = [];
     function prep(b) {
@@ -346,7 +302,7 @@
     return new Uint8Array(d).subarray(0, s.outBytes);
   }
 
-  /* 生成 CEK 或对 CEK 做包装 → 返回 { encryptedKey, epk } */
+  
   async function wrapKey(alg, enc, keyJwk, cek, gen) {
     gen = gen || {};
     var E = encSpec(enc);
@@ -356,7 +312,7 @@
       var kek = keyJwk.k ? b64uDec(keyJwk.k) : null;
       if (!kek) throw new Error(alg + ' 需要 oct 密钥（JWK 含 k）');
       var kk = await subtle().importKey('raw', kek, { name: 'AES-KW' }, false, ['wrapKey']);
-      /* ⚠ importKey 的 usages 不能是空数组（Node 报 "Usages cannot be empty"），给一个最小可用的 usage */
+      
       var ck = await subtle().importKey('raw', cek, { name: 'AES-GCM' }, true, ['encrypt']);
       var wrapped = new Uint8Array(await subtle().wrapKey('raw', ck, kk, { name: 'AES-KW' }));
       return { encryptedKey: wrapped };
@@ -366,7 +322,7 @@
       var iv = gen.iv ? (typeof gen.iv === 'string' ? b64uDec(gen.iv) : gen.iv) : rnd(12);
       var kk2 = await subtle().importKey('raw', kek2, { name: 'AES-GCM' }, false, ['encrypt']);
       var ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, kk2, cek));
-      /* Web Crypto 的 GCM 输出尾部 16 字节就是 tag */
+      
       return { encryptedKey: ct.subarray(0, ct.length - 16), tag: ct.subarray(ct.length - 16), iv: iv };
     }
     if (alg === 'RSA1_5') {
@@ -375,8 +331,8 @@
     }
     if (alg.indexOf('RSA-OAEP') === 0) {
       var h = alg === 'RSA-OAEP' ? 'SHA-1' : alg === 'RSA-OAEP-256' ? 'SHA-256' : alg === 'RSA-OAEP-384' ? 'SHA-384' : 'SHA-512';
-      /* ⚠ 加密只用公钥：官方向量给的 JWK 常含 d（完整私钥），直接 import 成 encrypt 会报
-         "Unsupported key usage for an RSA-OAEP key"，必须先剥掉私钥分量 */
+      
+
       var pk = await subtle().importKey('jwk', rsaPubOf(keyJwk), { name: 'RSA-OAEP', hash: h }, false, ['encrypt']);
       var ek = new Uint8Array(await subtle().encrypt({ name: 'RSA-OAEP' }, pk, cek));
       return { encryptedKey: ek };
@@ -384,10 +340,8 @@
     if (alg.indexOf('PBES2') === 0) {
       var m = /^PBES2-(HS(?:256|384|512))\+(A(?:128|192|256)KW)$/.exec(alg);
       if (!m) throw new Error('未知 PBES2 变体：' + alg);
-      /* ⚠ p2s 在 JWE header 里是 base64url 【字符串】，拼进 PBKDF2 salt 前必须先解码成字节。
-         直接把字符串塞进 Uint8Array.set 会静默写入 NaN→0，派生出的 KEK 与官方完全不同，
-         而 ct/tag/iv 全都对得上，极易误判成「只是 encrypted_key 随机」。
-         解密侧（unwrapKey）本来就走 b64uDec(hdr.p2s)，所以这个 bug 只在加密侧暴露。 */
+      
+
       var p2s = gen.p2s ? (typeof gen.p2s === 'string' ? b64uDec(gen.p2s) : gen.p2s) : rnd(16);
       var p2c = gen.p2c || 4096;
       var dkLen = parseInt(m[2].slice(1, 4), 10) / 8;
@@ -418,10 +372,8 @@
       var pub = await subtle().importKey('jwk', ecPubOf(recipientJwk), { name: 'ECDH', namedCurve: crv }, false, []);
       var bits = await subtle().deriveBits({ name: 'ECDH', public: pub }, ephPriv, crv === 'P-521' ? 528 : crv === 'P-384' ? 384 : 256);
       var z = new Uint8Array(bits);
-      /* ⚠ AlgorithmID 的取值规则由 RFC 7520 §5.4/§5.5 钉死，凭直觉极易写反：
-         ECDH-ES（direct）      → 用 enc 名（如 "A128CBC-HS256"）
-         ECDH-ES+AxxxKW         → 用【完整的 alg 名】（如 "ECDH-ES+A128KW"），不是 "A128KW"！
-         我最初写成 kwAlg（去掉 ECDH-ES+ 前缀的部分），导致派生的 KEK 完全对不上官方 CEK。 */
+      
+
       var algId = utf8(kwAlg ? alg : enc);
       var keydatalen = kwAlg ? parseInt(kwAlg.slice(1, 4), 10) : (E.klen * 8);
       var dk2 = await concatKdfOut(z, algId, gen.apu ? b64uDec(gen.apu) : null, gen.apv ? b64uDec(gen.apv) : null, keydatalen);
@@ -434,7 +386,7 @@
     throw new Error('暂不支持的 alg：' + alg);
   }
 
-  /* 解出 CEK */
+  
   async function unwrapKey(alg, enc, keyJwk, encryptedKey, hdr) {
     var E = encSpec(enc);
     if (alg === 'dir') {
@@ -490,7 +442,7 @@
       var priv = await subtle().importKey('jwk', keyJwk, { name: 'ECDH', namedCurve: crv2 }, false, ['deriveBits']);
       var bits2 = await subtle().deriveBits({ name: 'ECDH', public: ephPub }, priv, crv2 === 'P-521' ? 528 : crv2 === 'P-384' ? 384 : 256);
       var z2 = new Uint8Array(bits2);
-      var algId2 = utf8(kwAlg2 ? alg : enc);   /* 同 wrapKey：KW 分支用完整 alg 名 */
+      var algId2 = utf8(kwAlg2 ? alg : enc);   
       var keydatalen2 = kwAlg2 ? parseInt(kwAlg2.slice(1, 4), 10) : (E.klen * 8);
       var dk3 = await concatKdfOut(z2, algId2, hdr.apu ? b64uDec(hdr.apu) : null, hdr.apv ? b64uDec(hdr.apv) : null, keydatalen2);
       if (!kwAlg2) return dk3;
@@ -501,23 +453,23 @@
     throw new Error('暂不支持的 alg：' + alg);
   }
 
-  /* ================= 内容加密 ================= */
+  
   async function encContent(E, cek, iv, plaintext, aadBytes) {
     if (E.mode === 'gcm') {
       var k = await subtle().importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
       var ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv, additionalData: aadBytes, tagLength: E.tag * 8 }, k, plaintext));
       return { ciphertext: ct.subarray(0, ct.length - E.tag), tag: ct.subarray(ct.length - E.tag) };
     }
-    /* AES-CBC-HMAC（RFC 7518 §5.2）：cek 前一半 MAC_KEY，后一半 ENC_KEY */
+    
     var half = cek.length / 2;
     var macKey = cek.subarray(0, half), encKey = cek.subarray(half);
     var mk = await subtle().importKey('raw', macKey, { name: 'HMAC', hash: E.hash }, false, ['sign']);
     var ek = await subtle().importKey('raw', encKey, { name: 'AES-CBC' }, false, ['encrypt']);
     var ct2 = new Uint8Array(await subtle().encrypt({ name: 'AES-CBC', iv: iv }, ek, plaintext));
-    /* AL = AAD 的位长度（64 位大端） */
+    
     var al = new Uint8Array(8);
     var bits = aadBytes.length * 8;
-    /* 用浮点安全写法写 64 位大端 */
+    
     var hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
     for (var i = 0; i < 4; i++) { al[i] = (hi >>> (24 - i * 8)) & 255; al[4 + i] = (lo >>> (24 - i * 8)) & 255; }
     var total = aadBytes.length + iv.length + ct2.length + al.length;
@@ -538,9 +490,8 @@
     }
     var half = cek.length / 2;
     var macKey = cek.subarray(0, half), encKey = cek.subarray(half);
-    /* ⚠ RFC 7518 §5.2.2 规定认证标签是 HMAC 结果的【前一半】（HS256 取 16 字节）。
-       但 Web Crypto 的 subtle.verify 要求 signature 是完整的 HMAC 输出，
-       直接把 16 字节截断值交给 verify 会恒返回 false —— 必须自己算出完整 HMAC 再比对前一半。 */
+    
+
     var mk = await subtle().importKey('raw', macKey, { name: 'HMAC', hash: E.hash }, false, ['sign']);
     var al = new Uint8Array(8);
     var bits = aadBytes.length * 8;
@@ -554,14 +505,14 @@
     var fullTag = new Uint8Array(await subtle().sign('HMAC', mk, buf));
     var want = fullTag.subarray(0, E.mac);
     var same = want.length === tag.length;
-    /* 常数时间：不提前 break，避免按首个不匹配位置泄漏时序 */
+    
     if (same) { var _d = 0; for (var q = 0; q < want.length; q++) _d |= want[q] ^ tag[q]; same = (_d === 0); }
     if (!same) throw new Error('认证标签校验失败（密文或 AAD 被篡改）');
     var ek = await subtle().importKey('raw', encKey, { name: 'AES-CBC' }, false, ['decrypt']);
     return new Uint8Array(await subtle().decrypt({ name: 'AES-CBC', iv: iv }, ek, ciphertext));
   }
 
-  /* zip:DEF（RFC 7516 §4.1.3）：明文先 DEFLATE 再加密。读写两侧都要支持，否则 §5.9 会解出压缩垃圾。 */
+  
   async function deflateRaw(b) {
     if (typeof CompressionStream === 'function') {
       var cs = new CompressionStream('deflate-raw');
@@ -579,29 +530,19 @@
     return new Uint8Array(require('zlib').inflateRawSync(Buffer.from(b)));
   }
 
-  /* AAD = ASCII(BASE64URL(protected)) [+ '.' + BASE64URL(JWE AAD)]
-   *
-   * ⚠ unprotected header 【不进】AAD —— 这正是 RFC 7520 §5.11「Protecting Specific Header Fields」
-   *   的全部意义：想受完整性保护的字段放 protected，不想受保护的放 unprotected。
-   *   若把 unprotected 也拼进 AAD，等于把「不保护」变成了「保护」，与官方向量直接冲突
-   *   （§5.11 / §5.12 两条向量会立刻认证失败，这里踩过）。
-   *   §5.12 连 protected 都是空串，此时 AAD 就是空字节串。
-   */
   function buildAad(protectedB64u, unprotected, externalAad) {
     var s = protectedB64u;
     if (externalAad != null && externalAad.length) s += '.' + b64uEnc(externalAad);
     return utf8(s);
   }
 
-  /* ================= 对外：JWE 加密/解密 ================= */
+  
   async function jweEncrypt(opts) {
     var alg = opts.alg, enc = opts.enc, keyJwk = opts.key;
     var E = encSpec(enc);
     var protectedObj = Object.assign({ alg: alg, enc: enc }, opts.protected || {});
     var unprotected = opts.unprotected || null;
-    /* 若 alg 需要头字段（apu/apv/epk/p2s/p2c/iv/tag），先放到 unprotected */
-    /* ⚠ dir（直接加密）模式下 CEK 就是密钥本身，不存在「随机生成 CEK」这回事。
-       这里若仍 rnd()，加密结果会与官方不一致（RFC 7520 §5.6 暴露）。 */
+
     var cek = alg === 'dir' && !(opts.cek)
       ? b64uDec(keyJwk.k)
       : (opts.cek ? (typeof opts.cek === 'string' ? b64uDec(opts.cek) : opts.cek) : rnd(E.klen));
@@ -614,16 +555,15 @@
     if (w.p2s) { hdr.p2s = b64uEnc(w.p2s); hdr.p2c = w.p2c; }
     protectedObj = Object.assign({}, protectedObj, opts.protectedExtra || {});
     if (hdr.epk || hdr.iv || hdr.tag || hdr.p2s) {
-      /* epk/apu/apv/p2s/p2c 属 per-recipient，放 unprotected；GCMKW 的 iv/tag 也在此 */
+      
       unprotected = Object.assign({}, unprotected, {
         epk: hdr.epk, iv: hdr.iv, tag: hdr.tag, p2s: hdr.p2s, p2c: hdr.p2c,
         apu: (opts.generated || {}).apu, apv: (opts.generated || {}).apv
       });
       Object.keys(unprotected).forEach(function (k) { if (unprotected[k] == null) delete unprotected[k]; });
     }
-    /* ⚠ protected 的 JSON 键顺序会改变 base64url，进而改变 AAD 与整个输出。
-       要字节级复现 RFC 7520 的 compact，必须用官方给出的编码（opts.protectedB64u），
-       不能拿对象重新序列化——官方的顺序是 alg,kid,enc，而 Object.assign 会排成 alg,enc,kid。 */
+    
+
     var protectedB64u = opts.protectedB64u != null
       ? opts.protectedB64u
       : b64uEnc(utf8(JSON.stringify(protectedObj)));
@@ -642,11 +582,11 @@
     var parts = String(compact).trim().split('.');
     if (parts.length !== 5) throw new Error('JWE Compact 必须是 5 段（收到 ' + parts.length + ' 段）');
     var protectedB64u = parts[0];
-    /* ⚠ protected 段允许是【空串】（RFC 7520 §5.12「Protecting Content Only」），
-       此时 alg/enc 全在 unprotected header 里，JSON.parse('') 会崩，必须先判空。 */
+    
+
     var protectedObj = protectedB64u ? JSON.parse(utf8d(b64uDec(protectedB64u))) : {};
     var unprotected = opts.unprotected || null;
-    /* ⚠ alg/enc 可能只出现在 unprotected header（§5.11 把 alg/kid 放 unprotected、只把 enc 放 protected） */
+    
     var alg = protectedObj.alg || (unprotected && unprotected.alg) || (opts.header && opts.header.alg);
     var enc = protectedObj.enc || (unprotected && unprotected.enc) || (opts.header && opts.header.enc);
     if (!alg) throw new Error('缺少 alg（protected 与 unprotected 中都没有）');
@@ -668,7 +608,7 @@
     return { plaintext: pt, protected: protectedObj, cek: cek };
   }
 
-  /* ================= 导出 ================= */
+  
   var API = {
     b64uEnc: b64uEnc, b64uDec: b64uDec, utf8: utf8, utf8d: utf8d,
     JWS_ALGS: JWS_ALGS, ENC_ALGS: ENC_ALGS, ENC_ALIAS: ENC_ALIAS, encSpec: encSpec,
@@ -682,12 +622,6 @@
   if (typeof global !== 'undefined') global.JOSE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 
-  /* ================= 注册到界面（浏览器里 reg 由主逻辑提供） =================
-   * 交互约定：加密 = 生成/签名，解密 = 解析/验签。
-   *   jose-jws  密钥=签名密钥 JWK（或 oct 的 k），参数=alg；加密出 compact，解密还原原文并验签
-   *   jose-jwe  密钥=收件人 JWK（或 PBES2 的口令），参数=alg/enc；加密出 compact，解密还原明文
-   *   jose-jwk  密钥=任意 JWK；加密=解析并输出字段与指纹，解密=校验 JWK 结构
-   */
   if (typeof reg === 'function') {
 
     reg({
@@ -701,7 +635,7 @@
         var key;
         var ks = String(k).trim();
         if (ks.charAt(0) === '{') { try { key = JSON.parse(ks); } catch (e) { throw new Error('密钥不是合法 JSON：' + e.message); } }
-        else key = ks;   /* 裸共享密钥字符串 */
+        else key = ks;   
         var r = await jwsSign(alg, key, prot, b);
         return r.compact;
       },

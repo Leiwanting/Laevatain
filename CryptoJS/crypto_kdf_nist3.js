@@ -23,25 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * NIST SP 800-56A（单步 KDF，5.8.1）/ SP 800-56C（两步 KDF）/
- * TLS PRF（TLS 1.0-1.1，RFC 5246 §5 的 MD5⊕SHA-1 双 PRF）/
- * TLS 1.2 PRF（RFC 5246 §5，单哈希 P_hash）/ ANSI X9.42 PRF
- * ------------------------------------------------------------
- * 语义逐行对照 Botan 2.19.5 官方 C++ 源码：
- *   src/lib/kdf/sp800_56a/sp800_56a.cpp
- *   src/lib/kdf/sp800_56c/sp800_56c.cpp
- *   src/lib/kdf/prf_tls/prf_tls.cpp
- *   src/lib/kdf/prf_x942/prf_x942.cpp
- * 向量：src/tests/data/kdf/{sp800_56a,sp800_56c,tls_prf,x942_prf}.vec
- *
- * 【三个极易写反的地方，均已按官方源码确认】
- * 1) SP800-56A 的计数 counter 从 1 起，以【4 字节大端】参与，
- *    顺序是 counter ‖ secret ‖ label（不是 label 在前）。
- * 2) SP800-56A 的 Hash 变体【忽略 salt】（官方源码 BOTAN_UNUSED(salt)）；
- *    HMAC 变体才把 salt 当 HMAC 密钥，且 salt 为空时等价于零长度密钥。
- * 3) SP800-56C 的展开步 salt 传【空】（nullptr,0），不是沿用提取步的 salt。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -85,7 +67,7 @@
   }
   function hexB(s) {
     s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
     return o;
@@ -94,7 +76,7 @@
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) return new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     return G('strToBytes')(String(b === undefined || b === null ? '' : b));
   }
-  /* 解析 "SHA-256,32,hmac" 这类逗号参数 */
+  
   function p3(p, d1, d2, d3) {
     var a = String(p === undefined || p === null ? '' : p).split(',').map(function (x) { return x.trim(); });
     return [a[0] || d1, a[1] || d2, a[2] || d3];
@@ -104,8 +86,8 @@
     for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
     return s;
   }
-  /* 输入内容一律按【Hex 文本】解析；若传来的是字节数组先转 hex，
-   * 不能直接 String(Uint8Array)——那会得到 "233,154,143" 这种逗号串。 */
+  
+
   function inHex(b) {
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) {
       var u = new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
@@ -114,7 +96,7 @@
     return hexB(b);
   }
 
-  /* ---- SP 800-56A：counter(4B BE) ‖ secret ‖ label，逐轮取摘要拼接 ---- */
+  
   function sp56a(secret, label, salt, outLen, hn, useHmac) {
     var dl = HLEN[hn];
     if (!dl) throw new Error('不支持的哈希：' + hn);
@@ -129,10 +111,6 @@
     return out;
   }
 
-  /* ---- SP 800-108 Feedback 模式（SP800-56C 的展开步用的就是它） ----
-   * 每轮输入 = prev ‖ BE32(counter) ‖ label ‖ 0x00 ‖ ctx ‖ BE32(输出位数)
-   * salt 的前 prf_len 字节当 IV（不足 prf_len 则没有 IV），其余当 ctx。
-   * 本轮输出【整体】作为下一轮的 prev（不是截断后的部分）。 */
   function sp108fb(secret, label, salt, outLen, hn) {
     var prfLen = HLEN[hn];
     var ivLen = salt.length >= prfLen ? prfLen : 0;
@@ -148,16 +126,12 @@
     return out;
   }
 
-  /* ---- SP 800-56C：提取 = HMAC(salt, Z)；展开 = SP800-108 Feedback ----
-   * 【极易写错】展开步不是 SP800-56A！Botan 在 kdf.cpp 里构造的是
-   *   SP800_56C(mac, kdf_create_mac_or_hash<SP800_108_Feedback>(...))，
-   * 且展开步的 salt 传【空】（nullptr,0）。 */
   function sp56c(secret, salt, label, outLen, hn) {
     var kdk = HM(hn, salt, secret);
     return sp108fb(kdk, label, new Uint8Array(0), outLen, hn);
   }
 
-  /* ---- P_hash：A(0)=seed，A(i)=HMAC(A(i-1))，输出块 = HMAC(A(i)‖seed) ---- */
+  
   function pHash(macName, secret, seed, outLen) {
     var out = new Uint8Array(outLen), A = seed, off = 0, h, n, i;
     while (off < outLen) {
@@ -170,7 +144,7 @@
     return out;
   }
 
-  /* ---- TLS 1.0/1.1 PRF：secret 均分两半，MD5 与 SHA-1 的 P_hash 逐字节异或 ---- */
+  
   function tlsPrfOld(secret, label, seed, outLen) {
     var half = Math.floor((secret.length + 1) / 2);
     var S1 = secret.subarray(0, half);
@@ -183,19 +157,19 @@
     return o;
   }
 
-  /* ---- X9.42 PRF：SHA-1(secret ‖ DER(SEQUENCE{...}))，counter 从 1 起 ---- */
+  
   function derLen(n) {
     if (n < 128) return [n];
     if (n < 256) return [0x81, n];
     return [0x82, (n >> 8) & 255, n & 255];
   }
-  /* 注意：content 可能是 Uint8Array，Array.concat 遇到非数组参数会把它当成
-   *【单个元素】塞进去（而不是展开），拼出的 DER 就全是错的。统一转成普通数组。 */
+  
+
   function tlv(tag, content) { var c = Array.from(content); return [tag].concat(derLen(c.length), c); }
   function x942Int(n) { return tlv(0x04, [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]); }
   var OID_DER = {
-    'des3': [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x09, 0x10, 0x03, 0x06], /* 1.2.840.113549.1.9.16.3.6 */
-    '3.7': [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x09, 0x10, 0x03, 0x07]  /* 1.2.840.113549.1.9.16.3.7 */
+    'des3': [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x09, 0x10, 0x03, 0x06], 
+    '3.7': [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x09, 0x10, 0x03, 0x07]  
   };
   function x942(oid, secret, label, salt, outLen) {
     var inb = cat(label, salt);
@@ -210,8 +184,6 @@
     }
     return out;
   }
-
-  /* ============ 条目 ============ */
 
   push({
     id: 'sp800-56a', name: 'SP 800-56A 单步 KDF', group: '单向哈希',
@@ -295,8 +267,6 @@
     }
   });
 
-  /* 暴露内核给「口令派生（KDF）」下拉框复用：
-     口令当 secret、Salt 框当 salt，label 固定为空（与界面默认一致）。 */
   if (typeof window !== 'undefined') {
     window.KDFX = window.KDFX || {};
     window.KDFX.sp56a = function (secret, salt, outLen, hn) { return sp56a(secret, new Uint8Array(0), salt, outLen, hn || 'SHA-256', true); };

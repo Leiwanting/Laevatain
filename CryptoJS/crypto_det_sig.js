@@ -23,38 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 确定性签名（RFC 6979）+ TLS 1.3 HKDF-Expand-Label + KDF1-18033
- *   + GOST R 34.10-2001
- * ------------------------------------------------------------
- * 本文件自包含 SHA-1 / SHA-256 / SHA-512（避免依赖脚本加载顺序），
- * 三者的已知向量自检放在文件末尾的 selftest（见 t_det.js）。
- *
- *  1) kdf1-18033  ISO 18033-2 KDF1
- *     K = Hash(secret || BE32(counter) || label || salt)，counter 从 0 起
- *     向量：Botan 2.19.5 src/tests/data/kdf/kdf1_iso18033.vec（ISO C.5.1 / C.5.3）
- *
- *  2) hkdf-expand-label  TLS 1.3（RFC 8446 §7.1）
- *     HkdfLabel = BE16(L) || u8(len(label)) || label || u8(len(ctx)) || ctx
- *     out = HKDF-Expand(PRK, info=HkdfLabel, L)
- *     向量：Botan hkdf_label.vec（BoringSSL Go 版生成）
- *     注意：Botan 口径下 label 参数本身不含 "tls13 " 前缀，本条目原样使用。
- *
- *  3) ecdsa-det-* / dsa-det  RFC 6979 确定性 nonce
- *     向量：Botan dsa_rfc6979.vec（RFC 6979 A.2.x，SHA-1/256/512）
- *
- *  4) gost3410-2001  GOST R 34.10-2001（RFC 5832）
- *     e = 小端解析(摘要) mod q；C = k·G；r = C.x mod q；s = (r·x + k·e) mod q
- *     序列化 = s || r，各 32 字节大端
- *     向量：Botan gost_3410_sign.vec（RFC 5283 参数集）
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
   function G(n) { return (typeof window !== 'undefined' ? window : globalThis)[n]; }
   var push = (typeof reg === 'function') ? reg : function (o) { ALGOS.push(o); };
 
-  /* ---------------- 自包含哈希 ---------------- */
+  
   var K256 = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
 0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
 0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
@@ -211,7 +187,7 @@
     s = String(s === undefined || s === null ? '' : s).replace(/\s+/g, '');
     if (s.slice(0, 2).toLowerCase() === '0x') s = s.slice(2);
     if (!/^[0-9a-fA-F]*$/.test(s)) return new Uint8Array(0);
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
     return o;
@@ -284,7 +260,7 @@ var CURVES_DET = {
     gy: BigInt('0x011839296A789A3BC0045C8A5FB42C7D1BD998F54449579B446817AFBD17273E662C97EE72995EF42640C550B9013FAD0761353C7086A272C24088BE94769FD16650')
   }
 };
-  /* 通用素数域 EC（仿射，BigInt）：避免依赖 CURVES 的加载时机 */
+  
   function ecAdd(C, P1, P2) {
     if (P1 === null) return P2; if (P2 === null) return P1;
     var p = C.p, x1 = P1[0], y1 = P1[1], x2 = P2[0], y2 = P2[1], l;
@@ -300,7 +276,7 @@ var CURVES_DET = {
     return R;
   }
 
-  /* ---- 自包含大数工具（不依赖 crypto_core 的加载时机） ---- */
+  
   function bmod(v, m) { v = BigInt(v) % BigInt(m); return v < 0n ? v + BigInt(m) : v; }
   function bpow(b, e, m) {
     b = bmod(b, m); e = BigInt(e); m = BigInt(m);
@@ -308,7 +284,7 @@ var CURVES_DET = {
     while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e >>= 1n; }
     return r;
   }
-  function binv(a, m) {           /* 扩展欧几里得 */
+  function binv(a, m) {           
     a = bmod(a, m); m = BigInt(m);
     var old_r = a, r = m, old_s = 1n, s = 0n, q, t;
     while (r !== 0n) {
@@ -328,18 +304,12 @@ var CURVES_DET = {
     n = BigInt(n);
     if (n <= 1n) return 0n;
     var bytes = (n.toString(2).length >> 3) + 8;
-    var buf = new Uint8Array(bytes), i, v = 0n;
-    var gc = (typeof globalThis !== 'undefined') ? globalThis : {};
-    if (gc.crypto && gc.crypto.getRandomValues) gc.crypto.getRandomValues(buf);
-    else if (typeof require === 'function') {
-      try { buf.set(require('crypto').randomBytes(bytes)); }
-      catch (e) { for (i = 0; i < bytes; i++) buf[i] = Math.floor(Math.random() * 256); }
-    } else for (i = 0; i < bytes; i++) buf[i] = Math.floor(Math.random() * 256);
+    var buf = lsctRandomBytes(bytes), i, v = 0n;
     for (i = 0; i < bytes; i++) v = (v << 8n) | BigInt(buf[i]);
     return v % n;
   }
 
-  /* ================= 1) KDF1-18033（ISO 18033-2） ================= */
+  
   function kdf1_18033(secret, outLen, hn, label, salt) {
     var hf = HASH[hn], out = new Uint8Array(0), c = 0;
     label = label || new Uint8Array(0); salt = salt || new Uint8Array(0);
@@ -362,7 +332,7 @@ var CURVES_DET = {
     }
   });
 
-  /* ================= 2) TLS 1.3 HKDF-Expand-Label ================= */
+  
   function hkdfExpand(prk, info, L, hn) {
     var t = new Uint8Array(0), o = new Uint8Array(0), i = 1;
     while (o.length < L) { t = hmacB(hn, prk, cat(t, info, new Uint8Array([i & 255]))); o = cat(o, t); i++; }
@@ -388,7 +358,7 @@ var CURVES_DET = {
     }
   });
 
-  /* ================= 3) RFC 6979 确定性签名 ================= */
+  
   var DSA_DEF_P = '86F5CA03DCFEB225063FF830A0C769B9DD9D6153AD91D7CE27F787C43278B447E6533B86B18BED6E8A48B784A14C252C5BE0DBF60B86D6385BD2F12FB763ED8873ABFD3F5BA2E0A8C0A59082EAC056935E529DAF7C610467899C77ADEDFC846C881870B7B19B2B58F9BE0521A17002E3BDD6B86685EE90B3D9A1B02B782B1779';
   var DSA_DEF_Q = '996F967F6C8E388D9E28D01E205FBA957A5698B1';
   var DSA_DEF_G = '07B0F92546150B62514BB771E2A0C0CE387F03BDA6C56B505209FF25FD3C133D89BBCD97E904E09114D9A7DEFDEADFC9078EA544D2E401AEECC40BB9FBBF78FD87995A10A1C27CB7789B594BA7EFB5C4326A9FE59A070E136DB77175464ADCA417BE5DCE2F40D10A46A3A3943F26AB7FD9C0398FF8C76EE0A56826A8A88F1DBD';
@@ -434,7 +404,7 @@ var CURVES_DET = {
     });
   });
 
-  /* ================= 4) GOST R 34.10-2001 ================= */
+  
   var GP = BigInt('0x8000000000000000000000000000000000000000000000000000000000000431');
   var GA = 0x7n;
   var GQ = BigInt('0x8000000000000000000000000000000150FE8A1892976154C59CFC193ACCF5B3');
@@ -459,7 +429,7 @@ var CURVES_DET = {
     }
   });
 
-  /* ---------- 哈希自检：SHA-1/256/512 的已知值 ---------- */
+  
   if (typeof globalThis !== 'undefined') {
     globalThis.__DETSIG_SELFTEST = function () {
       var t = [

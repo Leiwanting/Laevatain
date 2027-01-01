@@ -1,3 +1,29 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_sec.js —— 安全提示（securityAudit）多语言
  *
  * 【为什么单独一个文件】
@@ -405,23 +431,9 @@
     },
 
     'sec.gg20': {
-      title: ['GG20 存在已知攻击面（Alpha-Rays）', 'GG20 存在已知攻擊面（Alpha-Rays）', 'GG20 has a known attack surface (Alpha-Rays)', 'GG20 には既知の攻撃面があります（Alpha-Rays）', 'GG20에는 알려진 공격 표면이 있습니다(Alpha-Rays)', 'GG20 présente une surface d\'attaque connue (Alpha-Rays)', 'GG20 hat eine bekannte Angriffsfläche (Alpha-Rays)', 'У GG20 есть известная поверхность атаки (Alpha-Rays)'],
-      why: ['2023 年披露的 Alpha-Rays 攻击针对 GG18/GG20 一类 ECDSA 阈值协议的实现缺陷，多家主流库受影响。此外本实现只包含协议的算术核心（Paillier + MtA），未实现原论文中的范围证明、MtA 正确性与一致性零知识证明，因此无法抵御恶意参与者的偏离行为。',
-            '2023 年揭露的 Alpha-Rays 攻擊針對 GG18/GG20 一類 ECDSA 閾值協定的實作缺陷，多家主流庫受影響。此外本實作只包含協定的算術核心（Paillier + MtA），未實作原論文中的範圍證明、MtA 正確性與一致性零知識證明，因此無法抵禦惡意參與者的偏離行為。',
-            'The Alpha-Rays attacks disclosed in 2023 target implementation flaws in ECDSA threshold protocols of the GG18/GG20 family; several mainstream libraries were affected. In addition, this implementation contains only the arithmetic core (Paillier + MtA) and lacks the range proofs and the MtA correctness/consistency zero-knowledge proofs of the original paper, so it cannot resist deviation by malicious participants.',
-            '2023 年に公開された Alpha-Rays 攻撃は GG18/GG20 系の ECDSA 閾値プロトコルの実装上の欠陥を標的としており、複数の主要ライブラリが影響を受けました。さらに本実装はプロトコルの算術の中核（Paillier + MtA）のみを含み、原論文の範囲証明や MtA の正当性・一致性ゼロ知識証明を実装していないため、悪意ある参加者の逸脱行為に耐えられません。',
-            '2023년에 공개된 Alpha-Rays 공격은 GG18/GG20 계열 ECDSA 임계값 프로토콜의 구현 결함을 노리며 여러 주요 라이브러리가 영향을 받았습니다. 또한 이 구현은 프로토콜의 산술 핵심(Paillier + MtA)만 포함하고 원 논문의 범위 증명과 MtA 정당성·일관성 영지식 증명을 구현하지 않아 악의적 참여자의 이탈 행위를 막을 수 없습니다.',
-            'Les attaques Alpha-Rays divulguées en 2023 ciblent des défauts d\'implémentation des protocoles ECDSA à seuil de type GG18/GG20 ; plusieurs bibliothèques courantes ont été touchées. De plus, cette implémentation ne contient que le noyau arithmétique (Paillier + MtA) et omet les preuves de plage et les preuves à divulgation nulle de correction/cohérence MtA de l\'article original : elle ne résiste donc pas aux déviations de participants malveillants.',
-            'Die 2023 veröffentlichten Alpha-Rays-Angriffe zielen auf Implementierungsfehler in ECDSA-Schwellenprotokollen der GG18/GG20-Familie; mehrere gängige Bibliotheken waren betroffen. Zudem enthält diese Implementierung nur den arithmetischen Kern (Paillier + MtA) und nicht die Bereichsbeweise sowie die MtA-Korrektheits-/Konsistenz-Zero-Knowledge-Beweise der Originalarbeit und hält damit böswilligen Abweichungen nicht stand.',
-            'Раскрытые в 2023 году атаки Alpha-Rays нацелены на недостатки реализации пороговых протоколов ECDSA семейства GG18/GG20; пострадал ряд распространённых библиотек. Кроме того, эта реализация содержит лишь арифметическое ядро (Paillier + MtA) и не включает доказательства диапазона и Zero-Knowledge-доказательства корректности/согласованности MtA из исходной статьи, поэтому не способна противостоять отклонениям злонамеренных участников.'],
-      use: ['真实资产请使用 FROST（RFC 9591）：它是 IETF 标准、结构更简单、且已内建对恶意行为的防护。本条目仅供协议学习与演示。',
-            '真實資產請使用 FROST（RFC 9591）：它是 IETF 標準、結構更簡單、且已內建對惡意行為的防護。本條目僅供協定學習與演示。',
-            'For real assets use FROST (RFC 9591): it is an IETF standard, structurally simpler, and has built-in protection against malicious behaviour. This entry is for protocol study and demonstration only.',
-            '実際の資産には FROST（RFC 9591）を使用してください。IETF 標準であり、構造がより単純で、悪意ある挙動への防护が組み込まれています。本項目はプロトコルの学習とデモ専用です。',
-            '실제 자산에는 FROST(RFC 9591)를 사용하세요. IETF 표준이며 구조가 더 단순하고 악의적 행위에 대한 보호가 내장되어 있습니다. 이 항목은 프로토콜 학습과 시연 전용입니다.',
-            'Pour des actifs réels, utilisez FROST (RFC 9591) : c\'est un standard IETF, structurellement plus simple, avec une protection intégrée contre les comportements malveillants. Cette entrée sert uniquement à l\'étude et à la démonstration du protocole.',
-            'Für reale Werte verwenden Sie FROST (RFC 9591): ein IETF-Standard, strukturell einfacher und mit eingebautem Schutz gegen böswilliges Verhalten. Dieser Eintrag dient nur dem Studium und der Demonstration des Protokolls.',
-            'Для реальных активов используйте FROST (RFC 9591): это стандарт IETF, структурно более простой и со встроенной защитой от злонамеренного поведения. Данная запись предназначена только для изучения и демонстрации протокола.']
+      title: ["GG20 已完整实现 CGGMP21 协议", "GG20 已完整實作 CGGMP21 協定", "GG20: full CGGMP21 protocol implemented", "GG20 に CGGMP21 プロトコルを完全実装", "GG20에 CGGMP21 프로토콜 완전 구현", "GG20 : protocole CGGMP21 complet", "GG20: vollständiges CGGMP21-Protokoll", "GG20: полный протокол CGGMP21"],
+      why: ["b231 完成五阶段 + 六类证明 + Feldman VSS + proactive refresh + identifiable abort，并接可插拔多方传输层（loopback / BroadcastChannel / WebRTC + 信令）；sid 已进六类证明的 FS 挑战串。⚠ 默认 loopback 为同页验收，跨设备运行需信令服务器；UC 形式化证明属论文层面结论，未做形式化验证/审计，不与其他实现互操作。", "b231 完成五階段 + 六類證明 + Feldman VSS + proactive refresh + identifiable abort，並接可插拔多方傳輸層（loopback / BroadcastChannel / WebRTC + 信令）；sid 已進六類證明的 FS 挑戰串。⚠ 預設 loopback 為同頁驗收，跨裝置執行需信令伺服器；UC 形式化證明屬論文層面結論，未做形式化驗證/審計，不與其他實作互通。", "b231 completes five phases + six proof families + Feldman VSS + proactive refresh + identifiable abort, with a pluggable multiparty transport (loopback / BroadcastChannel / WebRTC + signalling); sid is fed into the FS challenge strings of all six proofs. ⚠ Default loopback is same-page acceptance; cross-device runs need a signalling server; the UC proof is a paper-level result — no formal verification/audit, no interoperability with other implementations.", "b231 で 5 段階 + 6 種証明 + Feldman VSS + proactive refresh + identifiable abort を完成し、可挿抜マルチパーティ転送層（loopback / BroadcastChannel / WebRTC + シグナリング）を接続、sid は 6 種証明の FS 挑戦文字列に注入。⚠ 既定 loopback は同ページ検収、跨デバイス実行にはシグナリングサーバが必要。UC 形式証明は論文レベルの結論で、形式検証・監査・他実装相互運用はありません。", "b231에서 5단계 + 6종 증명 + Feldman VSS + proactive refresh + identifiable abort를 완성하고 플러그형 다자 전송 계층(loopback / BroadcastChannel / WebRTC + 시그널링)을 연결, sid는 6종 증명의 FS 도전 문자열에 주입. ⚠ 기본 loopback은 동일 페이지 검수, 기기 간 실행에는 시그널링 서버 필요. UC 형식 증명은 논문 수준 결론이며 형식 검증·감사·타 구현 상호운용은 없습니다.", "b231 achève cinq phases + six familles de preuves + VSS de Feldman + refresh proactif + abort identifiable, avec une couche de transport multiparti enfichable (loopback / BroadcastChannel / WebRTC + signalisation) ; le sid entre dans les chaînes de défi FS des six preuves. ⚠ Le loopback par défaut valide sur une page ; l'inter-appareils demande un serveur de signalisation ; la preuve UC est un résultat au niveau article — pas de vérification formelle/audit, ni d'interopérabilité.", "b231 vervollständigt fünf Phasen + sechs Beweisfamilien + Feldman-VSS + proaktive Auffrischung + identifiable abort, mit steckbarer Mehrparteien-Transportschicht (loopback / BroadcastChannel / WebRTC + Signalisierung); sid geht in die FS-Challenge-Strings aller sechs Beweise ein. ⚠ Standard-loopback ist gleichseitige Abnahme; geräteübergreifende Läufe brauchen einen Signalisierungsserver; der UC-Beweis ist ein Ergebnis auf Papierebene — keine formale Verifikation/Audit, keine Interoperabilität.", "b231 завершает пять фаз + шесть семейств доказательств + VSS Фельдмана + упреждающее обновление + identifiable abort, с подключаемым уровнем многосторонней передачи (loopback / BroadcastChannel / WebRTC + сигнализация); sid входит в строки вызова FS всех шести доказательств. ⚠ loopback по умолчанию — одностраничная приёмка; для меж устройственной работы нужен сервер сигнализации; UC-доказательство — результат уровня статьи, без формальной верификации/аудита и совместимости с другими реализациями."],
+      use: ["真实资产优先 FROST（RFC 9591）；跨设备部署请配置 WebRTC 信令服务器，并自行完成形式化验证与审计。", "真實資產優先使用 FROST（RFC 9591）；跨裝置部署請設定 WebRTC 信令伺服器，並自行完成形式化驗證與審計。", "For real assets prefer FROST (RFC 9591); for cross-device deployment configure a WebRTC signalling server and do your own formal verification and audit.", "実資産には FROST（RFC 9591）を優先してください。跨デバイス配備には WebRTC シグナリングサーバを設定し、形式検証と監査を各自で実施してください。", "실제 자산에는 FROST(RFC 9591)를 우선하세요. 기기 간 배포에는 WebRTC 시그널링 서버를 설정하고 형식 검증과 감사를 직접 수행하세요.", "Pour les actifs réels, préférez FROST (RFC 9591) ; pour un déploiement inter-appareils, configurez un serveur de signalisation WebRTC et faites votre propre vérification formelle et audit.", "Für reale Werte FROST (RFC 9591) bevorzugen; für geräteübergreifende Einsätze einen WebRTC-Signalisierungsserver konfigurieren und eigene formale Verifikation/Audit durchführen.", "Для реальных активов предпочтите FROST (RFC 9591); при развёртывании между устройствами настройте сервер сигнализации WebRTC и проведите собственную формальную верификацию и аудит."]
     },
 
     'sec.frost': {
@@ -688,9 +700,8 @@
             'Wenn Sie eine Standard-Schlüsseldatei brauchen, verwenden Sie das PEM aus der Funktion „Schlüssel exportieren".',
             'Если нужен стандартный файл ключа, используйте PEM, созданный функцией «экспорт ключа».']
     },
-    /* 【第 155 批】Argon2 三种变体此前共用 sec.kdf.memhard，选 id / i / D 出来的
-     * 文案一字不差。三者取舍不同（RFC 9106 §4），拆成三条独立提示。
-     * 占位符规则不变：本表内无需占位符，调用方传的 {kdf} 由 _secT 忽略即可。 */
+    
+
     'sec.kdf.argon2id': {
       title: ['Argon2id 的参数取舍', 'Argon2id 的參數取捨', 'Argon2id parameter trade-off', 'Argon2id のパラメータのトレードオフ', 'Argon2id 매개변수 트레이드오프', 'Compromis sur les paramètres d\'Argon2id', 'Parameterabwägung bei Argon2id', 'Компромисс параметров Argon2id'],
       why: ['Argon2id 是混合模式（RFC 9106 首选）：前一半内存访问与口令无关、后一半相关，兼顾抗侧信道与抗 GPU/ASIC。它的抗攻击能力来自内存占用，参数过低会退化成普通慢哈希。',

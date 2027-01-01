@@ -23,24 +23,15 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* FrodoKEM-640-SHAKE（格基 KEM，ISO/IEC 18033-2 Amd.2 已标准化）
-   逐行移植自 liboqs 内置官方实现：
-     ext/frodo/kem.c                        主流程 keypair / encaps / decaps
-     ext/noise.c                            frodo_sample_n（CDF 采样）
-     ext/util.c                             pack / unpack / ct_verify / ct_select
-     ext/frodo_macrify_reference.c          frodo_mul_add_as_plus_e（A 按行生成）
-     ext/frodo_macrify_shake_portable.c     frodo_mul_add_sa_plus_e（A 按列生成）
-     ext/frodo_macrify_optimized.c          mul_bs / mul_add_sb_plus_e / add / sub / key_encode / key_decode
-   参考源码已随包保存在 work/ref/frodo/（含可复现的确定性随机数）。
-   规格: https://frodokem.org                                                   */
+
 function makeFrodo(P) {
   'use strict';
-  /* 参数取自 frodokem.org 官方 Python 参考实现 frodokem.py 的 setParamsFrodo*()。
-     CDF 由 error_distribution 经 cdf_zero_centred_symmetric 换算，与官方 T_chi 一致。 */
+  
+
   var N = P.N, NBAR = P.NBAR, LOGQ = P.LOGQ, EXTRACTED_BITS = P.EB;
   var MASKQ = (1 << LOGQ) - 1;
-  /* len_pkh 随参数集变化（640:16 / 976:24 / 1344:32 bytes，即 len_ss 同宽）。
-     旧代码写死 16，只有 640 碰巧正确。len_seedA 则恒为 128 bits。 */
+  
+
   var BYTES_SEED_A = 16, BYTES_PKHASH = P.SS;
   var SS_BYTES = P.SS, BYTES_MU = P.SS, BYTES_SEED_SE = P.SS;
   var PK_BYTES = P.PK, SK_BYTES = P.SK, CT_BYTES = P.CT;
@@ -49,7 +40,7 @@ function makeFrodo(P) {
   var CDF = P.CDF;
   var XOF = P.XOF === 'shake256' ? shake256 : shake128;
 
-  /* ---------- Keccak-f[1600] + SHAKE128（rate 168） ---------- */
+  
   var M64 = 0xFFFFFFFFFFFFFFFFn;
   var RCk = [
     0x0000000000000001n, 0x0000000000008082n, 0x800000000000808An, 0x8000000080008000n,
@@ -79,9 +70,8 @@ function makeFrodo(P) {
       A[0] ^= RCk[rnd];
     }
   }
-  /* FIPS 202 的 SHAKE：域分隔 0x1F。SHAKE128 rate=168，SHAKE256 rate=136。
-     FrodoKEM-640 全程用 SHAKE128；976 / 1344 除 A 矩阵生成（恒 SHAKE128）外
-     一律用 SHAKE256 —— 官方 frodokem.py 的 self.shake 绑定即为如此。 */
+  
+
   function shake128(input, outLen) { return xof(input, outLen, 168); }
   function shake256(input, outLen) { return xof(input, outLen, 136); }
   function xof(input, outLen, rate) {
@@ -113,19 +103,19 @@ function makeFrodo(P) {
     return out;
   }
 
-  /* ---------- 噪声采样（noise.c） ---------- */
+  
   function sampleN(s, n) {
     for (var i = 0; i < n; i++) {
       var prnd = s[i] >> 1, sign = s[i] & 1, sample = 0, j;
       for (j = 0; j < CDF.length - 1; j++) {
-        /* C: (uint16_t)(cdf[j] - prnd) >> 15 —— 差为负时靠 uint16 回绕得到 1 */
+        
         sample += (((CDF[j] - prnd) & 0xFFFF) >>> 15);
       }
       s[i] = sign ? ((65536 - sample) & 0xFFFF) : sample;
     }
   }
 
-  /* ---------- pack / unpack（util.c） ---------- */
+  
   function frodoPack(out, inn, inlen, lsb) {
     out.fill(0);
     var outlen = out.length, i = 0, j = 0, w = 0, bits = 0;
@@ -173,15 +163,13 @@ function makeFrodo(P) {
   }
   function ctSelect(a, b, len, selector) {
     var r = new Uint8Array(len);
-    /* 掩码选择，不用三元表达式：三元可能被编译成分支，与函数名 ct 不符。
-       m = 0 时取 a，m = 全 1 时取 b。 */
+    
+
     var m = -(selector !== 0 ? 1 : 0);
     for (var i = 0; i < len; i++) r[i] = (a[i] ^ (m & (a[i] ^ b[i]))) & 0xFF;
     return r;
   }
 
-  /* ---------- A 矩阵生成 + 乘加（reference / shake_portable） ---------- */
-  /* A 按行：第 i 行 = SHAKE128(LE16(i) || seedA, 2N)。用于 B = A*S + E */
   function mulAddAsPlusE(out, s, e, seedA) {
     var seedSep = new Uint8Array(2 + BYTES_SEED_A);
     seedSep.set(seedA, 2);
@@ -201,7 +189,7 @@ function makeFrodo(P) {
       }
     }
   }
-  /* A 按列：第 c 列 = SHAKE128(LE16(c) || seedA, 2N)。用于 Bp = Sp*A + Ep */
+  
   function mulAddSaPlusE(out, s, e, seedA) {
     var seedSep = new Uint8Array(2 + BYTES_SEED_A);
     seedSep.set(seedA, 2);
@@ -217,7 +205,7 @@ function makeFrodo(P) {
       }
     }
   }
-  /* out = b*s，b(NBAR x N) 行优先，s(N x NBAR) 由 s[j*N+k] 索引 */
+  
   function mulBs(out, b, s) {
     for (var i = 0; i < NBAR; i++) {
       for (var j = 0; j < NBAR; j++) {
@@ -227,7 +215,7 @@ function makeFrodo(P) {
       }
     }
   }
-  /* out = s*b + e，s(NBAR x N)，b(N x NBAR) 行优先 */
+  
   function mulAddSbPlusE(out, b, s, e) {
     for (var k = 0; k < NBAR; k++) {
       for (var i = 0; i < NBAR; i++) {
@@ -243,9 +231,8 @@ function makeFrodo(P) {
   function frodoSub(out, a, b) {
     for (var i = 0; i < NBAR * NBAR; i++) out[i] = (a[i] - b[i]) & MASKQ;
   }
-  /* Frodo.Encode / Frodo.Decode（规范 Algorithm 1 / 2）。
-     旧实现把 2-bit 掩码写死成 & 3，只在 EXTRACTED_BITS=2 的 640 上成立，
-     976(B=3) 与 1344(B=4) 会丢高位——现按官方 frodokem.py 重写为通用版。 */
+  
+
   function keyEncode(out, innBytes) {
     var B = EXTRACTED_BITS, n = NBAR * NBAR, idx, l, p, tmp;
     for (idx = 0; idx < n; idx++) {
@@ -257,7 +244,7 @@ function makeFrodo(P) {
       out[idx] = (tmp * (1 << (LOGQ - B))) & MASKQ;
     }
   }
-  /* round() 需与 Python 一致：四舍六入五取偶（banker's），不是 Math.round 的四舍五入 */
+  
   function roundHalfEven(num, den) {
     var fl = Math.floor(num / den), rem = num - fl * den;
     if (rem * 2 > den) return fl + 1;
@@ -278,7 +265,7 @@ function makeFrodo(P) {
     }
   }
 
-  /* ---------- 主流程（kem.c） ---------- */
+  
   function keypair(rnd) {
     var pk = new Uint8Array(PK_BYTES), sk = new Uint8Array(SK_BYTES);
     var B = new Uint16Array(N * NBAR);
@@ -301,8 +288,8 @@ function makeFrodo(P) {
 
     sk.set(s, 0);
     sk.set(pk, SS_BYTES);
-    /* sk_S 只存 S 的前 N*NBAR 个 uint16（= 2*N*NBAR 字节），不含 E；
-       C 里 memcpy(sk_S, S, 2*PARAMS_N*PARAMS_NBAR) 的单位是字节，极易写成 2 倍长度 */
+    
+
     var rawS = new Uint8Array(2 * N * NBAR);
     for (i = 0; i < N * NBAR; i++) { rawS[2 * i] = Sbuf[i] & 0xFF; rawS[2 * i + 1] = (Sbuf[i] >> 8) & 0xFF; }
     sk.set(rawS, SS_BYTES + PK_BYTES);
@@ -400,20 +387,15 @@ function makeFrodo(P) {
 
   var API = { shake128: shake128, keypair: keypair, encaps: encaps, decaps: decaps,
     PK_BYTES: PK_BYTES, SK_BYTES: SK_BYTES, CT_BYTES: CT_BYTES, SS_BYTES: SS_BYTES };
-  if (typeof window !== 'undefined') { window['FrodoKEM_' + P.ID] = API; window.FrodoKEM = API; }
-  if (typeof globalThis !== 'undefined') { globalThis['FrodoKEM_' + P.ID] = API; globalThis.FrodoKEM = API; }
+  /* b258: 只保留按参数集具名的导出，不再循环覆盖裸 FrodoKEM 别名（易误用）。 */
+  if (typeof window !== 'undefined') window['FrodoKEM_' + P.ID] = API;
+  if (typeof globalThis !== 'undefined') globalThis['FrodoKEM_' + P.ID] = API;
 
-  /* rndBytes 是 crypto_core.js IIFE 内的局部函数，跨文件取不到（本项目第 4 次遇到：
-     sm2ZA / bigToBytes / bigToHex 之后又一个）。这里写本地版本。 */
   function rndBytes(n) {
-    var b = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-    else if (typeof require === 'function') { b.set(require('crypto').randomBytes(n)); }
-    else { for (var i = 0; i < n; i++) b[i] = (Math.random() * 256) | 0; }
-    return b;
+    return lsctRandomBytes(n);
   }
 
-  /* ---------- 注册 ---------- */
+  
   if (typeof reg === 'function') {
     var INFO = P.NAME + '：基于（普通）LWE 的格基 KEM，非结构化格，安全性归约到 LWE 困难性。' +
       '已列入 ISO/IEC 18033-2:2006/Amd 2。本移植已用 frodokem.org 官方 KAT 向量逐条验证解封装。';
@@ -455,7 +437,6 @@ function makeFrodo(P) {
   return API;
 }
 
-/* 三个参数集，CDF 由官方 error_distribution 换算所得 */
 var FRODO_PARAMS = [
   { ID: 'frodo976shake', NAME: 'FrodoKEM-976-SHAKE', N: 976, NBAR: 8, LOGQ: 16, EB: 3, XOF: 'shake256',
     SS: 24, PK: 15632, SK: 31296, CT: 15744,

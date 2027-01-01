@@ -23,17 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* CROSS 界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_cross.js（须先加载），本文件只做界面注册。
- *
- * 验收依据（全部由官方参考实现实跑对照，不是自洽）：
- *   KeyGen —— 5 组 KAT，pk 逐字节一致（sk 就是 32 字节 seed，pk 完全由它决定）
- *   Sign   —— 5 组签名逐字节一致（随机流与官方同源同序的 splitmix64）
- *   Verify —— 官方签名被接受；改消息 / 改签名体 / 改 salt / 改 pk / 改 digest_cmt
- *             / 改 seed path 全部拒绝
- *   反向验证 —— 注入 3 处缺陷（限制子群表、拆开共享 SHAKE 流、验签端表）均被抓到
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -56,17 +46,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = b.replace(/^0[xX]/, '').replace(/\s+/g, '');
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) {
@@ -81,12 +68,12 @@
   };
   var sha256hex = function (b) {
     if (typeof require === 'function') {
-      try { return require('crypto').createHash('sha256').update(Buffer.from(b)).digest('hex').toUpperCase(); } catch (e) { /* 浏览器 */ }
+      try { return require('crypto').createHash('sha256').update(Buffer.from(b)).digest('hex').toUpperCase(); } catch (e) {  }
     }
     return null;
   };
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'cross-keygen',
     name: 'CROSS 密钥生成（码基签名）',
@@ -121,7 +108,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'cross-sign',
     name: 'CROSS 签名（码基签名）',
@@ -150,7 +137,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'cross-verify',
     name: 'CROSS 验签（码基签名）',

@@ -24,22 +24,10 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * b208 · 模式 I 批次（EME 原版落地；XCB-v1 / FNR / AEZ-v5 留白）
- *
- * EME[E] = Halevi–Rogaway, "A Parallelizable Enciphering Mode" (CT-RSA 2004 / ePrint 2003/147)。
- * 期望值由独立 Python 裁判（_gen_b208.py）产出并与 Halevi 官方 EME-32 向量
- * （rfjakob/eme/eme32_test.go 的 buf9F2E / buf0809，源自 P1619 邮件 pdf00020.pdf / msg00218.html）
- * 逐字节交叉校验；本文件是第二份独立实现，逐字节对拍 testvectors/b208_kat.json。
- *
- * ⚠ 与已上线 eme2（IEEE 1619.2）不同：EME 原版不支持非整块 / 关联数据，
- *    tweak 固定 16 字节，块数 m ∈ [1..128]，2^i 倍乘走 EME-32 草案的
- *    little-endian xtimes（与 XTS/GCM 的 big-endian 方向相反）。
- * ============================================================ */
 (function () {
   'use strict';
   function X(a, b) { var o = new Uint8Array(a.length), i; for (i = 0; i < a.length; i++) o[i] = a[i] ^ b[i]; return o; }
-  function m2(v) {                       /* EME-32 draft Figure 4.1 multByTwo */
+  function m2(v) {                       
     var t = new Uint8Array(16), j;
     t[0] = (v[0] << 1) & 255;
     if (v[15] & 0x80) t[0] ^= 0x87;
@@ -75,10 +63,10 @@
   function XH(b) { return bytesToHex(b instanceof Uint8Array ? b : new Uint8Array(b)); }
   function BV(v) { return v instanceof Uint8Array ? v : new Uint8Array(v); }
 
-  /* ---------- 测试钩子（供 t_b208.js 逐字节对拍，UI 不直接调用） ---------- */
+  
   window.__b208Test = { eme: emeCrypt, m2: m2 };
 
-  /* ===== 模式 I · EME 原版（Halevi–Rogaway 2003） ===== */
+  
   reg({ id: 'eme', name: 'EME（EME-32 原版）', group: '对称加密', key: true, param: true,
     keyLabel: '密钥（Hex，16 / 24 / 32 字节）',
     paramLabel: 'Tweak（Hex，16 字节，默认全零）', oneway: false,

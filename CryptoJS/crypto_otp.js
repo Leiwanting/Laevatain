@@ -23,29 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * HOTP / TOTP —— 一次性口令（RFC 4226 / RFC 6238）
- *
- * 为什么这里要自带一份 SHA-1：工具箱里的 SHA-1 走浏览器原生 crypto.subtle，
- * 是异步的；而 OTP 必须同步算（RFC 4226 向量的主力就是 HMAC-SHA-1）。
- * SHA-256 / SHA-512 复用 crypto_modes.js 的 hmacBytesSync，不重复造轮子。
- *
- * 密钥（secret）三态解析，优先级：hex: > raw: > Base32（OTP 行业默认）
- *   —— 这一条不能省：RFC 4226 的 secret 是 ASCII "12345678901234567890"，
- *      它本身也全由 Base32 合法字符组成，若不做前缀区分会被静默误判。
- *
- * 向量来源：RFC 4226 附录 D、RFC 6238 附录 B（均由 pyotp 2.10 交叉复算一致）
- * ============================================================ */
+
 (function () {
-  /* ---------- SHA-1（FIPS 180-1）同步实现 ---------- */
+  
   function sha1Bytes(msg) {
     var H = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
     var ml = msg.length * 8;
-    /* ⚠ 总长必须是 ceil((len+9)/64)*64：len+1(0x80)+8(长度字段)。
-       旧写法 floor((len+9)/64)+1 在 len ≡ 55 (mod 64) 时会【多算一整块】，
-       例如 len=55（55+9=64 正好一块，无需补块）被算成 128，
-       结果静默全错——HOTP/TOTP 走 HMAC 时内部长度是 64+len，
-       所以消息长度 ≡ 55 (mod 64) 的 TOTP 会验不上。 */
+    
+
     var total = Math.ceil((msg.length + 9) / 64) * 64;
     var buf = new Uint8Array(total);
     buf.set(msg);
@@ -78,7 +63,7 @@
     return out;
   }
 
-  /* ---------- 通用 HMAC ---------- */
+  
   function hmacLocal(hashFn, blockSize, key, msg) {
     var k = key;
     if (k.length > blockSize) k = hashFn(k);
@@ -96,7 +81,7 @@
     throw new Error('不支持的算法：' + alg + '（可选 sha1 / sha256 / sha512）');
   }
 
-  /* ---------- Base32（RFC 4648，无填充） ---------- */
+  
   var B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   function b32decode(s) {
     s = String(s).toUpperCase().replace(/[\s=]/g, '');
@@ -119,20 +104,23 @@
     return s;
   }
 
-  /* ---------- secret 解析：hex: / raw: / Base32 ---------- */
+  
   function parseSecret(s) {
-    s = String(s || '').trim();
+    /* raw: takes the rest of the field verbatim - outer spaces are key bytes,
+       not formatting, so recognise the prefix before any trimming. */
+    var raw = String(s || '');
+    if (/^\s*raw:/i.test(raw)) return strToBytes(raw.replace(/^\s+/, '').slice(4));
+    s = raw.trim();
     if (!s) throw new Error('请在密钥栏填写共享密钥（Base32，或 hex:… / raw:…）');
     if (/^hex:/i.test(s)) {
       var h = s.slice(4).replace(/\s/g, '');
       if (!/^[0-9a-fA-F]+$/.test(h) || h.length % 2) throw new Error('hex: 后需偶数个十六进制字符');
       return hexToBytes(h);
     }
-    if (/^raw:/i.test(s)) return strToBytes(s.slice(4));
     return b32decode(s);
   }
 
-  /* ---------- 动态截断（RFC 4226 §5.4） ---------- */
+  
   function truncate(mac, digits) {
     var off = mac[mac.length - 1] & 0x0f;
     var bin = ((mac[off] & 0x7f) << 24) | (mac[off + 1] << 16) | (mac[off + 2] << 8) | mac[off + 3];
@@ -180,7 +168,7 @@
       return hotpAt(sec, counter, digits, alg);
     },
     dec: function (input, k, p) {
-      /* 反向当作"校验"用：把待验口令粘到输入栏，与计算值比对 */
+      
       var sec = parseSecret(k);
       var parts = String(p || '').split(',');
       var counter = parseInt(String(parts[0] || '').trim(), 10);
@@ -222,13 +210,12 @@
       var t = parseInt(String(parts[3] || '').trim(), 10);
       if (isNaN(t) || t < 0) t = Math.floor(Date.now() / 1000);
       var c = Math.floor(t / period);
-      /* enc 的输出是「口令 + 换行 + 括号说明」，用户把输出框内容原样回喂时
-         会连说明一起带进来。这里提取数字口令再比对，否则整串必然不匹配。
-         优先取长度正好等于 digits 的数字串，避免误取说明里的计数器 T。 */
+      
+
       var rawIn = String(input || '').trim();
       var nums = rawIn.match(/\d+/g) || [];
       var got = nums.filter(function (s) { return s.length === digits; })[0] || nums[0] || rawIn;
-      /* 时间型必须容忍前后各一个窗口的时钟偏差 */
+      
       var win = [c - 1, c, c + 1].map(function (x) { return hotpAt(sec, x, digits, alg); });
       return (win.indexOf(got) >= 0 ? '✓ 匹配' : '✗ 不匹配') + '（当前窗口 ' + win[1] + '，已容忍 ±1 窗口）';
     }

@@ -23,33 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Bandersnatch 曲线 + Verkle Pedersen 向量承诺
- * ------------------------------------------------------------
- * 曲线：twisted Edwards  a*x^2 + y^2 = 1 + d*x^2*y^2
- *   基域 q = BLS12-381 的标量域
- *   a = -5, d = 45022363124591815672509500913686876175488063829319466900776701791074614335719
- *   素数阶 r = 13108968793781547619861935127046491459309155893440570251786403306729687672801
- *   cofactor = 4（Banderwagon 素数阶群抽象）
- *
- * 常量来源（两处独立来源一致，非手写）：
- *   - arkworks ed_on_bls12_381_bandersnatch
- *   - asanso/Bandersnatch 仓库 README
- *
- * Pedersen 基：见 crypto_verkle_basis.js，由种子 "eth_verkle_oct_2021"
- *   按 SHA256(seed || u64be(i)) mod q 派生，过滤条件为点在素数阶子群。
- *   G[0] 与 G[255] 已与 rust-verkle 官方值逐位核对。
- * ============================================================ */
 
 var V_Q = VERKLE_Q, V_A = VERKLE_A, V_D = VERKLE_D, V_R = VERKLE_R;
 
 function vmod(a) { a = a % V_Q; return a < 0n ? a + V_Q : a; }
 
-/* 输入归一化：界面/内部调用既可能传字节（Buffer、Uint8Array），
-   也可能直接传字符串（把上一步的输出原样喂回来）。
-   原先统一走 TextDecoder().decode()，遇到字符串会抛
-   "The \"list\" argument must be an instance of ..."，
-   表现为「加密能出结果、一点解密就崩」。这里统一成文本。 */
 function vAsText(x) {
   if (x === null || x === undefined) return '';
   if (typeof x === 'string') return x;
@@ -58,9 +36,6 @@ function vAsText(x) {
   }
 }
 
-/* ---- 扩展 twisted Edwards 坐标 (X:Y:Z:T)，x=X/Z, y=Y/Z ----
- * 采用射影形式以避免模逆（a=-5 在 Fq 中为非二次剩余，仿射加法公式
- * 并不完备，会出现 1±d·x1x2y1y2=0 的退化情形）。 */
 var V_ID = [0n, 1n, 1n, 0n];
 
 function vAdd(P, Q) {
@@ -93,7 +68,6 @@ function vMul(P, k) {
   return R;
 }
 
-/* 转仿射：Z 可能为 0（单位元） */
 function vAffine(P) {
   var X = P[0], Y = P[1], Z = P[2];
   if (Z === 0n) return null;
@@ -113,13 +87,8 @@ function vPowMod(b, e) {
 
 function vIsIdentity(P) { return P[0] === 0n && vmod(P[1] - P[2]) === 0n; }
 
-/* 点是否在素数阶子群：[r]P == O */
 function vInPrimeSubgroup(P) { return vIsIdentity(vMul(P, V_R)); }
 
-/* ---- Banderwagon 素数阶群抽象 ----
- * 带子群判据：1 - a·x² 必须是二次剩余（Banderwagon 官方判据）。
- * 该判据与上面的 [r]P==O 是两条独立路径，二者对 256 个生成元结论一致。
- * 2-挠点为 (0,-1)，商群中 (x,y) ~ (x,y)+(0,-1) = (-x,-y)。 */
 function vIsQR(v) {
   if (v === 0n) return true;
   return vPowMod(v, (V_Q - 1n) >> 1n) === 1n;
@@ -129,15 +98,11 @@ function vInSubgroupLegendre(x) {
   return vIsQR(vmod(1n - vmod(V_A * vmod(x * x))));
 }
 
-/* y 是否为「正」（取 y 与 q-y 中较大者为代表元，与 arkworks 一致） */
 function vIsPositive(y) {
   var neg = (V_Q - y) % V_Q;
   return y > neg;
 }
 
-/* map_to_scalar_field：Fr(x / y)
- * 计算 x/y ∈ Fq，按小端序列化 32 字节，再按 Fr 解读（mod r）。
- * 该映射是 2-to-1：商群下的两个代表元 (x,y) 与 (-x,-y) 给出同一个 x/y。 */
 function vMapToScalar(P) {
   var X = P[0], Y = P[1], Z = P[2];
   if (Z === 0n) return 0n;
@@ -150,7 +115,6 @@ function vMapToScalar(P) {
   return vmod(out % V_R);
 }
 
-/* 由 x 还原曲线点（取正 y 为代表元） */
 function vPointFromX(x) {
   var num = vmod(1n + vmod(5n * vmod(x * x)));
   var den = vmod(1n - vmod(V_D * vmod(x * x)));
@@ -159,7 +123,7 @@ function vPointFromX(x) {
   if (y2 !== 0n && !vIsQR(y2)) return null;
   var y = vPowMod(y2, (V_Q + 1n) >> 2n);
   if (vmod(y * y) !== y2) {
-    /* q ≡ 1 (mod 4)，简单开方不总成立，改用 Tonelli-Shanks */
+    
     y = vSqrt(y2);
     if (y === null) return null;
   }
@@ -184,20 +148,6 @@ function vSqrt(n) {
   return rr;
 }
 
-/* 压缩序列化（32 字节，大端）。
- * 官方 Element::to_bytes：先按 is_positive(y) 取代表元，再输出其 x。
- * 但 from_bytes 已保证 y 恒为「较大根」（choose_largest=true），
- * 规范化只改 y 的符号、不改 x，因此序列化结果恒等于 x 本身。
- * 早期版本在此处对 x 取负，属于误判，已修正。 */
-/* 压缩序列化（banderwagon::Element::to_bytes，32 字节）
- * 规则取自官方源码：**不是「x 加符号位」，而是「y 不正时把 x 取负」**
- *   let x = if is_positive(y) { x } else { -x };  然后按大端输出 32 字节
- * 这一点与常见的「x + 符号位」压缩不同，必须照源码实现，凭惯例写必错。
- * 验证锚点：官方 transcript 测试 test_vector_4
- *   append_point(b"generator", Q) 后 challenge_scalar(b"simple_challenge")
- *   = 8c2dafe7c0aabfa9ed542bb2cbf0568399ae794fc44fdfd7dff6cc0e6144921c
- *   （Q.y 不正，故压缩值是 -x = 4a2c7486...，用 +x 则对不上）
- * 注：此前版本未按此规则取负，因 CRS 各点 y 均已规范为「较大根」而侥幸未暴露。 */
 function vCompress(P) {
   var A = vAffine(P);
   if (!A) return '0'.repeat(64);
@@ -207,21 +157,18 @@ function vCompress(P) {
   return s;
 }
 
-/* 解压缩：32 字节大端 x → 曲线点（含子群校验） */
 function vDecompress(hexStr) {
   var xRaw = BigInt('0x' + hexStr);
-  /* 拒绝非规范编码：x 必须已经是 < V_Q 的规范值。
-     早先直接 % V_Q 会把 >= Q 的输入静默归约后照常接受，
-     同一个点因此有多种编码表示，可被用于承诺/证明的延展性攻击。 */
+  
+
   if (xRaw >= V_Q) return null;
-  /* 走到这里 xRaw 必然 < V_Q（上面已拒绝），再 % V_Q 恒等自身，是死操作。
-     删掉以免误导读者以为这里还要归约。 */
+  
+
   var x = xRaw;
   if (!vInSubgroupLegendre(x)) return null;
   return vPointFromX(x);
 }
 
-/* ---- Pedersen 向量承诺：C = Σ v_i · G_i ---- */
 function vPedersen(vals) {
   var R = V_ID;
   var n = Math.min(vals.length, VERKLE_BASIS.length);
@@ -236,7 +183,6 @@ function vPedersen(vals) {
   return R;
 }
 
-/* ---- 工具 ---- */
 function vBytesToScalar(b, off, len) {
   var v = 0n;
   for (var i = len - 1; i >= 0; i--) v = (v << 8n) | BigInt(b[off + i]);
@@ -268,9 +214,6 @@ function vPointToHex(P) {
   return h(a[0]) + h(a[1]);
 }
 
-/* ============================================================
- * 注册
- * ============================================================ */
 (function () {
   var info = 'Pedersen 向量承诺 C = Σ vᵢ·Gᵢ（Bandersnatch 曲线），最多 256 个标量，具加性同态。' +
     '生成元由公开种子透明派生，无需可信设置。' +
@@ -289,7 +232,7 @@ function vPointToHex(P) {
       if (arg && String(arg).trim().length) {
         vals = vParseScalars(String(arg).replace(/^\s+|\s+$/g, ''));
       } else {
-        /* 未填标量时：把消息按 31 字节分组映射为标量（与 Verkle 的 252 位上限一致） */
+        
         vals = [];
         for (var o = 0; o < msgBytes.length && vals.length < 256; o += 31) {
           var len = Math.min(31, msgBytes.length - o);
@@ -316,10 +259,10 @@ function vPointToHex(P) {
       };
     },
     dec: function (msgBytes, _key, arg) {
-      /* 解密方向：验证加性同态 Commit(A)+Commit(B) == Commit(A+B) */
+      
       var txt = vAsText(msgBytes).replace(/\s+/g, ' ').trim();
 
-      /* 单输入且为 64 位十六进制：做压缩→解压缩→再压缩往返校验 */
+      
       if (/^[0-9a-fA-F]{64}$/.test(txt)) {
         var P = vDecompress(txt);
         if (!P) {
@@ -327,7 +270,7 @@ function vPointToHex(P) {
         }
         var back = vCompress(P);
         var ok1 = (back === txt.toLowerCase());
-        /* 2-to-1：加上 2-挠点 (0,-1) 后应得到同一压缩表示 */
+        
         var T = [0n, (V_Q - 1n) % V_Q, 1n, 0n];
         var P2 = vAdd(P, T);
         var ok2 = (vCompress(P2) === back);
@@ -355,7 +298,7 @@ function vPointToHex(P) {
       for (var i = 0; i < n; i++) S.push(vmod((A[i] || 0n) + (B[i] || 0n)));
       var CA = vPedersen(A), CB = vPedersen(B), CS = vPedersen(S);
       var sum = vAdd(CA, CB);
-      /* 比较射影点：交叉相乘避免求逆 */
+      
       var xa = vmod(sum[0] * CS[2]), xb = vmod(CS[0] * sum[2]);
       var ya = vmod(sum[1] * CS[2]), yb = vmod(CS[1] * sum[2]);
       var ok = (xa === xb) && (ya === yb);
@@ -372,13 +315,6 @@ function vPointToHex(P) {
     }
   });
 
-  /* ---- Verkle 树根（EIP-6800 规范） ----
-   * 参考实现：rust-verkle 的 trie_fuzzer.rs（官方向量）
-   *   compute_commitment_root / extension_and_suffix_tree /
-   *   compute_main_tree_root / compute_verkle_root
-   * key 与 value 均为 32 字节；key = stem(31B) ‖ suffix(1B)。 */
-
-  /* 稀疏 Pedersen 承诺：跳过 0 项（0·G 无需计算） */
   function vCommitSparse(arr) {
     var R = V_ID;
     var n = Math.min(arr.length, 256);
@@ -394,19 +330,19 @@ function vPointToHex(P) {
     return R;
   }
 
-  /* stem（31 字节）按小端解读为标量 */
+  
   function vStemScalar(stemHex) {
     var v = 0n;
     for (var i = 30; i >= 0; i--) v = (v << 8n) | BigInt(parseInt(stemHex.substr(i * 2, 2), 16));
     return vmod(v % V_R);
   }
 
-  /* 扩展节点 + 后缀树 */
+  
   function vExtSuffix(stemHex, valMap) {
     var sl = new Array(512).fill(0n);
     for (var k in valMap) {
       var suf = parseInt(k, 10);
-      var v = valMap[k];               /* Uint8Array(32) */
+      var v = valMap[k];               
       sl[2 * suf] = vmod(vBytesToScalar(v, 0, 16) + (1n << 128n));
       sl[2 * suf + 1] = vBytesToScalar(v, 16, 16);
     }
@@ -416,7 +352,7 @@ function vPointToHex(P) {
     return vMapToScalar(vCommitSparse(vec));
   }
 
-  /* 主树递归：空=0；单元素=该扩展节点标量；否则 256 路聚合 */
+  
   function vMainRoot(das, list, depth) {
     if (list.length === 0) return 0n;
     if (list.length === 1) return das[list[0]];
@@ -434,7 +370,7 @@ function vPointToHex(P) {
     return vMapToScalar(vCommitSparse(subs));
   }
 
-  /* entries: [{key:Uint8Array(32), value:Uint8Array(32)}] */
+  
   function vVerkleRoot(entries) {
     var byStem = {}, stems = [];
     for (var i = 0; i < entries.length; i++) {
@@ -468,7 +404,7 @@ function vPointToHex(P) {
     return s;
   }
 
-  /* root_hash：Fr 的小端 32 字节序列化 */
+  
   function vScalarLE(v) {
     var s = '';
     for (var i = 0; i < 32; i++) {
@@ -526,27 +462,6 @@ function vPointToHex(P) {
     return out;
   }
 
-  /* ---- 内积论证 IPA（rust-verkle ipa-multipoint）----
-   * 来源：ipa-multipoint/src/ipa.rs 与 transcript.rs（原始实现）。
-   *
-   * ⚠ 与 Bulletproofs 的 IPA 不是同一套约定，切勿混用：
-   *   本实现  a_L += x·a_R ; b_L += x⁻¹·b_R ; G_L += x⁻¹·G_R
-   *   （Bulletproofs 是 G 侧乘 x 而非 x⁻¹，方向相反）
-   *
-   * Fiat-Shamir 用**朴素 SHA256 累加器**（不是 Merlin/STROBE）：
-   *   state 初始 = 协议标签；每次 append = 先标签后内容；
-   *   challenge = SHA256(state) 按小端 mod r，然后**清空** state 再写入标签与该挑战值。
-   *
-   * 点压缩规则（banderwagon::Element::to_bytes）：y 不「正」时输出 **-x**，
-   *   不是「x + 符号位」——这一条凭惯例写必错。
-   *
-   * 官方锚点（已验证）：
-   *   transcript test_vector_1..3   —— 挑战值三例
-   *   transcript test_vector_4      —— append_point(Q) 后的挑战值（锁定压缩规则）
-   *   CRS 256 点逐点比对 default_crs.rs —— 256/256 全等
-   *   Q 的 Fr(x/y) = d1e7de2aaea9603d5bc6c208d319596376556ecd8336671ba7670c2139772d14
-   */
-
   function vTrNew(label) { return { st: vUtf8(label) }; }
   function vTrDs(t, l) { t.st = vCatU8(t.st, vUtf8(l)); }
   function vTrAm(t, m, l) { t.st = vCatU8(vCatU8(t.st, vUtf8(l)), m); }
@@ -561,9 +476,8 @@ function vPointToHex(P) {
     var v = 0n;
     for (var i = 31; i >= 0; i--) v = (v << 8n) | BigInt(h[i]);
     v = vmodR(v);
-    /* ⚠ state 必须清空后再由 vTrScalar 追加「标签+挑战值」；
-     * 若先置为标签再 append，标签会被写两遍。单挑战场景（tv1~tv4）发现不了，
-     * 只有多轮挑战（IPA）才暴露 —— 又一处自洽看不出的错误。 */
+    
+
     t.st = new Uint8Array(0);
     vTrScalar(t, l, v);
     return v;
@@ -672,16 +586,13 @@ function vPointToHex(P) {
       G = GL; b = bL;
     }
     var expP = vAdd(vMul(G[0], vmodR(proof.a)), vMul(Qe, vmodR(proof.a * b[0])));
-    /* 官方 Element::eq 是商群相等：(x1·y2)==(x2·y1)，(x,y) 与 (-x,-y) 视为同一元素 */
+    
     return vmod(expP[0] * ac[1] - ac[0] * expP[1]) === 0n;
   }
 
-  /* ⚠ 标量（Fr）运算必须 mod r；vmod 是 mod q，两者不可混用。
-   * 早期版本在内积与幂次中误用 vmod（mod q），结果长度正常、自洽也看不出来，
-   * 只有跟官方向量比才暴露 —— 属于典型的「静默全错」。 */
   function vmodR(a) { a = a % V_R; return a < 0n ? a + V_R : a; }
-  /* ⚠ 求逆必须在 Fr 中做：vPowMod 全程 mod q，若拿它算 x^(r-2) 得到的是
-   * mod q 的结果，与 x⁻¹ mod r 完全不同。长度正常、不报错，只有比对才暴露。 */
+  
+
   function vPowModR(b, e) {
     var r = 1n; b = vmodR(b);
     while (e > 0n) {
@@ -693,25 +604,9 @@ function vPointToHex(P) {
   }
   function vInvFr(x) { return vPowModR(vmodR(x), V_R - 2n); }
 
-  /* ---- hash64 / 树键派生（verkle-spec） ----
-   * 来源：rust-verkle 的 verkle-spec/src/lib.rs 与 util.rs（原始实现，非二手文档）
-   *
-   *   chunk64(b64)  = [ (2 + 256*64) 的小端 16 字节, b64 的 4 个 16 字节块 ]
-   *                   → 5 个 u128（小端解读）
-   *   hash64(b64)   = Fr( map_to_scalar_field( Σ chunk64(b64)[i] · G[i] ) )
-   *                   序列化为 32 字节小端
-   *
-   * 关键点：第 0 个标量是编码标志 16386（= 2 + 256×64），**不是输入数据**。
-   * 因此全零输入的结果并不为 0 —— 这与早期按 EIP 草案推得的预期相反，
-   * 草案用的是 group_to_scalar_field 的另一版本（32 字节序列化取整）。
-   *
-   * 官方向量（verkle-spec::smoke_test_hash64）：
-   *   全零 → 1a100684fd68185060405f3f160e4bb6e034194336b547bdae323f888d533207
-   *   全一 → 3afb8486ed3053ac55f62864da803c074844509d253260d870337c20fd73eb11
-   */
   function vChunk64(b64) {
     var out = [];
-    var flag = 2n + 256n * 64n;                 /* = 16386 */
+    var flag = 2n + 256n * 64n;                 
     var v = 0n;
     var fb = new Uint8Array(16);
     for (var i = 0; i < 16; i++) fb[i] = Number((flag >> BigInt(8 * i)) & 0xffn);
@@ -732,7 +627,7 @@ function vPointToHex(P) {
     return vScalarLE(vMapToScalar(C));
   }
 
-  /* hash_addr_int：addr32（原样 32 字节）‖ index（U256 小端 32 字节） */
+  
   function vHashAddrInt(addr32, index) {
     var h = new Uint8Array(64);
     h.set(addr32.subarray(0, 32), 0);
@@ -794,15 +689,12 @@ function vPointToHex(P) {
     }
   });
 
-  /* ---- IPA 界面条目 ---- */
-
   function vParseScalars(txt, n) {
     var parts = txt.trim().split(/[\s,;]+/).filter(function (x) { return x.length; });
     if (n && parts.length !== n) throw new Error('需要 ' + n + ' 个标量，实际 ' + parts.length + ' 个');
     return parts.map(function (x) {
-      /* 非数字输入（例如把一段普通文字当系数喂进来）原先会直接抛出
-         BigInt 的原始 SyntaxError「Cannot convert xxx to a BigInt」，
-         看不出是自己输错了。这里换成能指明位置的中文提示。 */
+      
+
       if (!/^-?(0x[0-9a-fA-F]+|[0-9]+)$/.test(x)) {
         throw new Error('「' + x + '」不是合法标量：请输入十进制整数或 0x 开头的十六进制数（多个用空格分隔）');
       }
@@ -837,8 +729,8 @@ function vPointToHex(P) {
       var n = a.length;
       if (!vIsPow2(n)) throw new Error('系数个数必须是 2 的幂（2/4/8/…/256），当前 ' + n + ' 个');
       if (n > 256) throw new Error('系数个数不能超过 CRS 规模 256，当前 ' + n + ' 个');
-      /* 参数栏在真实 UI 里是字符串，在部分内部调用里才是字节——两种都要接受。
-         直接 decode(_arg) 遇到字符串会抛 "list must be an instance of ..."。 */
+      
+
       var argTxt = (_arg === null || _arg === undefined) ? ''
         : (typeof _arg === 'string' ? _arg : new TextDecoder().decode(_arg)).trim();
       var z = argTxt ? vParseScalars(argTxt, 1)[0] : 0n;
@@ -877,8 +769,8 @@ function vPointToHex(P) {
       var hex = vAsText(msgBytes).trim().replace(/\s+/g, '');
       if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) throw new Error('请输入证明的十六进制串');
       var blob = vFromHex(hex);
-      /* 参数栏在真实 UI 里是字符串，在部分内部调用里才是字节——两种都要接受。
-         直接 decode(_arg) 遇到字符串会抛 "list must be an instance of ..."。 */
+      
+
       var argTxt = (_arg === null || _arg === undefined) ? ''
         : (typeof _arg === 'string' ? _arg : new TextDecoder().decode(_arg)).trim();
       if (!argTxt) throw new Error('参数栏需填求值点 z（或 "z:out"）');
@@ -939,8 +831,8 @@ function vPointToHex(P) {
           (claimOut === out ? '（与证明内一致）' : '（与证明内不一致）'));
         if (claimOut !== out) { ok = false; if (!reason) reason = '声称的求值结果与证明内不一致'; }
       }
-      /* ⚠ head 必须在所有「可追加失败原因」的判定之后计算，
-         否则声称的 out 不一致时 head 早已定型为 ✓（典型的前后顺序错误） */
+      
+
       var head = ok ? '✓ 验证通过' : '✗ 验证失败';
       return {
         text: head,
@@ -951,7 +843,7 @@ function vPointToHex(P) {
     }
   });
 
-  /* 测试钩子：供离线脚本用官方向量校验内部函数（不影响界面运行） */
+  
   if (typeof globalThis !== 'undefined') {
     globalThis.__VERKLE_TEST__ = {
       vVerkleRoot: vVerkleRoot, vMapToScalar: vMapToScalar, vScalarLE: vScalarLE,

@@ -23,21 +23,11 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Boneh-Franklin 基于身份加密（IBE），跑在 BN254 上
- * 参考：Boneh & Franklin, "Identity-Based Encryption from the Weil Pairing" (SIAM 2001)
- * 注意：BN254 是 type-3（非对称）配对，G1 ≠ G2，两侧不能互换：
- *   · 公钥侧 Ppub ∈ G2，身份点 Q_ID ∈ G1
- *   · 私钥 d_ID = s·Q_ID ∈ G1，密文头 U = r·P2 ∈ G2
- *   · 配对一律 e(G2, G1)，即 bnPairing(G2点, G1点)
- * 若把 G1/G2 写反，bnPairing 会抛"不在曲线上"，但若是自己算的点就可能静默出错。
- * ============================================================ */
+
 (function () {
   var P2 = BN_G2, P1 = BN_G1;
   var INF1 = 'INF';
 
-  /* bigToHex / bigFromBytes 是 crypto_core.js IIFE 内的局部函数，跨文件取不到
-     （本项目已第 3 次踩这个坑：SM2 的 sm2ZA、KZG 的 bigToBytes）。这里写本地版本。 */
   function u256(v) {
     v = ((v % BN_P) + BN_P) % BN_P;
     var o = new Uint8Array(32);
@@ -60,8 +50,8 @@
     return [[bnFqFromBytes(b.subarray(0, 32)), bnFqFromBytes(b.subarray(32, 64))],
             [bnFqFromBytes(b.subarray(64, 96)), bnFqFromBytes(b.subarray(96, 128))]];
   }
-  /* FQ 开平方：BN254 的 p ≡ 3 (mod 4)，故 sqrt(a) = a^((p+1)/4)。
-     算完必须回代验证，否则非剩余也会被"开方"出一个看似合理的假值。 */
+  
+
   var BN_P1_4 = (BN_P + 1n) / 4n;
   function fqPow(a, e) {
     var r = 1n, b = bnfq(a);
@@ -74,7 +64,7 @@
     var y = fqPow(a, BN_P1_4);
     return bnfq(y * y) === a ? y : null;
   }
-  /* H1：身份字符串 → G1 点（try-and-increment） */
+  
   function hashToG1(idBytes) {
     for (var ctr = 0; ctr < 256; ctr++) {
       var h = sha256Bytes(concatBytes(idBytes, new Uint8Array([ctr & 0xff])));
@@ -84,7 +74,7 @@
       var y2 = bnfq(bnfq(bnfq(x * x) * x) + BN_B);
       var y = fqSqrt(y2);
       if (y === null) continue;
-      /* 取 y 为偶数的分支，保证同一身份恒得同一点 */
+      
       if (y % 2n === 1n) y = bnfq(-y);
       var P = [x, y];
       if (bnG1IsOn(P)) return P;
@@ -95,7 +85,7 @@
     var o = new Uint8Array(a.length + b.length);
     o.set(a, 0); o.set(b, a.length); return o;
   }
-  /* H2：GT 元素 → 比特流（SHA-256 计数器模式 KDF） */
+  
   function hashGT(g, len) {
     var seed = bnF12ToBytes(g), out = new Uint8Array(len), off = 0, ctr = 0;
     while (off < len) {
@@ -155,8 +145,8 @@
       if (!id.length) throw new Error('请在参数栏填写接收方身份 ID');
       var Q = hashToG1(id), r = frRand();
       var U = bnG2Mul(P2, r);
-      var g = bnPairing(Ppub, Q);          /* e(s·P₂, Q) = e(P₂,Q)^s */
-      var gr = bn12Pow(g, r);              /* 提升到 r 次幂 */
+      var g = bnPairing(Ppub, Q);          
+      var gr = bn12Pow(g, r);              
       var mask = hashGT(gr, b.length);
       var ct = concatBytes(g2ToBytes(U), xorBytes(b, mask));
       return bytesOut(ct, fmt);
@@ -171,13 +161,11 @@
       if (ct.length < 128) throw new Error('密文至少 128 字节（含 128 字节的 U）');
       var U = g2FromBytes(ct.subarray(0, 128));
       var body = ct.subarray(128);
-      var g = bnPairing(U, d);             /* e(r·P₂, s·Q) = e(P₂,Q)^(rs) */
+      var g = bnPairing(U, d);             
       var mask = hashGT(g, body.length);
       return xorBytes(body, mask);
     }, enc: false });
 
-  /* FQ12 幂：把配对结果提升到 k 次——BF-IBE 里 g^r 必须这么算，
-     不能"把 r 乘到点上再配对"（那得到的是 e(P,Q)^(r) 而非 g^r）。 */
   function bn12Pow(a, k) {
     var r = bn12one(), b = a.slice();
     k = ((k % BN_R) + BN_R) % BN_R;

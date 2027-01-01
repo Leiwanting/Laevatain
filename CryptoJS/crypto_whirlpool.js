@@ -23,25 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * Whirlpool（ISO/IEC 10118-3 专用哈希函数 7，2003 最终版）
- * ------------------------------------------------------------
- * 结构：Miyaguchi-Preneel 构造 + 专用 512 位块密码 W（10 轮）
- *
- * 🔑 常量来源与自证（这轮最重要的一件事）
- *   S-box 取自 mhash 的 C0 表：C0[i] 的高字节即 S[i]。
- *   C0[i] 的 8 个大端字节 = S[i] 依次乘 circulant 系数，据此可反推并验证：
- *     · S-box 是 256 项置换（互异 256 个）✓
- *     · circulant 系数 = [1,1,4,1,8,5,2,9] ✓ —— 2003/ISO 版
- *       旧版 [1,1,3,1,5,8,9,5]（Whirlpool-0/T）已验证不匹配，被排除
- *     · 前 16 项 18 23 c6 e8 87 b8 01 4f 36 a6 d2 f5 79 6f 91 52
- *       与 GWU 教学文档(PDF)的 S-box 表逐字节吻合 —— 两个独立来源交叉验证
- *
- * ⚠ 三个"错一个字节就全盘皆错、且自洽完全发现不了"的陷阱：
- *   1. circulant 系数新旧两版混用（上面已排除旧版）
- *   2. Miyaguchi-Preneel（H'=W(H,m)^H^m），不是 Davies-Meyer
- *   3. 长度字段是 256 位大端（32 字节），不是 64 位
- * ============================================================ */
+
 var WP_SBOX = [
   0x18,0x23,0xc6,0xe8,0x87,0xb8,0x01,0x4f,0x36,0xa6,0xd2,0xf5,0x79,0x6f,0x91,0x52,
   0x60,0xbc,0x9b,0x8e,0xa3,0x0c,0x7b,0x35,0x1d,0xe0,0xd7,0xc2,0x2e,0x4b,0xfe,0x57,
@@ -60,10 +42,9 @@ var WP_SBOX = [
   0x2a,0xbb,0xc1,0x53,0xdc,0x0b,0x9d,0x6c,0x31,0x74,0xf6,0x46,0xac,0x89,0x14,0xe1,
   0x16,0x3a,0x69,0x09,0x70,0xb6,0xd0,0xed,0xcc,0x42,0x98,0xa4,0x28,0x5c,0xf8,0x86,
 ];
-/* circulant 矩阵系数（2003/ISO 版），已由 C0 表反推验证 */
+
 var WP_CIRC = [1, 1, 4, 1, 8, 5, 2, 9];
 
-/* ---------- GF(2^8) 乘法：模 p8(x) = x^8+x^4+x^3+x^2+1 (0x11d) ---------- */
 function wpMul(a, b) {
   var p = 0, i;
   for (i = 0; i < 8; i++) {
@@ -75,7 +56,7 @@ function wpMul(a, b) {
   }
   return p;
 }
-/* circulant 预乘表：WP_MUL[k][v] = v * CIRC[k]，避免内层反复做 GF 乘法 */
+
 var WP_MUL = (function () {
   var t = [], k, v;
   for (k = 0; k < 8; k++) {
@@ -85,7 +66,7 @@ var WP_MUL = (function () {
   }
   return t;
 })();
-/* 轮常数：rc[r] 为 64 字节矩阵，仅第 0 行 = S[8*(r-1)+j]，其余全 0 */
+
 var WP_RC = (function () {
   var t = [], r, j;
   for (r = 0; r <= 10; r++) {
@@ -96,19 +77,17 @@ var WP_RC = (function () {
   return t;
 })();
 
-/* ---------- 块密码 W 的轮函数 ---------- */
-/* γ: SubBytes */
 function wpGamma(st) {
   for (var i = 0; i < 64; i++) st[i] = WP_SBOX[st[i]];
 }
-/* π: ShiftColumns —— 第 j 列向下循环移 j 字节 */
+
 function wpPi(src) {
   var d = new Uint8Array(64), i, j;
   for (j = 0; j < 8; j++)
     for (i = 0; i < 8; i++) d[i * 8 + j] = src[((i - j) % 8 + 8) % 8 * 8 + j];
   return d;
 }
-/* θ: MixRows —— 每行与 circulant 矩阵相乘 */
+
 function wpTheta(st) {
   var d = new Uint8Array(64), i, j, k, acc;
   for (i = 0; i < 8; i++) {
@@ -120,9 +99,7 @@ function wpTheta(st) {
   }
   return d;
 }
-/* γ+π+θ 合成表：WT[c][x] = cir[c] · S[x]（GF(2^8) 乘）
- * 由 WP_MUL / WP_SBOX 自身生成，与旧的 wpGamma→wpPi→wpTheta 三级严格等价。
- * 合成后一轮只剩 512 次查表，不再分配任何中间数组。 */
+
 var WP_WT = (function () {
   var t = [], c, x;
   for (c = 0; c < 8; c++) {
@@ -132,11 +109,9 @@ var WP_WT = (function () {
   }
   return t;
 })();
-/* 索引预计算
- * θ∘π 展开后：out[i*8+j] = XOR_k cir[(j-k)%8] · S[src[((i-k)%8+8)%8 * 8 + k]]
- * ⚠ 源行下标依赖 k 而不只是 (i,j) —— 按 (i,j) 取会错，且不报错。 */
-var WP_CIDX = new Uint8Array(64);   /* (j-k)%8 */
-var WP_RIDX = new Uint8Array(64);   /* 源字节下标 ((i-k)%8)*8+k */
+
+var WP_CIDX = new Uint8Array(64);   
+var WP_RIDX = new Uint8Array(64);   
 (function () {
   var i, k;
   for (i = 0; i < 8; i++) for (k = 0; k < 8; k++) {
@@ -144,17 +119,9 @@ var WP_RIDX = new Uint8Array(64);   /* 源字节下标 ((i-k)%8)*8+k */
     WP_RIDX[i * 8 + k] = (((i - k) % 8 + 8) % 8) * 8 + k;
   }
 })();
-/* 展开版轮函数：σ[K] ∘ θ ∘ π ∘ γ
- * 原实现内层对每个输出字节都要读 WP_CIDX[c+m]（8 次索引查表 × 64 输出 = 512 次/轮），
- * 而 (j-m)%8 在 j、m 都展开后是【常量】。改为：
- *   1) 先把 8 个源字节分别过 8 张表，得到 64 个中间值放进 WP_COL[m*8+k]
- *   2) out[b+j] = XOR_m WP_COL[m*8 + ((j-m)%8+8)%8]，索引全为字面量
- * 于是每轮从「512 次索引读 + 512 次查表」降到「64 次查表 + 64 次常量索引读」。
- * ⚠ 源下标依赖 k 而不只是 (i,j)：src[((i-m)%8+8)%8 * 8 + m]，按 (i,j) 取会错且不报错。
- */
+
 var WP_COL = new Uint8Array(64);
-/* 源字节下标预计算：WP_SRC[i*8+k] = ((i-k)%8)*8 + k
- * 原本在每个 i 里现算 8 次取模（64 次/轮），现在只做查表。 */
+
 var WP_SRC = new Uint8Array(64);
 (function () {
   var i, k;
@@ -250,13 +217,12 @@ function wpTransform(src, K, out) {
   }
 }
 
-/* 完整轮：σ[K] ∘ θ ∘ π ∘ γ */
 function wpRound(st, K) {
   wpGamma(st);
   var t = wpTheta(wpPi(st));
   for (var i = 0; i < 64; i++) st[i] = t[i] ^ K[i];
 }
-/* 密钥调度轮：θ ∘ π ∘ γ（不加轮密钥），再异或轮常数 */
+
 function wpKeyRound(K, r) {
   var t = new Uint8Array(K);
   wpGamma(t);
@@ -264,14 +230,14 @@ function wpKeyRound(K, r) {
   for (var i = 0; i < 64; i++) o[i] ^= WP_RC[r][i];
   return o;
 }
-/* W(K, M)：10 轮 */
+
 var wpBufA = new Uint8Array(64), wpBufB = new Uint8Array(64), wpBufK = new Uint8Array(64);
 function wpBlockCipher(K, M) {
   var i;
-  for (i = 0; i < 64; i++) wpBufA[i] = M[i] ^ K[i];   /* σ[K^0] */
+  for (i = 0; i < 64; i++) wpBufA[i] = M[i] ^ K[i];   
   wpBufK.set(K);
   for (var r = 1; r <= 10; r++) {
-    /* 密钥轮先算（写到 wpBufB 暂存），再做状态轮 */
+    
     wpTransform(wpBufK, WP_RC[r], wpBufB);
     var tk = wpBufK; wpBufK = wpBufB; wpBufB = tk;
     wpTransform(wpBufA, wpBufK, wpBufB);
@@ -279,9 +245,9 @@ function wpBlockCipher(K, M) {
   }
   return wpBufA;
 }
-/* ---------- Whirlpool 哈希（Miyaguchi-Preneel + MD 强化） ---------- */
+
 function wpPad(msgLen) {
-  /* 长度字段 256 位 = 32 字节，故消息区补到 ≡32 (mod 64) */
+  
   var zeros = ((31 - msgLen) % 64 + 64) % 64;
   return zeros;
 }
@@ -292,10 +258,8 @@ function whirlpoolDigest(msg) {
   var buf = new Uint8Array(total);
   buf.set(m, 0);
   buf[m.length] = 0x80;
-  /* 256 位【大端】位长度，占最后 32 字节
-   * ⚠ 陷阱：曾写成 buf[total-1-i]，那是小端。空串向量长度为 0，
-   *   正写反写都是全 0 —— 空串照样通过，其余 7 组全错。
-   *   这类"边界用例恰好掩盖字节序错误"在本项目已多次出现。 */
+  
+
   var bits = m.length * 8;
   var lo32 = bits % 4294967296, hi32 = Math.floor(bits / 4294967296);
   var offLen = total - 32;
@@ -303,16 +267,15 @@ function whirlpoolDigest(msg) {
     var sh = 8 * (31 - i);
     buf[offLen + i] = (sh >= 32 ? (hi32 >>> (sh - 32)) : (lo32 >>> sh)) & 0xff;
   }
-  var H = new Uint8Array(64);   /* 初始值全 0 */
+  var H = new Uint8Array(64);   
   for (var off = 0; off < total; off += 64) {
     var blk = buf.subarray(off, off + 64);
     var out = wpBlockCipher(H, blk);
-    for (i = 0; i < 64; i++) H[i] = out[i] ^ H[i] ^ blk[i];   /* Miyaguchi-Preneel */
+    for (i = 0; i < 64; i++) H[i] = out[i] ^ H[i] ^ blk[i];   
   }
   return H;
 }
 
-/* ---------- 界面注册 ---------- */
 if (typeof oneway === 'function') {
   oneway({
     id: 'whirlpool', name: 'Whirlpool-512', group: '单向哈希',

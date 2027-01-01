@@ -23,26 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * KASUMI 的 3GPP 工作模式：f8（机密性）/ f9（完整性）
- *   规范：3GPP TS 35.201（算法） / TS 35.203（实施者测试数据）
- *   依赖：crypto_kasumi.js（KASUMI 分组，已过 3GPP 官方测试集）
- *
- * f8：类 OFB 流密码
- *   A = COUNT‖BEARER‖DIRECTION‖0…0（右 26 位补 0）
- *   A = KASUMI[A]_{CK⊕KM}          ← 仅初始化用修正密钥
- *   之后 KSBn = KASUMI[A ⊕ BLKCNT ⊕ KSBn-1]_{CK}   ← 用原始 CK
- *   BLKCNT = n-1，64 位大端
- *
- * f9：CBC-MAC
- *   PS = COUNT‖FRESH‖MESSAGE‖DIRECTION‖1‖0…0（补到 64 位整数倍）
- *   主循环用 KASUMI_{IK⊕KM}，KM = 0x55×16
- *   最后一步换 IK⊕0xAA×16（= IK⊕KM⊕0xFF×16），取输出高 32 位为 MAC-I
- *
- * 两个易错点：
- *   · f8 只有初始化那一次用 CK⊕KM，生成密钥流用原 CK
- *   · f9 的填充在 DIRECTION 之后要再补一个 1，然后才是 0
- * ============================================================ */
+
 (function (global) {
   'use strict';
   var K = global.KASUMI;
@@ -57,17 +38,17 @@
   function u8(hexs) { var a = [], i; for (i = 0; i < hexs.length; i += 2) a.push(parseInt(hexs.substr(i, 2), 16)); return new Uint8Array(a); }
   function toHex(b) { return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
 
-  /* ---- f8 ---- */
+  
   function f8(CK, count, bearer, direction, ibs, lengthBits) {
     var KM = constBytes(0x55, 16);
     var modKey = xor16(CK, KM);
-    /* A = COUNT(32) ‖ BEARER(5) ‖ DIRECTION(1) ‖ 0(26) */
+    
     var A = new Uint8Array(8);
     A[0] = (count >>> 24) & 255; A[1] = (count >>> 16) & 255;
     A[2] = (count >>> 8) & 255;  A[3] = count & 255;
     A[4] = ((bearer & 0x1F) << 3) | ((direction & 1) << 2);
     A[5] = A[6] = A[7] = 0;
-    A = K.kasumiEnc(A, modKey);                 /* Modified A */
+    A = K.kasumiEnc(A, modKey);                 
 
     var blocks = Math.ceil(lengthBits / 64);
     var ks = [], n, i;
@@ -75,7 +56,7 @@
     for (n = 1; n <= blocks; n++) {
       var inb = new Uint8Array(8), cnt = n - 1;
       for (i = 0; i < 8; i++) inb[i] = A[i] ^ prev[i];
-      inb[7] ^= (cnt & 0xFF);                   /* BLKCNT = n-1（≤5114 位，不会超过 1 字节） */
+      inb[7] ^= (cnt & 0xFF);                   
       var ksb = K.kasumiEnc(inb, CK);
       ks.push(ksb);
       prev = ksb;
@@ -88,16 +69,15 @@
     return out;
   }
 
-  /* ---- f9 ---- */
+  
   function f9(IK, count, fresh, direction, msg, lengthBits) {
-    /* ⚠ f9 与 f8 的 KM 取值不同：f8 用 0x55… 修正密钥，f9 主循环用**原始 IK**，
-       只在最后一步换成 IK⊕0xAA…（TS 35.203 把它标为 "New Key"）。
-       写成 IK⊕0x55 会让第一块 KASUMI 输出变成 6E68F513…（应为 89E0A6D0…）。 */
+    
+
     var key1 = IK;
     var key2 = xor16(IK, constBytes(0xAA, 16));
 
-    /* PS = COUNT ‖ FRESH ‖ MESSAGE ‖ DIRECTION ‖ 1 ‖ 0…0 补齐到 8 字节倍数 */
-    var totalBits = 64 + lengthBits + 1 + 1;    /* +1 是 DIRECTION 后的那个 1 */
+    
+    var totalBits = 64 + lengthBits + 1 + 1;    
     var padBytes = Math.ceil(totalBits / 8);
     var ps = new Uint8Array(padBytes);
     var i;
@@ -106,7 +86,7 @@
     ps[4] = (fresh >>> 24) & 255; ps[5] = (fresh >>> 16) & 255;
     ps[6] = (fresh >>> 8) & 255;  ps[7] = fresh & 255;
     for (i = 0; i < Math.ceil(lengthBits / 8); i++) ps[8 + i] = msg[i];
-    /* 置 DIRECTION 位与随后的 1 */
+    
     var bitPos = 64 + lengthBits;
     ps[Math.floor(bitPos / 8)] |= (direction & 1) << (7 - (bitPos % 8));
     bitPos++;
@@ -124,7 +104,7 @@
 
   global.KASUMI_MODE = { f8: f8, f9: f9 };
 
-  /* ---- 注册 ---- */
+  
   if (typeof reg === 'function') {
     function parseKey(k) {
       var s = String(k || '').replace(/\s|:/g, '');
@@ -139,24 +119,26 @@
       var d = parseInt(String(parts[2]).trim(), 16);
       if (isNaN(a) || isNaN(b) || isNaN(d)) throw new Error('参数须为十六进制数');
       var len = parts.length > 3 ? parseInt(String(parts[3]).trim(), 10) : 0;
-      /* ⚠ 第 2 位的位宽随算法变：f8 是 BEARER（5 位，须 &0x1F），
-         f9 是 FRESH（32 位，不能截）。统一写 &0x1F 会让 FRESH 0x05D2EC49
-         变成 0x09，MAC 直接算错。 */
+      
+
       return [a >>> 0, b & maskB, d & 1, isNaN(len) ? 0 : len];
     }
-    /* ⚠ 界面把输出框的文本原样交给 dec，内部调用则给字节，两种都要接受。
-       少了这一步，解密时 b 是「64 个十六进制字符」的字符串：f8 会按字符逐个
-       异或（结果错），且 bitLen 按字符串长度算成 512 位而不是 256 位。
-       表现为「加密正常、一点解密就出另一串数据」，且不报错。 */
+    
+
     function entryBytes(b, fmt) {
-      /* 注意必须 new Uint8Array(b) 而不是 b.buffer：b 若是 subarray 视图，
-           取 buffer 会丢掉 byteOffset/length，把整段底层缓冲一起算进去。 */
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) return new Uint8Array(b);
-      var s = String(b === undefined || b === null ? '' : b);
-      try { return bytesIn(s, fmt || 'hex'); } catch (e) { return u8(s.replace(/\s+/g, '')); }
+      var s = String(b === undefined || b === null ? '' : b), f = fmt || 'hex';
+      if (/^(hex|hexupper|hexsp|hexcol)$/.test(f)) {
+        var t = s.replace(/[\s:,_]/g, '').replace(/^0[xX]/, '');
+        if (!/^[0-9a-fA-F]*$/.test(t) || t.length % 2)
+          throw new Error('输入不是合法 Hex：需偶数位十六进制字符（当前 ' + t.length + ' 位）');
+        s = t;
+      }
+      try { return bytesIn(s, f); }
+      catch (e) { throw new Error('输入不是合法的 ' + f + ' 编码：' + e.message); }
     }
-    /* 比特长度：参数第 4 位给了就用它（可复现官方 189/253/798 等非整字节用例），
-       否则按整字节（字节数×8）。必须传入**已转成字节**的 b，否则长度翻倍。 */
+    
+
     function bitLen(p, b, maskB) { var t = parseTriple(p, 3, maskB); return t[3] > 0 ? t[3] : b.length * 8; }
     reg({
       id: 'kasumi_f8', name: 'KASUMI f8（3GPP 机密性算法）', group: '对称加密',
@@ -170,7 +152,7 @@
       },
       dec: function (b, k, p, f) {
         var t = parseTriple(p, 3, 0x1F), ib = entryBytes(b, f);
-        /* 解密输出的是明文：不能套 fmt，否则界面显示一串 Hex 而不是原文 */
+        
         return f8(parseKey(k), t[0], t[1], t[2], ib, bitLen(p, ib, 0x1F));
       }
     });

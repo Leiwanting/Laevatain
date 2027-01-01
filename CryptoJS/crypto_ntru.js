@@ -23,21 +23,15 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * NTRU-HPS / NTRU-HRSS（NIST Round 3 KEM，非 FIPS 203 体系）
- * 参考实现：PQClean clean 分支（commit 81a0bf97e201）
- * 转写方式：逐函数对齐 C 源码语义；poly_Rq_mul 用 schoolbook 直算
- *           （Toom-4 与 schoolbook 在「系数 mod 2^16、再 mod (x^N-1)」
- *             下完全等价，已由官方二进制差分 800+ 组钉死）
- * ============================================================ */
+
 (function () {
   if (typeof reg !== 'function') return;
 
   function makeNtru(P) {
     var N = P.N, LOGQ = P.LOGQ, Q = 1 << LOGQ, MASKQ = Q - 1;
     var PACKDEG = N - 1;
-    var PT = Math.floor((PACKDEG + 4) / 5);          /* PACK_TRINARY_BYTES */
-    var PUB = Math.floor((LOGQ * PACKDEG + 7) / 8);  /* 公钥 = 密文长度 */
+    var PT = Math.floor((PACKDEG + 4) / 5);          
+    var PUB = Math.floor((LOGQ * PACKDEG + 7) / 8);  
     var CTB = PUB;
     var OWSK = 2 * PT + PUB;
     var SKB = OWSK + 32;
@@ -50,7 +44,7 @@
 
     function newPoly() { return new Uint16Array(N); }
 
-    /* ---- poly_Rq_mul：schoolbook + mod (x^N-1)，每步截断到 16 位 ---- */
+    
     function rqMul(a, b) {
       var r = new Float64Array(2 * N - 1), i, j, ai;
       for (i = 0; i < N; i++) {
@@ -65,10 +59,10 @@
       return o;
     }
 
-    /* 累加值 < 2^53（N ≤ 821，每项 ≤ 2^32），& 0xffff 与 C 的 uint16 截断同余 */
+    
     function modQ(x) { return x & MASKQ; }
 
-    /* ---- mod3：{0..65535} -> {0,1,2} ---- */
+    
     function mod3(a) {
       var r = (a >> 8) + (a & 0xff);
       r = (r >> 4) + (r & 0xf);
@@ -77,7 +71,7 @@
       var t = r - 3, c = t >> 15;
       return (c & r) ^ (~c & t);
     }
-    function mod3b(a) { /* a in 0..9 */
+    function mod3b(a) { 
       a = (a >> 2) + (a & 3);
       var t = a - 3, c = t >> 5;
       return t ^ (c & (a ^ t));
@@ -119,13 +113,8 @@
       }
       return mod3Phi(r);
     }
-    /* ---- poly_lift ----
-     * ★ HPS 与 HRSS 的 poly_lift 是两个完全不同的函数，混用必错：
-     *   · HPS  (ntruhps2048509/clean/poly_lift.c)：仅复制 + Z3_to_Zq
-     *   · HRSS (ntruhrss701/clean/poly_lift.c)   ：先算 b = a/(x-1) mod (3, Phi_n)，
-     *            再 mod_3_Phi_n → Z3_to_Zq → 乘 (x-1)，使结果满足 sum-zero
-     *            且系数落在 {0,1,2,q-2,q-1}（不再是简单的 {0,1,q-1}）。
-     *   第 125 批即因 HRSS 误用 HPS 版 lift 导致 encaps 与官方全不一致。勿改回。 */
+    
+
     function liftHrss(a) {
       var b = new Array(N), i, t = 3 - (N % 3), zj = 0;
       b[0] = a[0] * (2 - t) + a[1] * 0 + a[2] * t;
@@ -151,7 +140,7 @@
     }
     function lift(a) { return P.hrss ? liftHrss(a) : Z3toZq(new Uint16Array(a)); }
 
-    /* ---- poly_R2_inv（mod 2 求逆，逐行对齐 core.c） ---- */
+    
     function R2inv(a) {
       var f = newPoly(), g = newPoly(), v = newPoly(), w = newPoly();
       var i, loop, delta, sign, swap, t;
@@ -179,7 +168,7 @@
       for (i = 0; i < N - 1; i++) r[i] = v[N - 2 - i];
       return r;
     }
-    /* ---- poly_S3_inv（mod 3 求逆） ---- */
+    
     function S3inv(a) {
       var f = newPoly(), g = newPoly(), v = newPoly(), w = newPoly();
       var i, loop, delta, sign, swap, t;
@@ -208,7 +197,7 @@
       for (i = 0; i < N - 1; i++) r[i] = mod3b(sign * v[N - 2 - i]);
       return r;
     }
-    /* ---- R2_inv -> Rq_inv（牛顿迭代，5 次 Rq_mul） ---- */
+    
     function Rqinv(a) {
       var ai = R2inv(a), b = newPoly(), r = newPoly(), c, s, i;
       for (i = 0; i < N; i++) { b[i] = (-a[i]) & 0xffff; r[i] = ai[i]; }
@@ -222,7 +211,7 @@
       return rqMul(c, s);
     }
 
-    /* ---- pack3 ---- */
+    
     function S3tobytes(a) {
       var msg = new Uint8Array(PT), i, j, c;
       for (i = 0; i < Math.floor(PACKDEG / 5); i++) {
@@ -258,7 +247,7 @@
       return mod3Phi(r);
     }
 
-    /* ---- packq：三种位宽（11/12/13 bits）各自特化 ---- */
+    
     function Sqtobytes(a) {
       var r = new Uint8Array(PUB), i, j, t = new Uint16Array(8);
       if (LOGQ === 11) {
@@ -300,7 +289,7 @@
         }
         return r;
       }
-      /* LOGQ === 13 */
+      
       for (i = 0; i < Math.floor(PACKDEG / 8); i++) {
         for (j = 0; j < 8; j++) t[j] = modQ(a[8 * i + j]);
         r[13 * i + 0] = t[0] & 0xff;
@@ -390,7 +379,7 @@
       r[N - 1] = 0;
       return r;
     }
-    /* sum-zero：把末系数补成「系数和为 0 mod q」 */
+    
     function sumZeroFrombytes(buf) {
       var r = Sqfrombytes(buf), i, s = 0;
       for (i = 0; i < PACKDEG; i++) s -= r[i];
@@ -398,7 +387,7 @@
       return r;
     }
 
-    /* ---- 采样 ---- */
+    
     function sampleIid(u) {
       var r = newPoly(), i;
       for (i = 0; i < N - 1; i++) r[i] = mod3(u[i]);
@@ -414,7 +403,7 @@
       }
       for (i = 0; i < WEIGHT / 2; i++) s[i] |= 1;
       for (i = WEIGHT / 2; i < WEIGHT; i++) s[i] |= 2;
-      /* crypto_sort_int32 = 有符号升序排序（C 用排序网络，JS 用 Int32Array.sort） */
+      
       Array.prototype.sort.call(s, function (a, b) { return a - b; });
       var r = newPoly();
       for (i = 0; i < N - 1; i++) r[i] = s[i] & 3;
@@ -438,7 +427,7 @@
       return { r: sampleIid(u.subarray(0, IIDB)), m: sampleFixedType(u.subarray(IIDB)) };
     }
 
-    /* ---- 常量时间校验 ---- */
+    
     function checkCiphertext(c) {
       var t = c[CTB - 1] & ((0xff << (8 - (7 & (LOGQ * PACKDEG)))) & 0xffff);
       return 1 & ((~t + 1) >> 15);
@@ -461,7 +450,7 @@
       return 1 & ((~(t | 0) + 1) >> 31);
     }
 
-    /* ---- OWCPA ---- */
+    
     function owcpaKeypair(seed) {
       var fg = sampleFg(seed), f = fg.f, g = fg.g, i;
       var invf3 = S3inv(f);
@@ -470,7 +459,7 @@
       sk.set(S3tobytes(invf3), PT);
       Z3toZq(f); Z3toZq(g);
       if (P.hrss) {
-        /* g = 3*(x-1)*g —— HRSS 与 HPS 的关键差异之一 */
+        
         var old = new Uint16Array(g);
         for (i = N - 1; i > 0; i--) g[i] = (3 * (old[i - 1] - old[i])) & 0xffff;
         g[0] = (-(3 * old[0])) & 0xffff;
@@ -521,7 +510,7 @@
       for (i = 0; i < dst.length; i++) dst[i] ^= m & (src[i] ^ dst[i]);
     }
 
-    /* ---- KEM（与 PQClean kem.c 逐行对应） ---- */
+    
     function keypair(rnd) {
       var seed = rnd(FGB);
       var kp = owcpaKeypair(seed);
@@ -559,10 +548,7 @@
   }
 
   function rndBytes(n) {
-    var b = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-    else { for (var i = 0; i < n; i++) b[i] = (Math.random() * 256) | 0; }
-    return b;
+    return lsctRandomBytes(n);
   }
 
   var SETS = [
@@ -621,7 +607,7 @@
     });
   });
 
-  /* 供 testscript/t_ntru.js 与官方二进制做差分（绕过条目层格式化） */
+  
   var KATS = {};
   SETS.forEach(function (S) { KATS[S.id] = makeNtru(S); });
   globalThis.__ntruKat = KATS;

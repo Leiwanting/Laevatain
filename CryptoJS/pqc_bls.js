@@ -23,11 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * BLS12-381 配对友好曲线（以太坊 / IETF 标准曲线）
- * 与 py_ecc（以太坊官方实现）逐项对齐
- * 常量来自 bls_const.js（由 py_ecc 导出，非手写）
- * ============================================================ */
+
 function fq(a) { a = a % BLS_P; return a < 0n ? a + BLS_P : a; }
 function fqInv(a) {
   if (a === 0n) throw new Error('FQ 除零');
@@ -77,7 +73,7 @@ function f12mul(a, b) {
 }
 var BLS_F12_MOD = (function () {
   var m = new Array(13).fill(0n);
-  m[12] = 1n; m[6] = BLS_P - 2n; m[0] = 2n;   /* w^12 - 2w^6 + 2 */
+  m[12] = 1n; m[6] = BLS_P - 2n; m[0] = 2n;   
   return m;
 })();
 function polyDeg(p) { for (var i = p.length - 1; i >= 0; i--) if (p[i] !== 0n) return i; return -1; }
@@ -131,7 +127,7 @@ function f12pow(a, e) {
   }
   return res;
 }
-/* ---- 曲线点：标准射影坐标 (x:y:z)，满足 y^2 z = x^3 + b z^3 ---- */
+
 function g1IsInf(p) { return p[2] === 0n; }
 function g2IsInf(p) { return p[2][0] === 0n && p[2][1] === 0n; }
 function g1Double(pt) {
@@ -168,7 +164,7 @@ function g1Normalize(pt) {
 }
 function g2Double(pt) {
   var x = pt[0], y = pt[1], z = pt[2];
-  var W = f2mulScalar(x, 3n); W = f2mul(W, x);   /* 3x^2 */
+  var W = f2mulScalar(x, 3n); W = f2mul(W, x);   
   var S = f2mul(y, z), B = f2mul(f2mul(x, y), S), H = f2sub(f2mul(W, W), f2mulScalar(B, 8n));
   var S2 = f2mul(S, S);
   var newx = f2mulScalar(f2mul(H, S), 2n);
@@ -240,7 +236,7 @@ function blsMiller(Q, P) {
   var twistQ = blsTwist(Q), twistR = twistQ;
   var R = [Q[0].slice(), Q[1].slice(), Q[2].slice()];
   var fNum = f12one(), fDen = f12one();
-  /* ate_loop_count 的最高位（63）在标准 Miller 循环里是隐含的，故从 62 开始 */
+  
   for (var i = 62; i >= 0; i--) {
     var ln = blsLinefunc(twistR, twistR, castP);
     fNum = f12mul(f12mul(fNum, fNum), ln[0]);
@@ -263,11 +259,6 @@ function blsPairing(Q, P) {
   return f12pow(f, BLS_FINAL_EXP);
 }
 
-/* ============================================================
- * BLS 签名（BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_NUL_）
- * hash_to_G1：expand_message_xmd → SSWU → 3-Isogeny → 清余因子
- * 常量全部来自 vec_swu.json 运行时注入（由 py_ecc 导出）
- * ============================================================ */
 var SWU = null;
 function blsInitSwu(cfg) {
   SWU = {
@@ -286,9 +277,8 @@ function blsCat(parts) {
   return o;
 }
 
-/* RFC 9380 expand_message_xmd */
 function blsExpandMsgXmd(msg, dst, lenOut) {
-  /* RFC 9380：b_in_bytes = 摘要长度(32)，r_in_bytes = 哈希【块大小 64】不是摘要长度 */
+  
   var bInBytes = 32, rInBytes = 64, ell = Math.ceil(lenOut / bInBytes);
   if (ell > 255) throw new Error('expand_message_xmd 过长');
   var dstPrime = concatBytes(dst, new Uint8Array([dst.length]));
@@ -316,8 +306,7 @@ function blsSqrtDiv(u, v) {
   var result = fq(temp * fqPow(fq(temp * fq(v * v)), (BLS_P - 3n) / 4n));
   return [fq(result * result * v - u) === 0n, result];
 }
-/* RFC 9380 的 sgn0 对 m=1 是【最低位奇偶性】x % 2，不是 "x > (p-1)/2"。
-   py_ecc 明确写的是 return self.n % 2。我第一版写错，导致 y 的符号取反判断全错。 */
+
 function fqSgn0(a) { a = fq(a); return Number(a % 2n); }
 function blsSwuG1(t) {
   var A = SWU.A, B = SWU.B, Z = SWU.Z;
@@ -350,8 +339,8 @@ function blsIsoMapG1(x, y, z) {
 }
 function blsHashToG1(msg) {
   if (!SWU) throw new Error('SWU 常量未初始化');
-  /* DST 是 ASCII，直接按字节编码；哈希用主工程已有的纯 JS SHA-256（sha256Bytes）。
-     注意不能依赖 strToBytes（UTF-8 编码对非 ASCII 会膨胀，且顺序依赖主文件加载）。 */
+  
+
   var dstBytes = new Uint8Array(SWU.DST.length);
   for (var di = 0; di < SWU.DST.length; di++) dstBytes[di] = SWU.DST.charCodeAt(di) & 0xff;
   var prb = blsExpandMsgXmd(msg, dstBytes, 2 * SWU.L);

@@ -1,3 +1,29 @@
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 /* i18n_algo —— 算法说明（ALGOS[i].info）多语言，第十五片：NTRU-LPRime 三个参数集
  *
  * 与 i18n_algo.js 同机制：按条目 id 建表，增量覆盖，未收录的回退中文原文。
@@ -25,9 +51,9 @@
     "ntrulpr1277-decaps": ["NTRU-LPRime 1277：NTRU Prime 的 LPRime 族（与 sntrup761 不同族，不是同一算法的另一参数）。\n参数 p=1277 · q=7879 · w=429 · I=256；公钥 1847 字节 · 私钥 2231 字节 · 密文 1975 字节 · 共享密钥 32 字节。\n结构特征：公钥 = 32 字节种子 + rounded 多项式；密文 = rounded + Top 位 + 32 字节确认值；\n随机展开用 AES-256-CTR（零 IV），摘要用 SHA-512 前 32 字节。\n实现照 PQClean clean 官方实现转写，由官方二进制差分验证。\n封装需要随机性（每次不同）；解封装确定（同 ct+sk 必得同 ss）。", "NTRU-LPRime 1277：NTRU Prime 的 LPRime 族（與 sntrup761 不同族，不是同一演算法的另一組參數）。參數 p=1277 · q=7879 · w=429 · I=256；公鑰 1847 位元組 · 私鑰 2231 位元組 · 密文 1975 位元組 · 共享金鑰 32 位元組。結構特徵：公鑰 = 32 位元組種子 + rounded 多項式；密文 = rounded + Top 位 + 32 位元組確認值；隨機展開用 AES-256-CTR（零 IV），摘要用 SHA-512 前 32 位元組。實作依據 PQClean clean 官方實作轉寫，由官方二進位檔差分驗證。封裝需要隨機性（每次不同）；解封裝確定（同 ct+sk 必得同 ss）。", "NTRU-LPRime 1277: the LPRime family of NTRU Prime (a different family from sntrup761 — not another parameter set of the same algorithm). Parameters p=1277 · q=7879 · w=429 · I=256; public key 1847 bytes · secret key 2231 bytes · ciphertext 1975 bytes · shared secret 32 bytes. Structure: public key = 32-byte seed + rounded polynomial; ciphertext = rounded + Top bits + 32-byte confirmation value; randomness is expanded with AES-256-CTR (zero IV), and the hash is the first 32 bytes of SHA-512. Transcribed from the official PQClean clean implementation and verified by differential testing against the official binary. Encapsulation is randomized (different every time); decapsulation is deterministic (the same ct+sk always yields the same ss).", "NTRU-LPRime 1277：NTRU Prime の LPRime 族（sntrup761 とは別族であり、同一アルゴリズムの別パラメータではありません）。パラメータ p=1277 · q=7879 · w=429 · I=256；公開鍵 1847 バイト · 秘密鍵 2231 バイト · 暗号文 1975 バイト · 共有鍵 32 バイト。構造：公開鍵 = 32 バイトシード + rounded 多項式；暗号文 = rounded + Top ビット + 32 バイト確認値；ランダム展開は AES-256-CTR（IV ゼロ）、ダイジェストは SHA-512 の先頭 32 バイト。実装は PQClean clean 公式実装を転写し、公式バイナリとの差分検証済み。カプセル化は毎回異なる（ランダム性が必要）；開封は決定的（同じ ct+sk なら必ず同じ ss）。", "NTRU-LPRime 1277: NTRU Prime의 LPRime 계열(sntrup761과는 다른 계열이며, 같은 알고리즘의 다른 파라미터가 아닙니다). 파라미터 p=1277 · q=7879 · w=429 · I=256; 공개키 1847 바이트 · 개인키 2231 바이트 · 암호문 1975 바이트 · 공유 비밀 32 바이트. 구조: 공개키 = 32바이트 시드 + rounded 다항식; 암호문 = rounded + Top 비트 + 32바이트 확인값; 난수 전개는 AES-256-CTR(영 IV), 다이제스트는 SHA-512 앞 32바이트. 구현은 PQClean clean 공식 구현을 전사했고 공식 바이너리와 차분 검증했습니다. 캡슐화는 매번 달라집니다(난수 필요); 역캡슐화는 결정적입니다(같은 ct+sk는 항상 같은 ss).", "NTRU-LPRime 1277 : la famille LPRime de NTRU Prime (famille différente de sntrup761, ce n’est pas un autre jeu de paramètres du même algorithme). Paramètres p=1277 · q=7879 · w=429 · I=256 ; clé publique 1847 octets · clé secrète 2231 octets · chiffré 1975 octets · secret partagé 32 octets. Structure : clé publique = graine de 32 octets + polynôme rounded ; chiffré = rounded + bits Top + valeur de confirmation de 32 octets ; l’expansion aléatoire utilise AES-256-CTR (IV nul), le condensé est constitué des 32 premiers octets de SHA-512. Transcription de l’implémentation officielle PQClean clean, vérifiée par test différentiel contre le binaire officiel. L’encapsulation est aléatoire (différente à chaque fois) ; la décapsulation est déterministe (les mêmes ct+sk donnent toujours le même ss).", "NTRU-LPRime 1277: die LPRime-Familie von NTRU Prime (eine andere Familie als sntrup761, kein weiterer Parametersatz desselben Algorithmus). Parameter p=1277 · q=7879 · w=429 · I=256; öffentlicher Schlüssel 1847 Bytes · geheimer Schlüssel 2231 Bytes · Chiffrat 1975 Bytes · gemeinsames Geheimnis 32 Bytes. Struktur: öffentlicher Schlüssel = 32-Byte-Seed + rounded-Polynom; Chiffrat = rounded + Top-Bits + 32-Byte-Bestätigungswert; die Zufallsexpansion nutzt AES-256-CTR (IV null), der Hash sind die ersten 32 Bytes von SHA-512. Nach der offiziellen PQClean-clean-Implementierung übertragen und per Differenztest gegen das offizielle Binärprogramm geprüft. Die Kapselung ist randomisiert (jedes Mal verschieden); die Entkapselung ist deterministisch (gleiche ct+sk ergeben immer dasselbe ss).", "NTRU-LPRime 1277: семейство LPRime в составе NTRU Prime (другое семейство, не sntrup761; это не другой набор параметров того же алгоритма). Параметры p=1277 · q=7879 · w=429 · I=256; открытый ключ 1847 байт · секретный ключ 2231 байт · шифртекст 1975 байт · общий секрет 32 байта. Структура: открытый ключ = 32-байтовое зерно + rounded-полином; шифртекст = rounded + биты Top + 32-байтовое подтверждение; раскрытие случайности — AES-256-CTR (нулевой IV), дайджест — первые 32 байта SHA-512. Реализация перенесена с официальной PQClean clean и проверена дифференциальным тестом с официальным бинарным файлом. Инкапсуляция случайна (каждый раз разная); декапсуляция детерминирована (одинаковые ct+sk всегда дают один и тот же ss)."]
   };
 
-  /* ---- 挂载到 I18N（惰性：i18n.js 可能在本文件之后才定义） ---- */
+  
   var I18N = window.I18N || (window.I18N = {});
   var TABLES = I18N.__ALGO_TABLES || (I18N.__ALGO_TABLES = []);
   TABLES.push(INFO);
-  I18N.__ALGO_INFO_SELF = INFO;   /* 供测试逐片校验「译文原文 vs 运行期 info」是否漂移 */
+  I18N.__ALGO_INFO_SELF = INFO;   
 })();

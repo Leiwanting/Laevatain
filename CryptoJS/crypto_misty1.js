@@ -23,15 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * MISTY1 —— 64 位分组 / 128 位密钥（NESSIE 认证，三菱电机）
- *
- * 全部常量与流程由脚本从 Botan 官方实现自动生成：
- *   src/lib/block/misty1/misty1.cpp（避免手抄表出错）
- * 向量来源：Botan src/tests/data/block/misty.vec
- *
- * 注意：输出时字节序是 store_be(B2,B3,B0,B1)，即末轮后交换了左右两半。
- * ============================================================ */
+
 (function (global) {
   'use strict';
   var S7 = new Uint16Array([
@@ -133,13 +125,13 @@
     }
     var EK = new Uint16Array(100), DK = new Uint16Array(100);
     for (i = 0; i != 100; ++i) { EK[i] = KS[EK_ORDER[i]]; DK[i] = KS[DK_ORDER[i]]; }
-    /* 预切 4 段轮密钥：原来每块都要 subarray 4 次（每次新建 TypedArray 视图） */
+    
     var RKe = [], RKd = [];
     for (i = 0; i != 4; ++i) { RKe.push(EK.subarray(24 * i, 24 * i + 24)); RKd.push(DK.subarray(24 * i, 24 * i + 24)); }
     return { EK: EK, DK: DK, RKe: RKe, RKd: RKd };
   }
 
-  /* 预计算密钥编排版：ks 复用，避免每块重跑 FI×8 + 100 次表查 */
+  
   function misty1EncKS(pt, ks) {
     var EK = ks.EK;
     var B0 = (pt[0]<<8)|pt[1], B1 = (pt[2]<<8)|pt[3], B2 = (pt[4]<<8)|pt[5], B3 = (pt[6]<<8)|pt[7];

@@ -24,19 +24,6 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * SNOW 3G 流密码（ETSI TS 35.216 / 3GPP UEA2 & UIA2）
- *
- * 参照物：TS 35.216 §3（MULx / MULxPOW / MULalpha / DIValpha / S1 / S2 /
- *         LFSR / FSM）、§4（Initialize / GenerateKeystream），
- *         TS 35.217 官方 Test Set 1–4（已逐字对拍通过）。
- *
- * 常量：SR = AES S-box；SQ = Dickson 多项式表；
- *       MUL_ALPHA_EXPONENTS = [23, 245, 48, 239]
- *       DIV_ALPHA_EXPONENTS = [16, 39, 6, 64]；ALPHA_POLY = 0xA9。
- * ⚠ 网上常见把 MULalpha 指数写成 [8,20,40,64]，实测会得到全错密钥流
- *    （Test Set 1 由 abee9704… 变成 4d664ece…），勿改。
- * ============================================================ */
 (function () {
   'use strict';
   var SR = [
@@ -128,7 +115,7 @@
     st.fsm = fsm; st.lfsr = lfsr;
     var i, f;
     for (i = 0; i < 32; i++) { f = fsm(); lfsr(f); }
-    fsm(); lfsr(0);   /* 丢弃一字 */
+    fsm(); lfsr(0);   
     return st;
   }
   function snowKeystream(key, iv, words) {
@@ -165,7 +152,7 @@
       p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
       var data;
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      else { data = strictBytesIn(b, fmt); }
       if (data.length < 16) throw new Error('密文至少需 16 字节（前 16 字节是 IV）');
       var key = hexToBytes(k);
       if (key.length !== 16) throw new Error('SNOW 3G 密钥需 16 字节');

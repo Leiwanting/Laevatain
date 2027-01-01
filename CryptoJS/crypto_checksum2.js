@@ -23,19 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * CRC-24 / OpenPGP（RFC 4880 的 CRC-24）
- * ------------------------------------------------------------
- * 参数（RFC 4880 §6.1，与 Botan 一致）：
- *   多项式 0x1864CFB（24 位，最高位隐含）
- *   初值   0xB704CE
- *   输入不反射、输出不反射、末尾不异或、不字节反转
- * 因此空输入的 CRC 直接等于初值 0xB704CE —— 这既是向量里第一条，
- * 也是判别「是否误加了 final xor」的最快探针。
- * 输出 3 字节大端。
- *
- * 向量：Botan 2.19.5 src/tests/data/hash/crc24.vec（[CRC24] 分节）
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -47,7 +35,7 @@
   function crc24(b) {
     var crc = INIT, i, j;
     for (i = 0; i < b.length; i++) {
-      crc ^= b[i] << 16;                 /* 非反射：字节直接对齐到最高字节 */
+      crc ^= b[i] << 16;                 
       for (j = 0; j < 8; j++) {
         crc <<= 1;
         if (crc & 0x1000000) crc ^= POLY;

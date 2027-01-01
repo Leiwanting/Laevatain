@@ -24,15 +24,6 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * b209 · 模式 I 收尾三条：XCB v1 / AEZ v5 / FNR
- *
- * 全部纯 JS：AES 复用页面全局 aesMakeBlockFn；SHA-256 复用 sha256Bytes；
- * AEZ 的单轮 AES（AES4/AES10）内联 S-box + MixColumns，不引任何外部资源。
- * 不依赖 TypeScript / WASM / CDN / 网络，file:// 直接可用。
- * 期望值：testvectors/b209_kat.json，由独立 Python 裁判（_gen_b209.py）产出；
- * XCB v1 另有 2004/278 Appendix A 官方中间值与密文逐项对拍。
- * ============================================================ */
 (function () {
   'use strict';
   function H(s) { return hexToBytes(String(s).replace(/[\s,:_-]/g, '')); }
@@ -41,7 +32,7 @@
   function X(a, b) { var o = new Uint8Array(a.length), i; for (i = 0; i < a.length; i++) o[i] = a[i] ^ b[i]; return o; }
   function Z16() { return new Uint8Array(16); }
 
-  /* ---------- GF(2^128) 位向量乘法（XCB 2.3 / GCM 风格，BigInt） ---------- */
+  
   function gmul(A, B) {
     var z = 0n, v = 0n, y = 0n, i;
     for (i = 0; i < 16; i++) v = (v << 8n) | BigInt(A[i]);
@@ -108,7 +99,7 @@
     }
   }
 
-  /* ---------- AEZ v5：单轮 AES 原语（内联，不依赖全局单轮函数） ---------- */
+  
   var SBOX = (function () {
     var h = '637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0'
           + 'b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b275'
@@ -135,7 +126,7 @@
   }
   function aesenc(x, k) {
     var s = new Uint8Array(16), i;
-    for (i = 0; i < 16; i++) s[i] = SBOX[x[SR[i]]];   /* Sub(Shift(x))：先移位再代换，等价于 Shift(Sub(x)) */
+    for (i = 0; i < 16; i++) s[i] = SBOX[x[SR[i]]];   
     s = mixCol(s);
     return X(s, k);
   }
@@ -285,7 +276,7 @@
     return Xv.subarray(0, C.length - tau);
   }
 
-  /* ---------- FNR（2014/421 Algorithm 1/2，A/B 由 key 确定性派生） ---------- */
+  
   var FRC = [0x00, 0x03, 0x0c, 0x0f, 0x30, 0x33, 0x3c];
   function shaStream(key, label, need) {
     var out = [], c = 0, i, b;
@@ -300,8 +291,8 @@
   function FNR(key, n, tweak) {
     if (n < 8 || n > 32 || n % 2) throw new Error('FNR 域 n 需为 8..32 的偶数');
     this.n = n; this.half = n / 2; this.key = key; this.tweak = tweak;
-    this.ak = new Uint8Array(sha256Bytes(key).subarray(0, 16));   /* 与 Python 裁判一致：轮函数 AES 密钥 */
-    var label = new Uint8Array([70,78,82,45,76,115,67,84,45,118,49]); /* FNR-LsCT-v1 */
+    this.ak = new Uint8Array(sha256Bytes(key).subarray(0, 16));   
+    var label = new Uint8Array([70,78,82,45,76,115,67,84,45,118,49]); 
     var need = Math.ceil((n * n + n) / 8) + 4, ctr = 0, stream, rows, B, bits = '', i, j;
     function build(stream) {
       var bs = '', A = [], k;
@@ -332,7 +323,7 @@
       var o = build(stream); rows = o.A; B = o.B; ctr++;
     } while (rank(rows) !== n);
     this.A = rows; this.B = B;
-    /* GF(2) 求逆 [A|I] */
+    
     var a = [], col, bit2, piv, tmp;
     for (i = 0; i < n; i++) a[i] = [rows[i], Math.pow(2, n - 1 - i)];
     for (col = 0; col < n; col++) {
@@ -360,7 +351,7 @@
     for (j = 0; j < this.tweak.length && p < 16; j++) b[p++] = this.tweak[j];
     for (j = 0; j < rb.length && p < 16; j++) b[p++] = rb[j];
     o = aesMakeBlockFn(this.ak).enc(b);
-    return (o[14] * 256 + o[15]) & ((1 << this.half) - 1);   /* 低 half 位（≤16 位） */
+    return (o[14] * 256 + o[15]) & ((1 << this.half) - 1);   
   };
   FNR.prototype.enc = function (x) {
     var v = this.P(x), L = Math.floor(v / (1 << this.half)), R = v % (1 << this.half), i, t;
@@ -373,7 +364,7 @@
     return this.Pinv(((L * (1 << this.half)) + R) >>> 0);
   };
 
-  /* ---------- 测试钩子 ---------- */
+  
   window.__b209Test = {
     xcb: xcbV1, xcbKeys: xcbKeys, gmul: gmul, ghash: ghash,
     aezEnc: aezEnc, aezDec: aezDec, AEZ: AEZ,
@@ -382,7 +373,7 @@
     FNR: FNR
   };
 
-  /* ===== 条目注册 ===== */
+  
   reg({ id: 'xcb-v1', name: 'XCB v1（2004/278）', group: '对称加密', key: true, param: true,
     keyLabel: '密钥（Hex，16 字节）', paramLabel: '关联数据 AD（Hex，默认 0…01）', oneway: false,
     info: 'XCB v1（IEEE P1619 提案 / ePrint 2004/278）：带关联数据的长度保持宽块加密。'

@@ -23,15 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* MAYO-2 / MAYO-3 / MAYO-5 界面条目：每个参数集 生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_mayo_params.js（须先加载，挂 root.MAYO_PARAMS），
- * 本文件只做界面注册。参数全部由 M.PARAMS 读取，不手写常量 ——
- * 四个参数集的 m / o / k / 字节数各不相同，抄错不报错、只算错。
- *
- * 验收：testscript/t_mayo_sign_params.js（81/0），裁判为官方参考实现实跑的
- *   80 组 NIST KAT + 4 组确定性签名；反向验证 4 处注入全部抓到。
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -53,17 +45,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = b.replace(/^0[xX]/, '').replace(/\s+/g, '');
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) {
@@ -87,7 +76,7 @@
     var sizes = 'csk ' + meta.sk_seed_bytes + ' B / cpk ' + meta.cpk_bytes +
                 ' B / sig ' + meta.sig_bytes + ' B';
 
-    /* ---------------- 生成密钥 ---------------- */
+    
     reg({
       id: shortId + '-keygen',
       name: NAME + ' 密钥生成（多变量签名）',
@@ -120,7 +109,7 @@
       }
     });
 
-    /* ---------------- 签名 ---------------- */
+    
     reg({
       id: shortId + '-sign',
       name: NAME + ' 签名（多变量签名）',
@@ -149,7 +138,7 @@
       }
     });
 
-    /* ---------------- 验签 ---------------- */
+    
     reg({
       id: shortId + '-verify',
       name: NAME + ' 验签（多变量签名）',

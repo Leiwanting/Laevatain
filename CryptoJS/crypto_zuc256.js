@@ -24,28 +24,11 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
-/* ============================================================
- * ZUC-256 流密码（3GPP TS 35.246 / TS 35.247）
- *
- * 参照物：TS 35.246 §6.2.7 Key/IV-loading（7-bit π 常数 d_i）、
- *         Annex A 参考 C（ZUC256_INIT_ROUND_CLOCKS = 48）、
- *         TS 35.247 §5.3 三组 32 字密钥流（已逐字对拍通过）。
- *
- * 与 ZUC-128 的关系：F 函数（BitReorganization + FSM + LFSR 模 2^31-1）
- * 完全等价，故直接复用 crypto_zuc.js 的 zucF / zucGenerate / zucLfsrWork。
- * 差异只在两点：
- *   ① key/IV 装填：256-bit key + 128-bit IV，s_i = K_i<<23 ^ d_i<<16 ^ b<<8 ^ a
- *      （d_i 是 7-bit 常数，放在 bit16..22；ZUC-128 用的是 15-bit D 放 bit8..22）
- *   ② 初始化 48 轮（ZUC-128 是 32 轮），之后同样丢弃首字。
- *
- * ⚠ 本条目只做 keystream mode（IV 16 字节）。MAC mode 用 184-bit IV
- *    （GM/T 0001 扩展的 25 字节 IV）与不同 d 常数，不在此混用。
- * ============================================================ */
 (function () {
   'use strict';
   var Z256_D = [0x64, 0x43, 0x7b, 0x2a, 0x11, 0x05, 0x51, 0x42,
                 0x1a, 0x31, 0x18, 0x66, 0x14, 0x2e, 0x01, 0x5c];
-  /* Annex A 的 zuci(i,b,a) 对照表：每对是 (b, a) */
+  
   function z256Pairs(key, iv) {
     return [
       [key[16], key[24]], [key[17], key[25]], [key[18], key[26]], [key[19], key[27]],
@@ -57,8 +40,8 @@
   }
   function z256BR(st) {
     var S = st.S;
-    /* br_hl(a,b) = ((a<<1)&0xffff0000)|(b&0xffff) ⇔ ((a>>>15)<<16)|(b&0xffff)
-       br_lh(a,b) = (a<<16)|(b>>>15)              ⇔ ((a&0xffff)<<16)|(b>>>15) */
+    
+
     return [
       (((S[15] >>> 15) << 16) | (S[14] & 0xffff)) >>> 0,
       (((S[11] & 0xffff) << 16) | (S[9] >>> 15)) >>> 0,
@@ -77,7 +60,7 @@
       br = z256BR(st);
       zucLfsrWork(st, zucF(st, br[0], br[1], br[2]) >>> 1);
     }
-    zucGenerate(st);   /* 丢弃首字，与 Annex A 的 i=48 一致 */
+    zucGenerate(st);   
     return st;
   }
   function zuc256Keystream(key, iv, words) {
@@ -113,7 +96,7 @@
       p = String(ivHex || '').replace(/[\s,:_-]/g, '') || p;
       var data;
       if (b instanceof Uint8Array || ArrayBuffer.isView(b)) data = new Uint8Array(b);
-      else { try { data = bytesIn(String(b), fmt || 'hex'); } catch (e) { data = base64ToBytes(String(b)); } }
+      else { data = strictBytesIn(b, fmt); }
       if (data.length < 16) throw new Error('密文至少需 16 字节（前 16 字节是 IV）');
       var key = hexToBytes(k);
       if (key.length !== 32) throw new Error('ZUC-256 密钥需 32 字节');

@@ -23,36 +23,18 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * HQC —— Hamming Quasi-Cyclic (NIST PQC 第五个算法，ML-KEM 的备份 KEM)
- * ------------------------------------------------------------
- * 官方 KAT：assets/PQCkemKAT_{2321,4602,7333}.rsp（生成自 C 参考实现）
- * 交叉参考：hqc-py（纯 Python，其 keygen/encaps 已通过官方 KAT）
- *
- * 关键约定（与多数算法不同，错了不报错、只静默全错）：
- *  1. 域分隔符是【追加在输入末尾的一个字节】，不是 NIST 标准后缀：
- *       G = SHA3-512(in ‖ 0x00)   H = SHA3-256(in ‖ 0x01)
- *       I = SHA3-512(in ‖ 0x02)   J = SHA3-256(in ‖ 0x03)
- *  2. XOF  = SHAKE256(seed ‖ 0x01)，PRNG = SHAKE256(seed ‖ 0x00)
- *  3. GF(2^8) 本原多项式 = 1+x^2+x^3+x^4+x^8 = 0x11D
- *     —— 不是 AES 的 0x11B！混用不报错，只静默算错。
- *  4. 位向量：bit i 对应字节 i/8 的第 i%8 位（小端字节序）
- *  5. RS 码字布局：校验(n1-k 字节)在前、消息(k 字节)在后，
- *     且多项式系数按索引递增对应次数递增（r[0] 是常数项）
- * ============================================================ */
+
 (function () {
   'use strict';
 
-  /* ---------- GF(2^8)，本原多项式 0x11D ---------- */
+  
   var GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
   (function () {
     var x = 1;
     for (var i = 0; i < 255; i++) {
       GF_EXP[i] = x; GF_LOG[x] = i;
-      /* x *= α：左移一位，若原最高位为 1 则异或本原多项式低 8 位 0x1D。
-         ⚠ 必须先屏蔽溢出位再异或 —— 我第一版写成 `x ^= 0x1d`（未清 0x100），
-         于是 α^8 算成 285 而非标准的 29，整张表从 i=8 起全错。
-         RS 校验字节因此完全不对，且不报错、长度也正常。 */
+      
+
       var hi = x & 0x80;
       x = (x << 1) & 0xff;
       if (hi) x ^= 0x1d;
@@ -65,7 +47,7 @@
   }
   function gfInv(a) { return GF_EXP[255 - GF_LOG[a]]; }
 
-  /* ---------- 参数集 ---------- */
+  
   var PARAMS = {
     128: {
       name: 'HQC-128', n1: 46, n2: 384, n: 17669, k: 16, w: 66, we: 75,
@@ -92,7 +74,7 @@
     }
   };
 
-  /* ---------- XOF：SHAKE256(seed ‖ suffix)，带缓冲的流式读取 ---------- */
+  
   function Xof(seed, suffix, blockLen) {
     this.seed = concatBytes(Uint8Array.from(seed), new Uint8Array([suffix]));
     this.len = blockLen;
@@ -102,7 +84,7 @@
   Xof.prototype.read = function (n) {
     while (this.pos + n > this.len) {
       this.len *= 2;
-      /* 前缀不变，所以重新计算后 this.pos 仍然有效 */
+      
       this.buf = shake256Digest(this.seed, this.len);
     }
     var out = this.buf.subarray(this.pos, this.pos + n);
@@ -114,15 +96,12 @@
 
   function alignUp(x, a) { return a * Math.ceil(x / a); }
 
-  /* ---------- 哈希 G/H/I/J ---------- */
+  
   function hashG(b) { return sha3_512(concatBytes(b, new Uint8Array([0x00]))); }
   function hashH(b) { return sha3_256(concatBytes(b, new Uint8Array([0x01]))); }
   function hashI(b) { return sha3_512(concatBytes(b, new Uint8Array([0x02]))); }
   function hashJ(b) { return sha3_256(concatBytes(b, new Uint8Array([0x03]))); }
 
-  /* ============================================================
-   * 位向量（Uint32Array 打包），bit i -> word(i>>5) 的 (i&31) 位
-   * ============================================================ */
   function Bits(n) {
     this.n = n;
     this.w = new Uint32Array((n + 31) >> 5);
@@ -136,7 +115,7 @@
   Bits.prototype.clone = function () {
     var b = new Bits(this.n); b.w.set(this.w); return b;
   };
-  /* 截断到前 m 位 */
+  
   Bits.prototype.trunc = function (m) {
     var b = new Bits(m), nw = (m + 31) >> 5;
     for (var i = 0; i < nw; i++) b.w[i] = this.w[i];
@@ -164,12 +143,8 @@
     for (var i = 0; i < n; i++) if ((b[i >> 3] >> (i & 7)) & 1) r.set1(i);
     return r;
   }
-  /* 循环左移 sh 位（bit i -> bit (i+sh) mod n）
-   * ⚠ 关键陷阱：必须【模 n】循环，不能按 word 级模 (nw*32) 循环。
-   *   n = 17669 / 35851 / 57637 都不是 32 的倍数（17669 % 32 = 5），
-   *   word 级循环会把最后一个字的无效位绕回低位，结果完全错误却静默不报错。
-   *   我第一版就是按 word 循环写的，采样/哈希全对、只有 s 全错，
-   *   靠逐字节比对 KAT 才定位到这里。 */
+  
+
   function rotl(a, sh) {
     var n = a.n, r = new Bits(n);
     sh = ((sh % n) + n) % n;
@@ -184,7 +159,7 @@
     }
     return r;
   }
-  /* 稀疏 × 稠密：遍历 sparse 的置位，把 dense 循环左移后 XOR */
+  
   function mulSparse(sparse, dense) {
     var n = dense.n, r = new Bits(n);
     var pos = [];
@@ -192,15 +167,13 @@
     for (var p = 0; p < pos.length; p++) r.xor(rotl(dense, pos[p]));
     return r;
   }
-  /* 稠密 × 稠密（用于自测对照） */
+  
   function mulDense(a, b) {
     var n = a.n, r = new Bits(n);
     for (var i = 0; i < n; i++) if (b.at(i)) r.xor(rotl(a, i));
     return r;
   }
 
-  /* ---------- 固定权重采样 ---------- */
-  /* vect1：拒绝采样，每次读 3 字节大端 */
   function sampleVect1(xof, n, w) {
     var thr = Math.floor((1 << 24) / n) * n;
     var lenBytes = 3 * w, lenSq = alignUp(lenBytes, 8);
@@ -217,7 +190,7 @@
     }
     return r;
   }
-  /* vect2：Barrett 式采样，每次读 4 字节小端 */
+  
   function sampleVect2(xof, n, w) {
     var lenBytes = 4 * w, lenSq = alignUp(lenBytes, 8);
     var buf = xof.read(lenSq);
@@ -236,14 +209,11 @@
     return bitsFromBytes(n, xof.read(alignUp(n, 8)));
   }
 
-  /* ============================================================
-   * Reed–Solomon（GF(2^8)，系统码，校验在前消息在后）
-   * ============================================================ */
   function rsEncode(P, msg) {
     var nk = P.n1 - P.k;
     var cdw = new Array(nk);
     for (var t = 0; t < nk; t++) cdw[t] = 0;
-    /* 按消息字节降序处理（与参考实现一致） */
+    
     for (var i = P.k - 1; i >= 0; i--) {
       var gate = (msg[i] ^ cdw[nk - 1]) & 0xff;
       var sub = new Array(P.g.length);
@@ -259,17 +229,13 @@
     return out;
   }
 
-  /* ============================================================
-   * Reed–Muller RM(1,7)：1 字节 -> 128 位，重复 repeat 次
-   * 编码矩阵（bit 编号大端）：row_i 对应消息 bit i
-   * ============================================================ */
   var RM_ROWS = [
     0xaaaaaaaa, 0xcccccccc, 0xf0f0f0f0, 0xff00ff00,
     0xffff0000, 0x00000000, 0x00000000, 0x00000000
   ];
-  /* 128 位 = 4 个 32 位字，逐字定义（避免手写 128 位常量出错） */
+  
   function rmCodeword(msgByte) {
-    /* 消息 bit i 决定是否 XOR row_i；row_i 在位置 j 的取值 = (j>>i)&1（i<7），row_7 恒 1 */
+    
     var cw = new Uint8Array(16);
     for (var j = 0; j < 128; j++) {
       var v = 0;
@@ -280,7 +246,7 @@
     return cw;
   }
   function rmEncode(P, sym) {
-    var per = 16 * P.repeat;   /* 每个符号的字节数：128 位 × repeat */
+    var per = 16 * P.repeat;   
     var out = new Uint8Array(P.n1 * per);
     for (var i = 0; i < P.n1; i++) {
       var cw = rmCodeword(sym[i]);
@@ -289,9 +255,6 @@
     return out;
   }
 
-  /* ============================================================
-   * HQC-PKE / KEM
-   * ============================================================ */
   function pkeKeygen(P, seed) {
     var buf = hashI(seed);
     var dkpke = buf.subarray(0, 32), seedEk = buf.subarray(32, 64);
@@ -300,7 +263,7 @@
     var x = sampleVect1(x1, P.n, P.w);
     var x2 = xofOf(seedEk);
     var h = sampleVect(x2, P.n);
-    var s = mulSparse(y, h).xor(x);          /* s = h·y + x */
+    var s = mulSparse(y, h).xor(x);          
     return { ek: concatBytes(Uint8Array.from(seedEk), s.toBytes()), dk: Uint8Array.from(dkpke) };
   }
   function pkeEncrypt(P, ek, m, theta) {
@@ -312,8 +275,8 @@
     var r2 = sampleVect2(xo, P.n, P.we);
     var e = sampleVect2(xo, P.n, P.we);
     var r1 = sampleVect2(xo, P.n, P.we);
-    var u = mulSparse(r2, h).xor(r1);                 /* u = h·r2 + r1 */
-    var term = mulSparse(r2, s).xor(e);               /* s·r2 + e */
+    var u = mulSparse(r2, h).xor(r1);                 
+    var term = mulSparse(r2, s).xor(e);               
     var em = rmEncode(P, rsEncode(P, m));
     var v = bitsFromBytes(P.n1 * P.n2, em).xor(term.trunc(P.n1 * P.n2));
     return concatBytes(concatBytes(u.toBytes(), v.toBytes()), new Uint8Array(0));
@@ -332,16 +295,6 @@
     return { ct: concatBytes(ct, Uint8Array.from(salt)), ss: kTheta.subarray(0, 32) };
   }
 
-  /* ============================================================
-   * RM 软判决解码
-   * ------------------------------------------------------------
-   * 每个符号的 repeat×128 位含 repeat 个副本，对每一位统计 1 的个数 c，
-   * 取软值 2c-repeat，再对全部 256 个候选做相关（等价于 128 点 FHT），
-   * 取绝对值最大者。
-   * ⚠ 这里不能用"唯一解码半径 31"来判断可行性：ML 解码只需正确码字的
-   *   相关值（≈ 128-2·43 = 42）压过 255 个错误码字的最大值（≈ σ·2.7 ≈ 30），
-   *   实测 HQC 解密残余噪声高达 34.2%，仍可正确解码。
-   * ============================================================ */
   function popcount8(x) {
     x = x - ((x >> 1) & 0x55); x = (x & 0x33) + ((x >> 2) & 0x33);
     return (x + (x >> 4)) & 0x0f;
@@ -352,10 +305,8 @@
     var soft = new Int32Array(128);
     for (var s = 0; s < P.n1; s++) {
       var j, r;
-      /* soft[j] = Σ (-1)^bit，即"位为 1 越多越负"。
-         ⚠ 我第一版写成 -repeat 再每个 1 加 2（位为 1 变正），与相关式
-            Σ soft[j]·(-1)^{f_a(j)} 的约定相反，导致 bit7 判断整体翻转：
-            低 7 位全对、只有最高位反，无噪声自测就 46/46 全错。 */
+      
+
       for (j = 0; j < 128; j++) soft[j] = P.repeat;
       for (r = 0; r < P.repeat; r++) {
         var base = (s * P.repeat + r) * 16;
@@ -367,7 +318,7 @@
       for (var a = 0; a < 128; a++) {
         var c = 0;
         for (j = 0; j < 128; j++) {
-          var pc = popcount8(a & j) & 1;   /* Σ_i a_i·j_i mod 2 */
+          var pc = popcount8(a & j) & 1;   
           c += pc ? -soft[j] : soft[j];
         }
         var ab = c < 0 ? -c : c;
@@ -378,10 +329,6 @@
     return out;
   }
 
-  /* ============================================================
-   * RS 解码：伴随式 + Berlekamp–Massey + Chien + Forney
-   * 码字布局：校验(n-k 字节)在前、消息在后，多项式索引 j 对应 α^j
-   * ============================================================ */
   function rsDecode(P, rIn) {
     var n = P.n1, delta = (P.n1 - P.k) >> 1, twoD = 2 * delta;
     var r = Uint8Array.from(rIn);
@@ -392,8 +339,8 @@
       for (j = 0; j < n; j++) if (r[j]) s ^= gfMul(r[j], GF_EXP[((i + 1) * j) % 255]);
       S[i] = s; if (s) any = 1;
     }
-    if (!any) return r.subarray(n - P.k);   /* 无错误：消息在末尾 k 字节 */
-    /* Berlekamp–Massey */
+    if (!any) return r.subarray(n - P.k);   
+    
     var sigma = new Uint8Array(delta + 1); sigma[0] = 1;
     var B = new Uint8Array(delta + 1); B[0] = 1;
     var L = 0, m = 1, b = 1;
@@ -406,22 +353,22 @@
       for (i = 0; i + m <= delta; i++) if (B[i]) sigma[i + m] ^= gfMul(coef, B[i]);
       if (2 * L <= nn) { L = nn + 1 - L; B = T; b = d; m = 1; } else m++;
     }
-    /* Ω(x) = S(x)·σ(x) mod x^(2δ) */
+    
     var om = new Uint8Array(twoD);
     for (i = 0; i < twoD; i++) {
       var t = 0;
       for (j = 0; j <= i && j <= delta; j++) t ^= gfMul(S[i - j], sigma[j]);
       om[i] = t;
     }
-    /* σ'(x)：形式导数，GF(2^m) 下只保留奇次项 */
+    
     var sd = new Uint8Array(delta);
     for (i = 1; i <= delta; i += 2) sd[i - 1] = sigma[i];
-    /* Chien 搜索 + Forney */
+    
     for (j = 0; j < n; j++) {
-      var inv = (255 - (j % 255)) % 255;      /* X_j = α^j，取 X_j^{-1} */
+      var inv = (255 - (j % 255)) % 255;      
       var sum = 0, t2;
       for (i = 0; i <= delta; i++) if (sigma[i]) sum ^= gfMul(sigma[i], GF_EXP[(inv * i) % 255]);
-      if (sum !== 0) continue;                /* 该位置无错 */
+      if (sum !== 0) continue;                
       var num = 0, den = 0;
       for (i = 0; i < twoD; i++) if (om[i]) num ^= gfMul(om[i], GF_EXP[(inv * i) % 255]);
       for (i = 0; i < delta; i++) if (sd[i]) den ^= gfMul(sd[i], GF_EXP[(inv * i) % 255]);
@@ -431,15 +378,12 @@
     return r.subarray(n - P.k);
   }
 
-  /* ============================================================
-   * KEM 解封装：PKE 解密 + FO 重加密校验（含隐式拒绝）
-   * ============================================================ */
   function pkeDecrypt(P, dkPke, ctBody) {
     var nbytes = (P.n + 7) >> 3, n1n2bytes = (P.n1 * P.n2 + 7) >> 3;
     var y = sampleVect1(xofOf(dkPke), P.n, P.w);
     var u = bitsFromBytes(P.n, ctBody.subarray(0, nbytes));
     var v = bitsFromBytes(P.n1 * P.n2, ctBody.subarray(nbytes, nbytes + n1n2bytes));
-    /* d = v + Truncate(u·y)，噪声 = r2·x + r1·y + e（实测 34.2%） */
+    
     var d = v.xor(mulSparse(y, u).trunc(P.n1 * P.n2));
     return rsDecode(P, rmDecode(P, d.toBytes()));
   }
@@ -456,11 +400,11 @@
     var theta = kTheta.subarray(32, 64);
     var ct2 = pkeEncrypt(P, ek, m, theta);
     var ok = ct2.length === ctBody.length;
-    /* 常量时间比较：不能 for+break，首个不匹配字节就退出会通过计时
-       泄漏「密文是否被篡改」，进而配合隐式拒绝形成解密预言机。 */
+    
+
     if (ok) { var diff = 0; for (var i = 0; i < ct2.length; i++) diff |= (ct2[i] ^ ctBody[i]); ok = (diff === 0); }
     if (ok) return kTheta.subarray(0, 32);
-    /* 隐式拒绝：不返回错误，返回一个伪随机值 */
+    
     return hashJ(concatBytes(sigma, ct));
   }
 
@@ -479,12 +423,6 @@
   };
 })();
 
-/* ============================================================
- * 界面注册：HQC KEM（三档参数）
- * ------------------------------------------------------------
- * 仅注册【已通过官方 KAT 验证】的功能：密钥生成 / 封装 / 解封装。
- * 与 ML-KEM 同属「后量子密码」组，界面交互方式一致（isKem）。
- * ============================================================ */
 function hqcReg(id, name, sec, info) {
   reg({ id: id, name: name, group: '后量子密码', key: true, param: false,
     keyLabel: '此算法需要密钥对，请先点【生成密钥】',

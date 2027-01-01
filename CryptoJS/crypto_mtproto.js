@@ -23,40 +23,13 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * MTProto 2.0（Telegram 云聊天加密协议）
- * ------------------------------------------------------------
- * 规范来源（两份互相独立、结论一致）：
- *   1) core.telegram.org/mtproto  §Defining AES Key and Initialization Vector
- *   2) telethon 1.45.0  telethon/network/mtprotostate.py（生产级客户端库）
- *
- * 【最容易写错的一处】MTProto 2.0 只做【两个】SHA-256：
- *     sha256_a = SHA256(msg_key ‖ auth_key[x : x+36])
- *     sha256_b = SHA256(auth_key[x+40 : x+76] ‖ msg_key)
- *     aes_key  = a[0:8] ‖ b[8:24] ‖ a[24:32]
- *     aes_iv   = b[0:8] ‖ a[8:24] ‖ b[24:32]
- *   而 a/b/c/d 四个哈希是【已废弃的 MTProto 1.0（SHA-1）】写法。
- *   凭 telethon 之外的记忆写成四哈希版本会全错，且自洽测试测不出来
- *   （加解密两端对称），只有与官方/第三方实现对照才暴露。
- *
- * x = 0（客户端→服务端），x = 8（服务端→客户端）。
- * msg_key = SHA256(auth_key[88+x : 120+x] ‖ payload ‖ padding)[8:24]
- *   —— MTProto 2.0 的 padding 参与 msg_key 计算（1.0 不参与）。
- * payload = salt(8) ‖ session_id(8) ‖ msg_id(8) ‖ seq_no(4) ‖ len(4) ‖ data
- * padding 12..1024 字节，使 payload+padding 为 16 的倍数。
- * auth_key_id = SHA1(auth_key)[12:20]（注意：这里仍是 SHA-1，不是 SHA-256）
- * 加密：AES-256-IGE，IV 为 32 字节（aes_iv 直接用作 IGE 的 2 块 IV）。
- *
- * 【验证】与 Python 独立实现（cryptography 库 AES-ECB + 按 telethon 语义
- *   手写的 IGE）交叉对拍 6/6：msg_key / aes_key / aes_iv / 完整报文逐字节一致，
- *   且解密端 msg_key 校验全部通过、data 往返一致。
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
   function G(n) { return (typeof window !== 'undefined' ? window : globalThis)[n]; }
 
-  /* ---------- 基础工具 ---------- */
+  
   function hexToB(s) {
     return G('hexToBytes')(String(s || '').replace(/[\s,:]/g, ''));
   }
@@ -86,12 +59,9 @@
   }
   function rnd(n) {
     var b = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-    else if (typeof require === 'function') { var rb = require('crypto').randomBytes(n); b.set(rb); }
-    else for (var i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
-    return b;
+    return lsctRandomBytes(n);
   }
-  /* 小端 64 位写入（JS 没有原生 u64，用两个 32 位拼） */
+  
   function le64(v) {
     var o = new Uint8Array(8), lo = v % 4294967296, hi = Math.floor(v / 4294967296), i;
     for (i = 0; i < 4; i++) { o[i] = lo & 255; lo = Math.floor(lo / 256); }
@@ -101,7 +71,7 @@
   function le64rand() {
     var b = rnd(8), v = 0n, i;
     for (i = 7; i >= 0; i--) v = (v << 8n) | BigInt(b[i]);
-    return v;   /* 按无符号返回 BigInt，避免超过 2^53 精度丢失 */
+    return v;   
   }
   function le32(v) {
     var o = new Uint8Array(4);
@@ -117,7 +87,7 @@
     return (b[off] | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) | 0;
   }
 
-  /* ---------- MTProto 2.0 KDF ---------- */
+  
   function calcKey(authKey, msgKey, client) {
     if (authKey.length !== 256) throw new Error('auth_key 必须是 256 字节（512 位 Hex）');
     if (msgKey.length !== 16) throw new Error('msg_key 必须是 16 字节（32 位 Hex）');
@@ -128,18 +98,12 @@
     var aesIv = cat(b.subarray(0, 8), a.subarray(8, 24), b.subarray(24, 32));
     return { key: aesKey, iv: aesIv };
   }
-  /* auth_key_id = SHA1(auth_key) 的低 64 位。
-   * 【坑】不要走 BigInt→Number 再拆字节：64 位整数超过 2^53 会丢精度，
-   *   实测首字节被抹成 0x00（正确值 0x41）。小端低 64 位就是摘要的第 12..19 字节，
-   *   直接切片即可，无需任何数值转换。 */
+  
+
   function authKeyId(authKey) {
     return sha1(authKey).subarray(12, 20);
   }
 
-  /* ---------- AES-256-IGE ----------
-   * 加密：C_i = Enc(P_i ⊕ C_{i-1}) ⊕ P_{i-1}
-   * 解密：P_i = Dec(C_i ⊕ P_{i-1}) ⊕ C_{i-1}
-   * iv 前 16 字节是 C_0，后 16 字节是 P_0（顺序与框架 IGE 一致）。 */
   function igeEnc(plain, aes, iv) {
     var n = plain.length;
     if (n === 0 || n % 16 !== 0) throw new Error('IGE 输入必须是 16 的倍数');
@@ -175,23 +139,23 @@
     return outp;
   }
 
-  /* ---------- payload 组装 ---------- */
+  
   function buildPayload(salt, sessionId, msgId, seqNo, data) {
-    /* salt / session_id / msg_id 各 8 字节小端，seq_no / len 各 4 字节小端 */
+    
     var head = new Uint8Array(32);
     head.set(salt, 0); head.set(sessionId, 8); head.set(msgId, 16);
     head.set(le32(seqNo), 24); head.set(le32(data.length), 28);
     return cat(head, data);
   }
-  /* padding 长度：-(len+12)%16+12，落在 12..27；data 很长时总长已对齐则取 12 */
+  
   function paddingLen(total) {
     var p = -((total + 12) % 16) + 16;
-    /* 上式等价于 (16 - ((total+12) % 16)) % 16 + 12 */
+    
     p = (16 - ((total + 12) % 16)) % 16 + 12;
     return p;
   }
 
-  /* ---------- 对外：加密 / 解密 ---------- */
+  
   function mtprotoEncrypt(authKeyHex, dataBytes, opts) {
     opts = opts || {};
     var ak = hexToB(authKeyHex);
@@ -238,9 +202,8 @@
     var body = igeDec(blobBytes.subarray(24), aes, k.iv);
     var check = sha256(cat(ak.subarray(88 + x, 88 + x + 32), body)).subarray(8, 24);
     var ok = bToHex(check) === bToHex(msgKey);
-    /* 【设计】msg_key 校验失败时【不解析后续字段】：此时 body 全是垃圾，
-       msg_length 会是一个随机数，继续解析必然抛「越界」，把真正的失败原因
-       （方向或 auth_key 不对）掩盖掉。直接返回失败报告更有诊断价值。 */
+    
+
     if (!ok) {
       return { ok: false, authKeyId: kid, msgKey: msgKey, aesKey: k.key, aesIv: k.iv,
         salt: null, session: null, msgId: null, seqNo: 0, dlen: 0,
@@ -258,27 +221,6 @@
     };
   }
 
-  /* ============================================================
-   * MTProto 1.0（已废弃，仅作兼容验证）
-   * ------------------------------------------------------------
-   * 官方：core.telegram.org/mtproto ——「In the older MTProto 1.0, the message
-   *   key was computed as the lower 128 bits of SHA-1 of the message body,
-   *   excluding the padding bytes」「12..1024 padding bytes are used instead
-   *   of 0..15 padding bytes in v.1.0」
-   * 代码：gotd/td crypto/kdf_v1.go（msg_key = SHA1(plaintext)[4:20]）
-   *       ferogram_crypto(Rust) lib.rs（四个 SHA-1 的拼接切片）
-   *       telethon 0.15.5 telethon/helpers.py::calc_key（1.0 时代的第三方
-   *       生产客户端，参考实现每次调用都与它硬断言一致）
-   *
-   * 【与 2.0 的三处差异，凭直觉必错】
-   *   1) msg_key = SHA1(payload)[4:20]，【不含 padding】，且【不含 auth_key 片段】
-   *   2) padding 是 0..15 字节（2.0 是 12..1024）
-   *   3) KDF 是四个 SHA-1（2.0 是两个 SHA-256）
-   * 这三点任意一点写错，加解密两端仍然对称 —— 自洽往返 100% 通过，
-   * 只有与第三方实现/官方向量对拍才会暴露。
-   * ============================================================ */
-
-  /* ---------- MTProto 1.0 KDF（四个 SHA-1） ---------- */
   function calcKeyV1(authKey, msgKey, client) {
     if (authKey.length !== 256) throw new Error('auth_key 必须是 256 字节（512 位 Hex）');
     if (msgKey.length !== 16) throw new Error('msg_key 必须是 16 字节（32 位 Hex）');
@@ -291,7 +233,7 @@
     var aesIv = cat(a.subarray(8, 20), b.subarray(0, 8), c.subarray(16, 20), d.subarray(0, 8));
     return { key: aesKey, iv: aesIv };
   }
-  /* 1.0 的 padding：0..15 字节，使 payload+padding 为 16 的倍数 */
+  
   function paddingLenV1(total) { return (16 - (total % 16)) % 16; }
 
   function mtproto1Encrypt(authKeyHex, dataBytes, opts) {
@@ -315,7 +257,7 @@
     if ((payload.length + pad.length) % 16 !== 0) {
       throw new Error('payload+padding 必须是 16 的倍数，当前 ' + (payload.length + pad.length));
     }
-    /* msg_key = SHA1(payload)[4:20] —— 不含 padding、不含 auth_key 片段 */
+    
     var msgKey = sha1(payload).subarray(4, 20);
     var k = calcKeyV1(ak, msgKey, client);
     var aes = G('aesMakeBlockFn')(k.key);
@@ -347,7 +289,7 @@
         salt: null, session: null, msgId: null, seqNo: 0, dlen: dlen,
         data: new Uint8Array(0), padding: new Uint8Array(0), body: body };
     }
-    /* 1.0 的完整性校验：msg_key == SHA1(解密出的 payload)[4:20]（padding 不参与） */
+    
     var check = sha1(body.subarray(0, 32 + dlen)).subarray(4, 20);
     var ok = bToHex(check) === bToHex(msgKey);
     if (!ok) {
@@ -364,21 +306,11 @@
     };
   }
 
-  /* ---------- 参数解析 ----------
-   * 加密：方向(c|s),数据格式(hex|text),salt,session,msg_id,seq_no,padding
-   * 解密：方向(c|s)
-   * 任一段留空即用默认值。 */
   function splitParams(p) {
     return String(p === undefined || p === null ? '' : p).split(',').map(function (s) { return String(s).trim(); });
   }
   function isHexStr(s) { return /^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0; }
 
-  /* ---------- 待解密报文解析：Hex / Base64 自动识别 ----------
-   * 【为什么要这个】界面「密文格式」默认 Base64，加密端 out() 出来就是 Base64；
-   *   而解密端原先把输入当纯 Hex 校验，于是「自己加密的结果粘回自己解密」必然
-   *   报「必须是完整 Hex」——即用户说的「不回血」。自产自解都走不通，就更别提
-   *   拿抓包数据来解了。这里按输入形态自动判定，两种都能吃。
-   *   判定顺序：先试 Hex（字符集严格），不合法再按 Base64 解。 */
   function b64ToB(s) {
     var bin = G('atob')(s);
     var o = new Uint8Array(bin.length);
@@ -390,13 +322,13 @@
     if (raw === '') throw new Error(what + '为空');
     if (isHexStr(raw)) return hexToB(raw);
     if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
-      try { return b64ToB(raw); } catch (e) { /* 落到下面的统一报错 */ }
+      try { return b64ToB(raw); } catch (e) {  }
     }
     throw new Error(what + '既不是合法 Hex 也不是合法 Base64。'
       + '若手上是抓包数据，请确认取的是完整报文：auth_key_id(8字节)‖msg_key(16字节)‖密文。');
   }
 
-  /* ================= 条目 1：MTProto 2.0 消息加密 ================= */
+  
   ALGOS.push({
     id: 'mtproto-enc', name: 'MTProto 2.0 消息加密（Telegram）', group: '对称加密',
     key: true, param: true,
@@ -416,7 +348,7 @@
       var data = asHex ? new Uint8Array(0) : inB(b);
       if (asHex) {
         var raw = String(b === undefined || b === null ? '' : b).replace(/[\s,:]/g, '');
-        /* 空串是合法的 hex（data 长度为 0），isHexStr 的 + 量词会拒绝它，单独放行 */
+        
         if (raw !== '' && !isHexStr(raw)) throw new Error('数据格式选了 hex，但明文框不是合法 Hex');
         data = raw === '' ? new Uint8Array(0) : hexToB(raw);
       }
@@ -431,7 +363,7 @@
     }
   });
 
-  /* ================= 条目 2：MTProto 2.0 消息解密 ================= */
+  
   ALGOS.push({
     id: 'mtproto-dec', name: 'MTProto 2.0 消息解密（Telegram）', group: '对称加密',
     key: true, param: true,
@@ -450,10 +382,8 @@
       var a = splitParams(p);
       var asked = (a[0] || '').toLowerCase();
       var blob = flexToB(s, '待解密报文');
-      /* 方向自动探测：方向只影响派生时的 x=0/8，而 msg_key 校验能确定判定对错，
-       * 所以未指定时两个方向各试一次，命中即用。省掉用户「还得抓包看方向」的麻烦。
-       * 【坑】mtprotoDecrypt 的返回值【不含】client 字段，方向必须调用方自己记，
-       *   否则 r.client 恒 undefined，输出里会一直显示「s」，把用户带偏。 */
+      
+
       var usedClient, r;
       if (asked === 'c' || asked === 's') {
         usedClient = (asked === 'c');
@@ -496,7 +426,7 @@
     }
   });
 
-  /* ================= 条目 3：MTProto 2.0 密钥派生 ================= */
+  
   ALGOS.push({
     id: 'mtproto-kdf', name: 'MTProto 2.0 密钥派生（auth_key+msg_key→aes_key/aes_iv）', group: '密钥派生',
     key: true, param: true,
@@ -515,12 +445,12 @@
     }
   });
 
-  /* 加解密条目共用的输入解析：方向,数据格式,明文 */
+  
   function encInput(b, a) {
     var asHex = (a[1] || 'text').toLowerCase() === 'hex';
     if (!asHex) return inB(b);
     var raw = String(b === undefined || b === null ? '' : b).replace(/[\s,:]/g, '');
-    /* 空串是合法的 hex（data 长度为 0），isHexStr 会拒绝空串，单独放行 */
+    
     if (raw !== '' && !isHexStr(raw)) throw new Error('数据格式选了 hex，但明文框不是合法 Hex');
     return raw === '' ? new Uint8Array(0) : hexToB(raw);
   }
@@ -556,13 +486,6 @@
       + 'data(utf8)  : ' + preview;
   }
 
-  /* ================= 条目 3.5：MTProto 报文结构解析 =================
-   * 【为什么要这个条目】用户抓到一段 MTProto 数据后，最先卡住的往往不是密码学，
-   * 而是「这一段 hex 里哪 8 字节是 auth_key_id、哪 16 字节是 msg_key、密文从哪开始」。
-   * 而 salt / session_id / msg_id / seq_no 被加密在密文内部，抓包里根本找不到，
-   * 用户按参数栏去抓包里找它们必然一无所获。这个条目把报文原样分段标注清楚，
-   * 并明确列出「要解密还差什么」，省掉人工肉眼找偏移的功夫。
-   * 【注意】本条目只做结构标注，不解密，也不需要 auth_key。 */
   ALGOS.push({
     id: 'mtproto-parse', name: 'MTProto 报文结构解析（Telegram，不解密）', group: '对称加密',
     key: false, param: false,
@@ -581,9 +504,8 @@
         L.push('请确认抓的是完整报文，而不是从中间截取的一段。');
         return L.join('\n');
       }
-      /* 传输层前缀候选：Telegram 的 abridged / intermediate 等传输模式会在报文前
-       * 加 4 字节长度（还可能再加 4 字节序号）。逐个试，取第一个能让剩余密文长度
-       * 为 16 倍数的偏移——IGE 决定了密文必须是 16 的整数倍，这是硬约束。 */
+      
+
       var cands = [];
       [0, 4, 8].forEach(function (off) {
         if (total - off < 24) return;
@@ -635,7 +557,7 @@
     }
   });
 
-  /* ================= 条目 4：MTProto 1.0 消息加密 ================= */
+  
   ALGOS.push({
     id: 'mtproto1-enc', name: 'MTProto 1.0 消息加密（Telegram，已废弃）', group: '对称加密',
     key: true, param: true,
@@ -651,7 +573,7 @@
     }
   });
 
-  /* ================= 条目 5：MTProto 1.0 消息解密 ================= */
+  
   ALGOS.push({
     id: 'mtproto1-dec', name: 'MTProto 1.0 消息解密（Telegram，已废弃）', group: '对称加密',
     key: true, param: true,
@@ -664,8 +586,8 @@
       var a = splitParams(p);
       var asked = (a[0] || '').toLowerCase();
       var blob = flexToB(s, '待解密报文');
-      /* 与 2.0 同：未指定方向时两个都试。注意 mtproto1Decrypt 返回值同样不含
-       * client 字段，方向由调用方记，否则会一直显示成 s。 */
+      
+
       var usedClient, r;
       if (asked === 'c' || asked === 's') {
         usedClient = (asked === 'c');
@@ -680,7 +602,7 @@
     }
   });
 
-  /* ================= 条目 6：MTProto 1.0 密钥派生 ================= */
+  
   ALGOS.push({
     id: 'mtproto1-kdf', name: 'MTProto 1.0 密钥派生（auth_key+msg_key→aes_key/aes_iv）', group: '密钥派生',
     key: true, param: true,
@@ -699,7 +621,7 @@
     }
   });
 
-  /* ================= 条目 7：auth_key_id ================= */
+  
   ALGOS.push({
     id: 'mtproto-authkeyid', name: 'Telegram auth_key_id（auth_key→密钥标识）', group: '单向哈希',
     key: true, param: false,

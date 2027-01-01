@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
+  <img src="https://img.shields.io/badge/Version-4.8.11--b257-1a56a8?style=for-the-badge" alt="4.8.11 b257" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -26,12 +26,12 @@
 
 A **pure front-end, offline-capable** cryptography toolbox: a single-page HTML app with no backend, no network access and no data upload.
 
-It ships **623 algorithm entries** across 32 categories (authoritative count: `TOTAL|623` in `算法清单.txt`), covering encoding, hashes, symmetric and asymmetric ciphers, post-quantum schemes, elliptic curves and advanced algebra, threshold cryptography, authenticated encryption, checksums and 18 kinds of code obfuscation.
+It ships **635 algorithm entries** across 32 categories (authoritative count: `TOTAL|635` in `算法清单.txt`), covering encoding, hashes, symmetric and asymmetric ciphers, post-quantum schemes, elliptic curves and advanced algebra, threshold cryptography, authenticated encryption, checksums and 18 kinds of code obfuscation.
 
 - **License**: **AGPL-3.0-only** (full GNU AGPL v3 text in `LICENSE`; §13 covers SaaS; third-party components keep their own licenses, see `THIRD_PARTY_NOTICES.md`)
 - **Commercial licensing**: **not offered** at present; the copyright holder will announce it separately if that changes
 - **Third-party sources**: see `THIRD_PARTY_NOTICES.md`
-- **Version**: `4.2.5 / b218` (2026-12-07, see VERSION / version.js; SemVer, no codename)
+- **Version**: `4.8.11 / b257` (2027-01-01, see VERSION / version.js; SemVer, no codename)
 - **Official name**: `Laevatain_sky's Cryptography Toolbox` (never translated, in any of the twelve languages)
 
 > **License history**: at b202 the original code moved from MIT to GPL-3.0-only; it has now moved to **AGPL-3.0-only**
@@ -61,7 +61,7 @@ cd <repository-dir>
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-> Some browsers restrict WebCrypto under `file://`. If you see a message such as "SHA-384 unavailable",
+> If you open the local files via `file://`, some browsers restrict WebCrypto. If you see a message such as "SHA-384 unavailable",
 > use the local-server command above.
 
 ---
@@ -70,7 +70,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 - **Pure front-end**: every operation runs inside the browser; keys and plaintext **never leave the machine**
 - **Offline**: no CDN, no network requests (README badges are documentation images only, never loaded at runtime)
-- **623 algorithms / 32 categories**: from classical ciphers to post-quantum (ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / all 5 McEliece parameter sets / FrodoKEM (640/976/1344) / Falcon verify·sign·keygen / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256), plus 18 kinds of code obfuscation (C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed)
+- **635 algorithms / 32 categories**: from classical ciphers to post-quantum (ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / all 5 McEliece parameter sets / FrodoKEM (640/976/1344) / Falcon verify·sign·keygen / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256), plus 18 kinds of code obfuscation (C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed)
 - **Complete Chinese national algorithms**: SM2 (sign / encrypt / key agreement), SM3, SM4, SM9 (identity-based), ZUC-128
 - **Official-vector verification**: core algorithms checked against RFC / NIST / BIP / 3GPP and official reference implementations
 - **Built-in self-test**: a button in the UI checks algorithm availability in one pass
@@ -79,15 +79,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 ## Algorithm coverage
 
-Counted by the 32 categories of `算法清单.txt`, **623** in total (matching `TOTAL|623` at the end of that file);
+Counted by the 32 categories of `算法清单.txt`, **635** in total (matching `TOTAL|635` at the end of that file);
 entries added at b202 (SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed obfuscation, etc.) are included.
 
 | Category | Count | Examples |
 |---|---|---|
 | Encoding | 29 | Base64/32/58/85/91, Bech32/32m, BIP-39, Punycode, CBOR |
 | Classical ciphers | 6 | Vigenère, Atbash, Affine, Rail Fence, Playfair, Bacon |
-| One-way hashes | 106 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
-| Symmetric ciphers | 143 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| One-way hashes | 108 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| Symmetric ciphers | 144 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
 | Asymmetric ciphers | 40 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
 | Digital signatures | 9 | ECDSA, DSA, SM2 signatures, PASETO v2/v4.public |
 | Key tools | 6 | keygen (19 kinds), key derivation, X25519, TLS 1.3 HKDF-Expand-Label, age keygen |
@@ -99,7 +99,7 @@ entries added at b202 (SIPHash-128, TupleHash, ParallelHash, Makefile/jq/sed obf
 | Key derivation | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
 | Post-quantum (signing & keygen) | 30 | Falcon verify/sign/keygen, XMSS, LMS, SLH-DSA |
 | Code obfuscation (18 kinds) | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
-| **Total** | **623** | matches `TOTAL|623` |
+| **Total** | **635** | matches `TOTAL|635` |
 
 Full catalog: `算法清单.txt` (project root, includes measured timings).
 
@@ -244,7 +244,7 @@ bls_const.js / pqc_*.js        pairing constants & post-quantum core
 CryptoJS/                      core algorithm scripts (AGPL-3.0-only + §13 header each)
 bundle-*.js                    merged from the above in load order
 version.js / VERSION           single source of truth for version
-算法清单.txt                   full 623-entry catalog (TOTAL|623)
+算法清单.txt                   full 635-entry catalog (TOTAL|635)
 LICENSE                        GNU AGPL v3.0 full text (verbatim FSF .txt, 34,523 B)
 THIRD_PARTY_NOTICES.md         third-party sources & licenses
 NOTICE                         copyright / -only wording / LICENSE verification
@@ -264,6 +264,11 @@ README.md / README_zh-CN.md / README_ja-JP.md / README_ko-KR.md   four-language 
 Copyright (C) 2026 Laevatain_sky (Laevatian) · original portions licensed **AGPL-3.0-only**, full text in `LICENSE`.
 
 ## De-obfuscation parameters (optional, normally leave blank)
+
+> Variable names are **randomised on every run** for Lua obfuscators (the engine
+> itself stays deterministic for reproducible verification). Pass `seed=123` to
+> reproduce a previous file. `names=_ovoy` renames only the **first** auxiliary
+> name; use `names=_z7nb:_ovoy` for a specific one, or `prefix=Foo` for all.
 
 Clicking **Decrypt** on an obfuscated product restores it automatically; the parameter box is only needed when the
 product is truncated, its decoder was deleted, or you want to force specific values:

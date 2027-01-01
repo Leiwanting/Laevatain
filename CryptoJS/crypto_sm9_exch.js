@@ -23,39 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SM9 密钥交换协议 —— GM/T 0044.3-2016 第 3 部分
- *
- * ⚠ 编号：密钥交换是【第 3 部分 0044.3】；0044.4 是密钥封装/公钥加密。
- *   此前路线图/CHANGELOG 误标 0044.4，已更正。
- *
- * 流程（A 发起 / B 响应，两次或可选三次传递）：
- *   A1–A4  Q_B=[H1(ID_B‖hid,N)]P1+P_pub-e ; R_A=[r_A]Q_B
- *   B1–B3  Q_A=[H1(ID_A‖hid,N)]P1+P_pub-e ; R_B=[r_B]Q_A
- *   B4     g1=e(R_A,de_B), g2=e(P_pub-e,P2)^r_B, g3=g1^r_B
- *   B5     SK_B=KDF(ID_A‖ID_B‖R_A‖R_B‖g1‖g2‖g3, klen)
- *   B6(选) S_B=Hash(0x82‖g1‖Hash(g2‖g3‖ID_A‖ID_B‖R_A‖R_B))
- *   A5     g1'=e(P_pub-e,P2)^r_A, g2'=e(R_B,de_A), g3'=g2'^r_A
- *   A6(选) S_1=Hash(0x82‖g1'‖Hash(g2'‖g3'‖ID_A‖ID_B‖R_A‖R_B))，校验 S_1=S_B
- *   A7     SK_A=KDF(ID_A‖ID_B‖R_A‖R_B‖g1'‖g2'‖g3', klen)
- *   A8/B8  S_A / S_2 = Hash(0x83‖g1‖Hash(...))
- *
- * hid：密钥交换专用 0x02（加密/封装用 0x03）。由 SM9-misc 官方测试向量
- *   Q_A/Q_B 反推钉死：hid=0x02 时 H1(ID‖hid) 复现 Q_A/Q_B，0x03 不复现。
- * 内核复用 crypto_sm9.js 的 __sm9Test（R-ate 配对 / G1·G2 点乘 / Fp12 /
- *   SM3-KDF / SM3），不重写双线性对。
- *
- * 官方向量：SM9-misc 的 sm9-key-ex.txt（pbc+gmp）与 GmSSL 3 sm9_exch.c
- *   硬编码 rA/rB 完全一致；IDA="Alice" / IDB="Bob" 取自 GmSSL sm9test.c。
- *   已逐字节对拍 Q_A/Q_B、R_A/R_B、g1/g2/g3、SK_A/SK_B。
- * 可选确认码：按 GM/T 0044.3 标准公式（SM3）计算，S_B / S_1 / S_A / S_2
- *   与官方 KAT 逐字节一致。
- * ⚠ 调试期踩过的坑：在 Node 探针里 new Uint8Array 属 Node realm，不是页面
- *   window.Uint8Array 的实例；直接喂 sm3Digest 会走 strToBytes(String(input))
- *   分支（把字节数组转成 "40,49,44,..." 再哈希），算出假值，一度误判为
- *   「第三方确认码口径不一致」。页面内条目用同 realm 字节数组，结果正确。
- *   回归里已加断言钉死这个陷阱，勿再用跨 realm 数组手算确认码。
- * ============================================================ */
+
 (function () {
   'use strict';
   var HID_EXCH = new Uint8Array([0x02]);
@@ -105,29 +73,29 @@
     if (!T.g1IsOn(mpk)) throw new Error('mpk_e 不在 G1 上');
     if (!T.g2IsOn(deA) || !T.g2IsOn(deB)) throw new Error('de_A / de_B 不在 G2 上');
     var idA = utf8(o.idA), idB = utf8(o.idB);
-    /* A1–A4 */
+    
     var QB = T.g1Add(T.g1Mul(T.G1, T.h1(cat(idB, HID_EXCH))), mpk);
     var RA = T.g1Mul(QB, o.rA);
     if (!T.g1IsOn(RA)) throw new Error('R_A 计算失败（不在 G1 上）');
-    /* B1–B3 */
+    
     var QA = T.g1Add(T.g1Mul(T.G1, T.h1(cat(idA, HID_EXCH))), mpk);
     var RB = T.g1Mul(QA, o.rB);
     if (!T.g1IsOn(RB)) throw new Error('R_B 计算失败（不在 G1 上）');
-    /* B4 —— B 侧视角 */
-    var gPair = T.pairing(mpk, T.G2);                    /* e(P_pub-e, P2) */
+    
+    var gPair = T.pairing(mpk, T.G2);                    
     var e1 = T.pairing(RA, deB);
     var g1 = T.etob(e1);
     var g2 = T.etob(T.f12pow(gPair, o.rB));
     var g3 = T.etob(T.f12pow(e1, o.rB));
-    /* A5 —— A 侧独立路径（双线性等式应使三值分别相等） */
+    
     var e1p = T.f12pow(gPair, o.rA);
     var e2p = T.pairing(RB, deA);
     var g1p = T.etob(e1p), g2p = T.etob(e2p), g3p = T.etob(T.f12pow(e2p, o.rA));
     var ra = g1bytes(T, RA), rb = g1bytes(T, RB);
-    /* B5 / A7 */
+    
     var SKB = T.kdf(cat(idA, idB, ra, rb, g1, g2, g3), o.klen);
     var SKA = T.kdf(cat(idA, idB, ra, rb, g1p, g2p, g3p), o.klen);
-    /* 可选确认码：按标准公式，两条路径各自算一遍 */
+    
     var SB = hashConfirm(T, 0x82, g1, g2, g3, idA, idB, ra, rb);
     var S1 = hashConfirm(T, 0x82, g1p, g2p, g3p, idA, idB, ra, rb);
     var SA = hashConfirm(T, 0x83, g1p, g2p, g3p, idA, idB, ra, rb);
@@ -175,7 +143,7 @@
       return report(R, o.klen, true);
     },
     dec: function (b, k, p, fmt) {
-      /* A 收到 R_B（可选附 S_B）后完成 A5–A8 */
+      
       var T = T_();
       var kk = parse3(k, 2, 'mpk_e|de_A（A 侧完成只需自身私钥）');
       var a = String(p || '').split('|');

@@ -1,13 +1,29 @@
-/* ui_sidebar.js —— 左侧边栏：语言切换 + 页面导航
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- * 1. 结构由本文件自建（不要求 index.html 预埋），只要求页面里有 <body>。
- * 2. 移动端：从左侧滑出 + 半透明遮罩；桌面端同样可用，不强行常驻，避免挤压内容区。
- * 3. 语言列表读 window.I18N.LANGS，不在这里硬编码语言名——加语言只改 i18n.js 一处。
- * 4. 关闭方式三种：关闭按钮、点遮罩、按 Esc；切换语言后自动收起并弹 Toast。
- * 5. 导航项是「滚动到 + 展开 <details>」，不是路由跳转——本页没有路由。
- *    目标元素不存在时静默跳过，不报错。
- */
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -22,8 +38,8 @@
     { key: 'side.goFormat',     target: 'docFormat',      open: true },
     { key: 'side.goUsage',      target: 'docUsage',       open: true },
     { key: 'side.goDisclaimer', target: 'docDisclaimer',  scroll: true },
-    /* 手动播放开屏：既是入口，也是排查手段——用户可主动触发，
-       不必靠刷新碰运气，也能立刻确认开屏到底是"没触发"还是"闪太快没看见"。 */
+    
+
     { key: 'side.playSplash',   splash: true }
   ];
 
@@ -39,7 +55,7 @@
     bar.id = 'sidebar';
     bar.setAttribute('aria-hidden', 'true');
 
-    /* --- 头部 --- */
+    
     var head = document.createElement('div');
     head.className = 'side-head';
     var title = document.createElement('span');
@@ -56,7 +72,7 @@
     head.appendChild(title);
     head.appendChild(close);
 
-    /* --- 语言区 --- */
+    
     var langWrap = document.createElement('div');
     langWrap.className = 'side-sec';
     var langT = document.createElement('div');
@@ -69,7 +85,7 @@
     grid.id = 'langGrid';
     langWrap.appendChild(grid);
 
-    /* --- 导航区 --- */
+    
     var navWrap = document.createElement('div');
     navWrap.className = 'side-sec';
     var navT = document.createElement('div');
@@ -82,7 +98,7 @@
     navList.id = 'sideNav';
     navWrap.appendChild(navList);
 
-    /* --- 说明 --- */
+    
     var note = document.createElement('p');
     note.className = 'side-note';
     note.setAttribute('data-i18n', 'side.note');
@@ -93,13 +109,13 @@
     bar.appendChild(navWrap);
     bar.appendChild(note);
 
-    /* --- 打开按钮 --- */
+    
     var fab = document.createElement('button');
     fab.type = 'button';
     fab.className = 'side-fab';
     fab.id = 'sideFab';
     fab.setAttribute('aria-label', 'menu');
-    /* 优先用可形变的 SVG 图标；Morph 不可用（或 mock DOM 环境）时退回原来的 CSS 竖条 */
+    
     fabIcon = (window.Morph && window.Morph.mount) ? window.Morph.mount(fab, 'menu') : null;
     if (!fabIcon) fab.innerHTML = '<span class="side-fab-bars"></span>';
     var fabTx = document.createElement('span');
@@ -110,8 +126,8 @@
 
     document.body.appendChild(mask);
     document.body.appendChild(bar);
-    /* 打开按钮的位置：优先放进顶栏预埋的 #sideFabHost（用户要求的顶栏最左位置）。
-       找不到占位容器时退回挂在 body 上，保持旧行为，不报错。 */
+    
+
     var host = document.getElementById('sideFabHost');
     if (host) {
       fab.classList.add('side-fab--inbar');
@@ -170,8 +186,8 @@
             try {
               if (window.Splash && typeof window.Splash.start === 'function') {
                 window.Splash.start();
-                /* 开屏"点了没反应"曾是最难排查的一类故障：内部异常被吞掉、
-                   界面完全无感。现在播完立刻自检，失败就把原因显示出来。 */
+                
+
                 var d = (window.Splash._diag && window.Splash._diag()) || null;
                 if (d && !d.ok) {
                   var why = d.err || (d.capable ? '未知' : '环境不支持');
@@ -193,12 +209,12 @@
 
   function go(item) {
     var el = document.getElementById(item.target);
-    if (!el) return;                                  /* 目标不存在就静默跳过 */
+    if (!el) return;                                  
     if (item.open && el.tagName === 'DETAILS') el.open = true;
     try {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      el.scrollIntoView();                            /* 老浏览器没有 smooth 选项 */
+      el.scrollIntoView();                            
     }
   }
 
@@ -233,7 +249,7 @@
       if (e.key === 'Escape' || e.keyCode === 27) close();
     });
 
-    /* 语言变化时重建语言按钮的高亮，并把侧边栏文案一起换掉 */
+    
     if (window.I18N) {
       window.I18N.onChange(function () {
         renderLangs();

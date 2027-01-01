@@ -23,28 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* SNOVA —— 非满秩 UOV 变体（NIST PQC 附加签名算法）
- * 参数集 SNOVA_I_S_AES：GF(16)，v=27, o=5, n=32, l=4, r=4, m1=5, alpha=24。
- *   pk 1016 字节，sk 96 字节，签名 272 字节（含 16 字节 salt），摘要 64 字节。
- *
- * 结构（与官方 snova_ref.c 逐行对应，索引约定已用真实 KAT 逐点验证）：
- *   中心映射在 GF(16) 的 l×l 矩阵环上； vinegar 部分经 S 幂「whip」展开，
- *   再经 A/B/q1/q2（ABQ）线性组合成 o·lr 个方程，解出 oil 部分。
- *   关键：ABQ 对所有参数集固定，由常量串 "SNOVA_ABQ" 经 SHAKE256 生成。
- *
- * 对照数据：官方 C 参考实现（SNOVA-main, src/, OPT=REF）实跑产出的 100 组
- *   NIST KAT（PQCsignKAT_SNOVA_I_S_AES.rsp），见 Json/snova_kat.json
- *   与 testscript/t_snova.js。
- *
- * 三个极易写错、且写错了不报错的点（均已写入断言）：
- *   1. gf_S 的第 0 块是单位阵、第 k 块是 S^k；set_S 的元素是 8-(i+j)，
- *      不是 (i+j) 也不是对称化后的形式。写错后所有 Qm 静默偏移。
- *   2. be_invertible_by_add_aS 只在 det==0 时叠加 f1·S（S 取自 gf_S 的第 1 块，
- *      即 gf_S[l2 + i]），且 A、B 都要判（r×r 与 r×l 都恰好等于 l×l）。
- *      漏判不报错，只在极少数密钥上随机验签失败。
- *   3. sign 的 vinegar 流与 verify 的签名共用同一条 SHAKE256 流，但
- *      vinegar 只填前 v·lr 个元素、oil 解填后 o·lr 个，二者不能重叠。
- */
+
 (function (root) {
   'use strict';
 
@@ -76,12 +55,9 @@
   P.NUM_PUB_GF = P.ABQ_OFF + P.ABQ_LEN;               // 84720
   P.SK_BLOCK = 32;
 
-  /* 可替换的分发表：所有内部互相调用一律走 _I.*，
-   * 这样测试注入缺陷时才能真正改变行为（直接调局部闭包会静默失效，
-   * 反向验证变成恒绿——本项目已在此栽过多次）。 */
   var _I = {};
 
-  /* ---------- GF(16)：Z2[x]/(x^4+x+1) ---------- */
+  
   var MULT = new Uint8Array(256), ADD = new Uint8Array(256);
   var INV = new Uint8Array(16), GS = new Uint8Array(P.L * P.L2);
   var FIXED_ABQ = null;
@@ -106,14 +82,14 @@
       for (var k = 3; k < 16; k++) v = MULT[v * 16 + i];
       INV[i] = v;
     }
-    /* gf_S：第 0 块 = I，第 k 块 = S^k */
+    
     for (i = 0; i < P.L; i++) GS[i * P.L + i] = 1;
     for (i = 0; i < P.L; i++)
       for (j = 0; j < P.L; j++) GS[P.L2 + i * P.L + j] = 8 - (i + j);
     for (i = 2; i < P.L; i++) matMulInto(GS, i * P.L2, GS, P.L2, GS, (i - 1) * P.L2);
   }
 
-  /* det，仅 l=4 */
+  
   function det4(a, o) {
     var d = 0, dl, dr;
     function L(x, y) { dl = MULT[a[o + x] * 16 + a[o + 4 + y]] ^ MULT[a[o + y] * 16 + a[o + 4 + x]]; }
@@ -124,9 +100,6 @@
     return d;
   }
 
-  /* gen_a_FqS —— Qm[qmo+i] = Σ_j q[qo+j]·(S^j)[i]
-   * 注意：目标偏移 qmo 与源偏移 qo 是两个不同的下标，早期版本只用一个偏移，
-   * 结果全部写进 Qm[0..l2)，且源越界读成 undefined → 静默变成 0。 */
   function genA_FqS(Qm, qmo, q, qo) {
     for (var i = 0; i < P.L2; i++) {
       var s = 0;
@@ -135,7 +108,7 @@
     }
   }
 
-  /* be_invertible_by_add_aS：det 为 0 时叠加 f1·S（第 1 块）直到可逆 */
+  
   function beInvertible(mat, mo, orig, oo, len) {
     for (var i = 0; i < len; i++) mat[mo + i] = orig[oo + i];
     if (_I.det4(mat, mo) === 0) {
@@ -146,7 +119,7 @@
     }
   }
 
-  /* ---------- 编解码：每个字节装 2 个 GF(16)，低半字节在前 ---------- */
+  
   function convertBytesToGF(gf, bytes, num) {
     for (var i = 0; i < (num >> 1); i++) {
       gf[2 * i] = bytes[i] & 0xf;
@@ -171,7 +144,7 @@
     return gf;
   }
 
-  /* ---------- 外部原语 ---------- */
+  
   function shake256(inp, n) {
     if (typeof shake256Digest !== 'function') throw new Error('SNOVA: shake256Digest 不可用');
     return shake256Digest(inp, n);
@@ -187,11 +160,11 @@
     return out;
   }
 
-  /* ---------- ABQ 固定常量 ---------- */
+  
   function getFixedABQ() {
     if (FIXED_ABQ) return FIXED_ABQ;
-    /* strlen("SNOVA_ABQ") == 9，不是 10 —— 多喂一个 0 字节会改变整条流，
-     * 且因为 ABQ 影响所有密钥，症状是「全部 100 组 KAT 全错」而非报错。 */
+    
+
     var tag = 'SNOVA_ABQ', seed = new Uint8Array(tag.length);
     for (var i = 0; i < tag.length; i++) seed[i] = tag.charCodeAt(i);
     var raw = shake256(seed, P.ABQ_LEN);
@@ -201,7 +174,7 @@
     return gf;
   }
 
-  /* ---------- T12 ---------- */
+  
   function expandT12(seedPri) {
     var ncoef = P.O * P.V * P.L;               // 540
     var coef = new Uint8Array(ncoef);
@@ -216,7 +189,7 @@
     return T12;
   }
 
-  /* ---------- 公钥矩阵展开：AES-128-CTR ---------- */
+  
   function expandPublic(seed) {
     var bytes = aesCtrKeystream(seed.subarray(0, 16), P.NUM_GEN_PUB_BYTES);
     var gf = new Uint8Array(P.NUM_PUB_GF);
@@ -229,7 +202,7 @@
     return Pm;
   }
 
-  /* gen_ABQ */
+  
   function genABQ(Pm, off) {
     var n = P.O * P.ALPHA;                     // 120
     var Ao = off, Bo = off + n * P.R2, q1o = Bo + n * P.LR, q2o = q1o + n * P.L;
@@ -244,7 +217,7 @@
     return { Am: Am, Bm: Bm, Q1: Q1, Q2: Q2, q1o: q1o, q2o: q2o, Ao: Ao, Bo: Bo };
   }
 
-  /* gf_mat_mul_add：a += b·c（l×l） */
+  
   function matMulAdd(a, ao, b, bo, c, co) {
     for (var i = 0; i < P.L; i++)
       for (var j = 0; j < P.L; j++) {
@@ -253,7 +226,7 @@
         a[ao + i * P.L + j] ^= s;
       }
   }
-  /* gf_mat_mul_add_lr：a(ad×cd) += b(ad×bd)·c(bd×cd) */
+  
   function matMulAddLR(a, ao, b, bo, c, co, ad, bd, cd) {
     for (var i = 0; i < ad; i++)
       for (var j = 0; j < cd; j++) {
@@ -263,7 +236,7 @@
       }
   }
 
-  /* hash_combined：HASH_PK=1 → 吸收 pk_hash(48) || digest(64) || salt(16) */
+  
   function hashCombined(pkHash, digest, salt) {
     return shake256(concat3(pkHash, digest, salt), P.BYTES_HASH);
   }
@@ -275,7 +248,7 @@
     return out;
   }
 
-  /* ---------- 密钥生成 ---------- */
+  
   function genkeys(seed) {
     var T12 = _I.expandT12(seed.subarray(P.SEED_PUB, P.SEED_PUB + P.SEED_PRI));
     var Pm = _I.expandPublic(seed);
@@ -325,7 +298,7 @@
     return { pk: pk, sk: sk };
   }
 
-  /* ---------- 签名 ---------- */
+  
   function sign(sk, digest, salt) {
     var seed = sk.subarray(0, P.SEED_PUB + P.SEED_PRI);
     var pkHash = sk.subarray(P.SEED_PUB + P.SEED_PRI, P.BYTES_SK);
@@ -385,7 +358,7 @@
 
       var Fvv = new Uint8Array(nG);
 
-      /* whip signature */
+      
       var wSig = new Uint8Array(P.L * P.V * P.LR);
       for (var ab = 0; ab < P.L; ab++)
         for (ni = 0; ni < P.V; ni++)
@@ -415,7 +388,7 @@
                            sumT0[((mi * P.L + b1) * P.V + ni) * P.LR + k1 * P.R + j1]];
       }
 
-      /* A、B、q1、q2 */
+      
       var t1 = new Uint8Array(P.R2), t2 = new Uint8Array(P.LR), sumb = new Uint8Array(P.R2);
       for (mi = 0; mi < P.O; mi++)
         for (alpha = 0; alpha < P.ALPHA; alpha++) {
@@ -443,7 +416,7 @@
           gauss[(mi * P.LR + i1) * (nG + 1) + nG] =
             hashInGF[mi * P.LR + i1] ^ Fvv[mi * P.LR + i1];
 
-      /* whipped F21 / F12 */
+      
       var wF21 = new Uint8Array(P.M1 * P.L * P.O * P.LR);
       var wF12 = new Uint8Array(P.M1 * P.L * P.O * P.LR);
       for (mi = 0; mi < P.M1; mi++) {
@@ -464,7 +437,7 @@
                            wSig[(b1 * P.V + nj) * P.LR + k1 * P.R + j1]];
       }
 
-      /* 系数入 gauss */
+      
       var tmp0 = new Uint8Array(P.L2), tmp1 = new Uint8Array(P.LR), Xt = new Uint8Array(P.L2);
       for (mi = 0; mi < P.O; mi++)
         for (idx = 0; idx < P.O; idx++)
@@ -513,7 +486,7 @@
                   }
           }
 
-      /* 高斯消元 */
+      
       for (i = 0; i < nG; i++) {
         if (gauss[i * (nG + 1) + i] === 0) {
           for (j = i + 1; j < nG; j++) {
@@ -570,7 +543,7 @@
     return out;
   }
 
-  /* ---------- 公钥展开 ---------- */
+  
   function pkExpand(pk) {
     var pkSeed = pk.subarray(0, P.SEED_PUB);
     var pkHash = shake256(pk, P.BYTES_PK_HASH);
@@ -618,7 +591,7 @@
     };
   }
 
-  /* ---------- 验签 ---------- */
+  
   function verify(pk, sig, digest) {
     var pkx = pkExpand(pk);
     var sigGF = _I.expandGF(sig, P.NUMGF_SIG);
@@ -698,7 +671,7 @@
     sign: sign,
     verify: verify,
     pkExpand: pkExpand,
-    /* 调试用出口（内部一律经 api.* 调用，便于反向验证注入） */
+    
     _I: _I,
     _internals: {
       genA_FqS: genA_FqS, beInvertible: beInvertible, matMulAdd: matMulAdd,

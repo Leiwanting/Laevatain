@@ -23,18 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GMAC / NIST SP 800-108 KDF（Counter·Feedback·Pipeline）/
- * OpenPGP S2K / HMAC-DRBG（NIST SP 800-90A）
- * ------------------------------------------------------------
- * 全部实现均逐行对照 Botan 2.19.5 官方 C++ 源码：
- *   src/lib/mac/gmac/*.cpp        （语义＝GCM 空明文的 tag）
- *   src/lib/kdf/sp800_108/sp800_108.cpp
- *   src/lib/pbkdf/pgp_s2k/pgp_s2k.cpp
- *   src/lib/rng/hmac_drbg/hmac_drbg.cpp
- * 向量：src/tests/data/mac/gmac.vec、kdf/sp800_108_{ctr,fb,pipe}.vec、
- *       pbkdf/pgp_s2k.vec、rng/hmac_drbg.vec（源自 NIST CAVS）
- * ============================================================ */
+
 (function () {
   'use strict';
   if (typeof ALGOS === 'undefined') return;
@@ -42,7 +31,7 @@
 
   function hexB(s) {
     s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) s = '0' + s;
+    if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
     return o;
@@ -70,7 +59,7 @@
     if (b instanceof Uint8Array || ArrayBuffer.isView(b)) return new Uint8Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     return G('strToBytes')(String(b === undefined || b === null ? '' : b));
   }
-  /* ---- PRF：HMAC(SHA-1 / SHA-256 / SHA-384 / SHA-512) ---- */
+  
   var HASHES = {
     'SHA-1': { out: 20, bs: 64 }, 'SHA-160': { out: 20, bs: 64 },
     'SHA-224': { out: 28, bs: 64 },
@@ -99,8 +88,8 @@
     for (var i = 0; i < bs; i++) { var kb = i < k.length ? k[i] : 0; ip[i] = kb ^ 0x36; op[i] = kb ^ 0x5c; }
     return hashFn(cat(op, hashFn(cat(ip, data))));
   }
-  /* SHA-384 的初始向量：取自 Botan 2.19.5 src/lib/hash/sha2_64/sha2_64.cpp
-     SHA_384::clear() 逐字原文（环境里没有同步的 SHA-384 内核，只能自带） */
+  
+
   var IV_384 = [0xcbbb9d5dc1059ed8n, 0x629a292a367cd507n, 0x9159015a3070dd17n, 0x152fecd8f70e5939n,
                 0x67332667ffc00b31n, 0x8eb44a8768581511n, 0xdb0c2e0d64f98fa7n, 0x47b5481dbefa4fa4n];
   function sha384Bytes(d) {
@@ -126,7 +115,7 @@
       return g;
     }
     if (name === 'SHA-224') {
-      /* SHA-224 的 IV 取自 Botan src/lib/hash/sha2_32/sha2_32.cpp SHA_224::clear() 原文 */
+      
       var IV224 = [0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
                    0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4];
       var c256 = G('sha256Core');
@@ -142,12 +131,6 @@
     return { out: h.out, mac: function (k, d) { return hmacRaw(hashFn, h.bs, k, d); } };
   }
 
-  /* ============================================================
-   * 1. GMAC（＝GCM 在明文为空时的 tag）
-   *    H = AES_K(0^128)；J0 = IV‖0^31‖1（IV 为 12 字节）
-   *    IV 非 12 字节时 J0 = GHASH_H(IV‖补零‖BE64(len(IV)*8))
-   *    tag = GHASH_H(A‖补零‖BE64(len(A)*8)‖BE64(0)) ⊕ E_K(J0)
-   * ============================================================ */
   function gmacTag(key, iv, msg) {
     var aesMake = G('aesMakeBlockFn'), ghash = G('ghash');
     if (!aesMake || !ghash) throw new Error('AES / GHASH 内核未加载');
@@ -163,15 +146,6 @@
     return t;
   }
 
-  /* ============================================================
-   * 2. NIST SP 800-108 KDF（三种模式，PRF＝HMAC）
-   *   Counter : PRF(Secret, BE32(i) ‖ Label ‖ 0x00 ‖ Salt ‖ BE32(L*8))
-   *   Feedback: IV = Salt 前 prf_len 字节（仅当 Salt 长度 ≥ prf_len）
-   *             prev=IV, ctx=Salt 余下部分
-   *             prev = PRF(Secret, prev‖BE32(i)‖Label‖0x00‖ctx‖BE32(L*8))
-   *   Pipeline: A0 = Label‖0x00‖Salt‖BE32(L*8)；A(i)=PRF(A(i-1))
-   *             K(i) = PRF(A(i)‖BE32(i)‖Label‖0x00‖Salt‖BE32(L*8))
-   * ============================================================ */
   function sp108(mode, secret, label, salt, keyLen, hashName) {
     var prf = makePrf(hashName), prfLen = prf.out;
     if (keyLen < 1) throw new Error('输出长度必须 ≥ 1 字节');
@@ -195,12 +169,6 @@
     return out;
   }
 
-  /* ============================================================
-   * 3. OpenPGP S2K（RFC 4880）
-   *   input = Salt ‖ 口令；第 n 轮：Hash( n 个零字节 ‖
-   *           input 循环重复至 max(迭代数, len(input)) 字节 )
-   * ============================================================ */
-  /* 裸 Hash 版本（PGP S2K 用的是普通哈希，无密钥） */
   function pgpS2kRaw(pass, salt, iters, outLen, hashName) {
     var prf = makePrf(hashName);
     if (iters > 1 && salt.length === 0) throw new Error('迭代模式必须有盐值');
@@ -209,7 +177,7 @@
     var out = new Uint8Array(outLen), gen = 0, passN = 0;
     while (gen !== outLen) {
       var take = Math.min(prf.out, outLen - gen);
-      /* 迭代次数可达千万级，不能拼数组（会爆栈）；按总长一次性写入 */
+      
       var reps = input.length > 0 ? Math.max(iters, input.length) : 0;
       var buf = new Uint8Array(passN + reps), q = passN, left = reps;
       while (left > 0) { var t = Math.min(left, input.length); buf.set(input.subarray(0, t), q); q += t; left -= t; }
@@ -220,12 +188,6 @@
     return out;
   }
 
-  /* ============================================================
-   * 4. HMAC-DRBG（NIST SP 800-90A）
-   *   实例化：K=0x00×outlen，V=0x01×outlen，update(熵‖nonce‖个性化)
-   *   update(data)：K=HMAC(K,V‖0x00‖data)；V=HMAC(K,V)；
-   *                 若 data 非空：K=HMAC(K,V‖0x01‖data)；V=HMAC(K,V)
-   * ============================================================ */
   function HmacDrbg(hashName, entropy, nonce, perso) {
     var prf = makePrf(hashName), outLen = prf.out;
     var K = new Uint8Array(outLen), V = new Uint8Array(outLen);
@@ -253,9 +215,6 @@
     };
   }
 
-  /* ============================================================
-   * 5. 注册
-   * ============================================================ */
   ALGOS.push({
     id: 'gmac', name: 'GMAC（AES-GMAC 消息认证码）', group: '单向哈希',
     key: true, param: true,
@@ -322,8 +281,8 @@
       var warm = parseInt(ps[5], 10); if (isNaN(warm) || warm < 0) warm = 1;
       var d = new HmacDrbg(hn, ent, null, null);
       if (reseed.length) d.reseed(reseed, null);
-      /* Botan 官方测试（src/tests/test_rng_kat.cpp）连续两次 randomize_with_input，
-         第一次结果被覆盖丢弃、Out 取第二次；附加输入即 NIST CAVS 的 AdditionalInput1/2。 */
+      
+
       var out;
       if (ad1.length || ad2.length) {
         out = d.generate(len, ad1.length ? ad1 : null);

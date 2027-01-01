@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/static/v1?label=Vectors&message=RFC%20%2F%20NIST%20%2F%203GPP&color=0b7a52&labelColor=555&style=for-the-badge" alt="Vectors: RFC / NIST / 3GPP" height="28">
   <img src="https://img.shields.io/static/v1?label=i18n&message=12%20Languages&color=e07b39&labelColor=555&style=for-the-badge" alt="i18n: 12 Languages" height="28">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--only-orange?style=for-the-badge&logo=gnu&logoColor=white" alt="AGPL-3.0-only" height="28">
-  <img src="https://img.shields.io/badge/Version-4.2.5--b218-1a56a8?style=for-the-badge" alt="4.2.5 b218" height="28">
+  <img src="https://img.shields.io/badge/Version-4.8.11--b257-1a56a8?style=for-the-badge" alt="4.8.11 b257" height="28">
   <img src="https://img.shields.io/badge/Offline-No--CDN-0f6d5c?style=for-the-badge" alt="Offline" height="28">
 </p>
 
@@ -28,12 +28,12 @@
 
 一个**纯前端、离线可用**的密码学工具箱，单页 HTML 应用，无需后端、无需联网、不上传任何数据。
 
-当前内置 **623 个算法条目**（32 个门类，以 `算法清单.txt` 的 `TOTAL|623` 为准），覆盖编码、哈希、对称加密、非对称、后量子、椭圆曲线与高级代数、门限密码、认证加密、校验和、以及 18 类代码混淆。
+当前内置 **635 个算法条目**（32 个门类，以 `算法清单.txt` 的 `TOTAL|635` 为准），覆盖编码、哈希、对称加密、非对称、后量子、椭圆曲线与高级代数、门限密码、认证加密、校验和、以及 18 类代码混淆。
 
 - **许可**：**AGPL-3.0-only**（GNU AGPL v3 全文见 `LICENSE`；§13 网络条款覆盖 SaaS 场景；第三方组件保留各自原许可，见 `THIRD_PARTY_NOTICES.md`）
 - **商业授权**：当前**未提供**商业双授权；版权持有人后续若开放会单独公告
 - **第三方来源**：见 `THIRD_PARTY_NOTICES.md`
-- **版本**：`4.2.5 / b218`（2026-12-07，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
+- **版本**：`4.8.11 / b257`（2027-01-01，见 VERSION / version.js；版本号遵循 SemVer，不含代号）
 - **正式名称**：`Laevatain_sky's Cryptography Toolbox`（十二种语言均不翻译）
 
 > **许可变更**：b202 原创部分由 MIT 改为 GPL-3.0-only；本次再改为 **AGPL-3.0-only**
@@ -63,7 +63,7 @@ cd <仓库目录>
 python3 -m http.server 8000   # 然后访问 http://localhost:8000
 ```
 
-> 部分浏览器对 `file://` 下的 WebCrypto 有限制；若遇到「SHA-384 不可用」等提示，
+> 若以 `file://` 本地打开，部分浏览器对 WebCrypto 有限制；若遇到「SHA-384 不可用」等提示，
 > 用上面的本地服务器方式打开即可。
 
 ---
@@ -72,7 +72,7 @@ python3 -m http.server 8000   # 然后访问 http://localhost:8000
 
 - **纯前端**：所有运算在浏览器内完成，密钥与明文**不会离开本机**
 - **离线可用**：不依赖 CDN、不请求网络（README 徽章只是文档图片，不参与运行）
-- **623 个算法 / 32 类**：从古典密码到后量子（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 参数集 / FrodoKEM（640/976/1344） / Falcon 验签·签名·密钥生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256），另含 18 类代码混淆（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
+- **635 个算法 / 32 类**：从古典密码到后量子（ML-KEM / ML-DSA / SPHINCS+ / HQC / sntrup761 / McEliece 全 5 参数集 / FrodoKEM（640/976/1344） / Falcon 验签·签名·密钥生成 / XMSS / LMS / BIKE / age v1 / AEGIS-128L·AEGIS-256 / ZUC-128-EEA3·EIA3 / MARS-128·192·256），另含 18 类代码混淆（C++/Java/Python/JS/HTML/CSS/Lua/Shell/WASM/Rust/PHP/Perl/Tcl/Awk/SQL/Makefile/jq/sed）
 - **国密完整**：SM2（签名/加密/密钥协商）、SM3、SM4、SM9（标识密码）、ZUC-128
 - **官方向量验证**：核心算法均对照 RFC / NIST / BIP / 3GPP / 官方参考实现验证
 - **内置自检**：界面内置自检按钮，可一键检查各算法可用性
@@ -81,15 +81,15 @@ python3 -m http.server 8000   # 然后访问 http://localhost:8000
 
 ## 算法覆盖
 
-下表按 `算法清单.txt` 的 32 个门类统计，合计 **623**（与文件末尾 `TOTAL|623` 一致）；
+下表按 `算法清单.txt` 的 32 个门类统计，合计 **635**（与文件末尾 `TOTAL|635` 一致）；
 b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等条目已计入。
 
 | 门类 | 数量 | 代表 |
 |---|---|---|
 | 编码 | 29 | Base64/32/58/85/91、Bech32/32m、BIP-39、Punycode、CBOR |
 | 古典密码 | 6 | 维吉尼亚、Atbash、仿射、栅栏、Playfair、培根 |
-| 单向哈希 | 106 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
-| 对称加密 | 143 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
+| 单向哈希 | 108 | SHA-2/3、BLAKE2/3、SM3、Streebog、Skein、Tiger、Whirlpool、Argon2、RIPEMD 全族、SipHash、TupleHash、ParallelHash、KT128/256 |
+| 对称加密 | 144 | AES/ARIA/Camellia/SM4/Serpent/Twofish、Adiantum、Ascon、ChaCha20、MARS、LEA、HCTR2、FPE |
 | 非对称加密 | 40 | RSA-OAEP/PSS、SM2、SM9、IBE、SPAKE2+、SRP-6a、HPKE、NaCl box、age |
 | 数字签名 | 9 | ECDSA、DSA、SM2 签名、PASETO v2/v4.public |
 | 密钥工具 | 6 | keygen（19 种）、密钥导出、X25519、TLS 1.3 HKDF-Expand-Label、age keygen |
@@ -101,7 +101,7 @@ b202 新增 SIPHash-128、TupleHash、ParallelHash 与 Makefile/jq/sed 混淆等
 | 密钥派生 | 3 | MTProto 2.0 / 1.0 KDF、bcrypt-pbkdf |
 | 后量子（签名与密钥生成） | 30 | Falcon 验签/签名/密钥生成、XMSS、LMS、SLH-DSA |
 | 代码混淆（18 类） | 92 | C++ / Java / Python / JS / HTML / CSS / Lua / Shell / WASM / Rust / PHP / Perl / Tcl / Awk / SQL / Makefile / jq / sed |
-| **合计** | **623** | 与 `TOTAL|623` 一致 |
+| **合计** | **635** | 与 `TOTAL|635` 一致 |
 
 完整清单见 `算法清单.txt`（项目根目录，含实测耗时）。
 
@@ -250,7 +250,7 @@ bls_const.js / pqc_*.js        配对常量与后量子核心
 CryptoJS/                      核心算法脚本（每个文件头部有 AGPL-3.0-only 与 §13 声明）
 bundle-*.js                    由上述脚本按加载顺序合并而成
 version.js / VERSION           版本单一真源
-算法清单.txt                   623 条完整清单（TOTAL|623）
+算法清单.txt                   635 条完整清单（TOTAL|635）
 LICENSE                        GNU AGPL v3.0 全文（FSF 官方 .txt 逐字，34,523 B）
 THIRD_PARTY_NOTICES.md         第三方来源与许可声明
 NOTICE                         版权归属 / -only 口径 / LICENSE 校验
@@ -270,6 +270,10 @@ README.md / README_zh-CN.md / README_ja-JP.md / README_ko-KR.md   四语文档�
 Copyright (C) 2026 Laevatain_sky (Laevatian) · 原创部分以 **AGPL-3.0-only** 授权，全文见 `LICENSE`。
 
 ## 反混淆参数（可选，一般不用填）
+
+> Lua 混淆每次生成都会**随机更换辅助变量名**（引擎本身仍保持确定性，便于验收复现）；
+> 填 `seed=123` 可复现上一次的文件。`names=_ovoy` 只改**第一个**辅助名，
+> 要改指定的请用 `names=_z7nb:_ovoy`，全部改请用 `prefix=Foo`。
 
 混淆产物点「解密」即自动还原；只有产物被截断、解码器被删或想强制指定时才需要参数框：
 

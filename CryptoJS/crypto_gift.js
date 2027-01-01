@@ -23,30 +23,14 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GIFT-64 / GIFT-128 —— 轻量级分组密码（CHES 2017, Banik et al.）
- *
- * 常量与流程全部取自官方参考实现：
- *   github.com/giftcipher/gift  implementations/reference/
- *   GIFT64-128_cipher.cpp  /  GIFT128-128_cipher.cpp（作者 Siang Meng Sim）
- *
- * 状态表示（与官方一致，务必注意方向）：
- *   内部是 nibble 数组 s[]，s[0] 为最低位 nibble，s[N-1] 为最高位。
- *   字节 j 与 nibble 的对应： byte[j] = s[N-1-2j]<<4 | s[N-2-2j]
- *   即 s 的最高两个 nibble 组成第一个字节，且 s[N-1] 是高 4 位。
- *
- * 三个易错点（都记在下方实现处）：
- *   1. bit 置换 perm_bits[GIFT_P[i]] = bits[i]，是「源→目的」，不是反过来
- *   2. 轮常数只作用于 bits[3],[7],[11],[15],[19],[23]，外加最高位 bits[N-1]
- *   3. 密钥更新里 k1 部分是 nibble 内 2 位旋转，不是整体移位
- * ============================================================ */
+
 (function (global) {
   'use strict';
 
   var GIFT_S = [1, 10, 4, 12, 6, 15, 3, 9, 2, 13, 11, 7, 5, 0, 8, 14];
   var GIFT_S_INV = [13, 0, 8, 6, 2, 12, 4, 11, 14, 7, 1, 10, 3, 9, 15, 5];
 
-  /* 官方源码里 64/128 两份置换都列着，128 那份是实际启用的。 */
+  
   var GIFT_P128 = [
     0, 33, 66, 99, 96, 1, 34, 67, 64, 97, 2, 35, 32, 65, 98, 3,
     4, 37, 70, 103, 100, 5, 38, 71, 68, 101, 6, 39, 36, 69, 102, 7,
@@ -74,7 +58,7 @@
     0x10, 0x20
   ];
 
-  /* ---------- 字节 <-> nibble ---------- */
+  
   function bytesToNibbles(bytes, nn) {
     var s = new Uint8Array(nn), j, b;
     for (j = 0; j < bytes.length; j++) {
@@ -90,7 +74,7 @@
     return out;
   }
 
-  /* 轮函数的一次 SubCells+PermBits+AddRoundKey；enc=true 用 S，false 用 S^-1 */
+  
   function giftRound(s, key, bits, permBits, keyBits, P, rc, enc) {
     var i, j, nn = s.length, nb = nn * 4;
     var S = enc ? GIFT_S : GIFT_S_INV;
@@ -98,16 +82,16 @@
     for (i = 0; i < nn; i++) s[i] = S[s[i]];
 
     for (i = 0; i < nn; i++) for (j = 0; j < 4; j++) bits[4 * i + j] = (s[i] >> j) & 1;
-    /* 注意方向：perm_bits[P[i]] = bits[i] */
+    
     for (i = 0; i < nb; i++) permBits[P[i]] = bits[i];
     for (i = 0; i < nn; i++) { s[i] = 0; for (j = 0; j < 4; j++) s[i] ^= permBits[4 * i + j] << j; }
 
     for (i = 0; i < nn; i++) for (j = 0; j < 4; j++) bits[4 * i + j] = (s[i] >> j) & 1;
     for (i = 0; i < 32; i++) for (j = 0; j < 4; j++) keyBits[4 * i + j] = (key[i] >> j) & 1;
 
-    if (nn === 32) {           /* GIFT-128: u=v=32 */
+    if (nn === 32) {           
       for (i = 0; i < 32; i++) { bits[4 * i + 1] ^= keyBits[i]; bits[4 * i + 2] ^= keyBits[i + 64]; }
-    } else {                   /* GIFT-64: u=v=16 */
+    } else {                   
       for (i = 0; i < 16; i++) { bits[4 * i] ^= keyBits[i]; bits[4 * i + 1] ^= keyBits[i + 16]; }
     }
 
@@ -123,7 +107,7 @@
     for (i = 0; i < nn; i++) { s[i] = 0; for (j = 0; j < 4; j++) s[i] ^= bits[4 * i + j] << j; }
   }
 
-  /* 密钥更新：两种分组尺寸共用同一套 32-nibble 更新（官方源码如此） */
+  
   function giftKeyUpdate(key, temp) {
     var i;
     for (i = 0; i < 32; i++) temp[i] = key[(i + 8) % 32];
@@ -135,9 +119,6 @@
     key[31] = ((temp[31] & 0xc) >> 2) ^ ((temp[28] & 0x3) << 2);
   }
 
-  /* 解密一轮：顺序与加密相反——逆轮密钥加 → 逆置换 → 逆 S 盒。
-     官方 dec128 打印顺序亦为 inverse AddRoundKeys → inverse PermBits → inverse SubCells。
-     加密 dest[P[i]] = src[i]，故逆操作为 src[i] = dest[P[i]]（读写互换即可，无需 P_inv）。 */
   function giftRoundDec(s, key, bits, permBits, keyBits, P, rc) {
     var i, j, nn = s.length, nb = nn * 4;
 
@@ -161,7 +142,7 @@
 
     for (i = 0; i < nn; i++) { s[i] = 0; for (j = 0; j < 4; j++) s[i] ^= bits[4 * i + j] << j; }
 
-    /* 逆置换 */
+    
     for (i = 0; i < nn; i++) for (j = 0; j < 4; j++) permBits[4 * i + j] = (s[i] >> j) & 1;
     for (i = 0; i < nb; i++) bits[i] = permBits[P[i]];
     for (i = 0; i < nn; i++) { s[i] = 0; for (j = 0; j < 4; j++) s[i] ^= bits[4 * i + j] << j; }
@@ -169,26 +150,22 @@
     for (i = 0; i < nn; i++) s[i] = GIFT_S_INV[s[i]];
   }
 
-  /* 轮密钥序列只依赖【密钥】，与明文无关 —— 可以在 makeBlockFn 里算一次复用。
-     ⚠ 历史 bug：原本放在 giftCore 内部，每个块都要重算 28（或 40）轮密钥状态，
-       且每轮 key.slice(0) 都新分配一个 32 字节数组 —— 64KB 数据就是
-       8192 块 × 28 = 约 23 万次数组分配，纯 GC 负担。 */
   function giftKeySeq(kb, rounds) {
     var key = bytesToNibbles(kb, 32), temp = new Uint8Array(32), rkSeq = [];
     for (var r = 0; r < rounds; r++) { rkSeq.push(key.slice(0)); giftKeyUpdate(key, temp); }
     return rkSeq;
   }
 
-  /* 加密时预先把每轮的轮常数取出（解密要倒序用），这里直接顺序跑即可 */
+  
   function giftCore(pt, kb, rounds, enc, rkSeqIn) {
-    var nn = pt.length * 2;                 /* nibble 数 */
+    var nn = pt.length * 2;                 
     var s = bytesToNibbles(pt, nn);
     var bits = new Uint8Array(nn * 4), permBits = new Uint8Array(nn * 4), keyBits = new Uint8Array(128);
     var P = (nn === 32) ? GIFT_P128 : GIFT_P64;
 
     var r, i;
-    /* 解密需要先推进到第 rounds-1 轮的密钥状态，故先记录所有轮密钥状态。
-       若调用方已预计算（rkSeqIn），直接复用，不再重算。 */
+    
+
     var rkSeq = rkSeqIn;
     if (!rkSeq) {
       var key = bytesToNibbles(kb, 32), temp = new Uint8Array(32);

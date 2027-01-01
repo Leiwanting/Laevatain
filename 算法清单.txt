@@ -1,4 +1,4 @@
-【编码】(31)
+【编码】(33)
   Base64  【base64】
   Base32  【base32】
   Base58  【base58】
@@ -24,20 +24,15 @@
   Bech32 地址编码（BIP-173）  【bech32】
   Bech32m 地址编码（BIP-350）  【bech32m】
   Base58Check 编码（比特币地址）  【base58check】
-  BIP-39 助记词  【bip39-mnemonic】
-  WIF 私钥导入格式（Base58Check）  【wif】
-  BIP-85 确定性熵派生  【bip85】
-  SLIP-0010 通用种子派生  【slip10】
+  WIF（钱包导入格式）  【wif】
+  BIP-85（确定性熵派生）  【bip85】
+  SLIP-0010（ed25519 派生）  【slip10】
   StrKey（Stellar / XRP）  【strkey】
-  SS58（Polkadot）  【ss58】
-【古典密码】(6)
-  维吉尼亚密码  【vigenere】
-  Atbash 密码  【atbash】
-  仿射密码  【affine】
-  栅栏密码  【railfence】
-  Playfair 密码  【playfair】
-  培根密码  【bacon】
-【单向哈希】(106)
+  SS58（Polkadot 地址）  【ss58】
+  JCS（RFC 8785 JSON 规范化）  【jcs】
+  ASN.1 DER 结构解析（只读）  【asn1-der】
+  BIP-39 助记词  【bip39-mnemonic】
+【单向哈希】(108)
   MD5  【md5】
   SHA-1  【sha1】
   SHA-224  【sha224】
@@ -140,11 +135,13 @@
   GOST R 34.11-94（TestParam）  【gost3411tp】
   CTR-DRBG（NIST SP 800-90A）  【ctr-drbg】
   Hash-DRBG（NIST SP 800-90A）  【hash-drbg】
+  EIP-712（结构化数据哈希）  【eip712】
+  BLAKE2xs（可变长度 XOF）  【blake2xs】
+  BLAKE2xb（可变长度 XOF）  【blake2xb】
   BIP-39 种子派生  【bip39-seed】
   BLAKE2bp-512（并行）  【blake2bp】
   BLAKE2sp-256（并行）  【blake2sp】
-  EIP-712 结构化数据哈希（hashStruct）  【eip712】
-【对称加密】(148)
+【对称加密】(151)
   AES-128  【aes128】
   AES-192  【aes192】
   AES-256  【aes256】
@@ -283,17 +280,20 @@
   PASETO v2.local 加密  【paseto-v2-local-enc】
   PASETO v2.local 解密  【paseto-v2-local-dec】
   ChaCha20 原始版（djb 2008）  【chacha20-djb】
-  ZUC-256（3GPP TS 35.246）  【zuc256】
-  Rabbit（RFC 4503 / eSTREAM）  【rabbit】
-  SNOW 3G（UEA2 / UIA2）  【snow3g】
   ChaCha8（djb 2008 降轮版）  【chacha20-8】
   ChaCha12（djb 2008 降轮版）  【chacha20-12】
+  ZUC-256（3GPP TS 35.246）  【zuc256】
+  Rabbit（RFC 4503）  【rabbit】
+  SNOW 3G（3GPP UEA2 / UIA2）  【snow3g】
   RC4-drop1536  【rc4-drop1536】
   RC4-drop3072  【rc4-drop3072】
-  EME（EME-32 原版 / 2003-147）  【eme】
-  XCB v1（2004/278 Appendix A）  【xcb-v1】
-  FNR（小域保形加密 / 2014-421）  【fnr】
-【非对称加密】(40)
+  EME（EME-32 原版）  【eme】
+  XCB v1（2004/278）  【xcb-v1】
+  FNR（小域保形加密）  【fnr】
+  Trivium（eSTREAM / ISO 29192-3）  【trivium】
+  HC-128（eSTREAM）  【hc128】
+  AES-XTS 完整多扇区（IEEE 1619）  【aes-xts-multi】
+【非对称加密】(43)
   RSA (RSA-OAEP)  【rsa】
   RSA-PSS 签名  【rsa-pss】
   ECDSA (P-256)  【ecdsa-p256】
@@ -317,6 +317,7 @@
   SM9 加密密钥生成  【sm9-keygen-enc】
   SM9 密钥封装（IBE-KEM）  【sm9-kem】
   SM9 标识公钥加密  【sm9-enc】
+  SM9 密钥交换（GM/T 0044.3）  【sm9-keyxchg】
   IBE 主密钥生成（Boneh-Franklin）  【ibe-setup】
   IBE 用户私钥提取  【ibe-extract】
   IBE 加密（向某身份）  【ibe-encrypt】
@@ -330,10 +331,12 @@
   NaCl sealed box 解封（匿名接收）  【nacl-sealedbox-dec】
   age 加密（v1 / X25519 收件人）  【age-enc】
   age 解密（v1 / X25519 身份）  【age-dec】
+  Paillier 密钥生成  【paillier-keygen】
+  Paillier 加密（加法同态）  【paillier-enc】
+  Paillier 同态加/标量乘  【paillier-hom】
   SPAKE2+ 注册（口令 → w0/w1/L）  【spake2p-register】
   SPAKE2+ Prover（客户端）  【spake2p-prover】
   SPAKE2+ Verifier（服务器）  【spake2p-verifier】
-  AEZ v5（RAE 宽块 AEAD）  【aez-v5】
 【数字签名】(9)
   ECDSA（椭圆曲线签名）  【ecc-ecdsa】
   DSA（离散对数签名）  【dsa】
@@ -351,8 +354,15 @@
   JWK 解析与指纹（RFC 7517/7638）  【jose-jwk】
   TLS 1.3 HKDF-Expand-Label（RFC 8446）  【hkdf-expand-label】
   age 密钥对生成（v1 身份 + 收件人）  【age-keygen】
-  LUKS2 头解析  【luks2-hdr】
+  LUKS2 头解析（只读）  【luks2-hdr】
   ESSIV salt（SHA-256）  【essiv-sha256】
+【古典密码】(6)
+  维吉尼亚密码  【vigenere】
+  Atbash 密码  【atbash】
+  仿射密码  【affine】
+  栅栏密码  【railfence】
+  Playfair 密码  【playfair】
+  培根密码  【bacon】
 【校验和】(10)
   CRC32  【crc32】
   CRC32C (Castagnoli)  【crc32c】
@@ -453,7 +463,6 @@
   KZG 多项式承诺（BN254）  【kzg-commit】
   BN254 配对  【kzg-pairing】
   SM9 配对（R-ate）  【sm9-pairing】
-  SM9 密钥交换（GM/T 0044.3）  【sm9-keyxchg】
   Bulletproofs 范围证明验证（Ristretto255）  【bulletproof-verify】
   Verkle Pedersen 向量承诺（Bandersnatch）  【verkle-commit】
   Verkle 树根承诺（EIP-6800）  【verkle-root】
@@ -481,7 +490,7 @@
   GG18 Π^elog（ElGamal 明文与承诺值一致）  【gg18-elogproof】
   Shamir 门限拆分（SSS）  【sss-split】
   Shamir 门限还原（SSS）  【sss-recover】
-【认证加密】(26)
+【认证加密】(29)
   COSE_MAC0（RFC 8152）  【cose-mac0】
   COSE_Encrypt0（RFC 8152）  【cose-encrypt0】
   JWE 加密/解密（RFC 7516）  【jose-jwe】
@@ -502,11 +511,15 @@
   AES-128-EAX（认证加密，可变 tag）  【eax-aes128】
   AES-192-EAX（认证加密，可变 tag）  【eax-aes192】
   AES-256-EAX（认证加密，可变 tag）  【eax-aes256】
-  ChaCha20-Poly1305（nonce 8/12/24 可配）  【chacha20poly1305-nonce】
+  ChaCha20-Poly1305（全 nonce 长度）  【chacha20poly1305-nonce】
   Chaskey-12 MAC  【chaskey】
   Chaskey-LTS MAC  【chaskey-lts】
-  PMAC（AES-128）  【pmac】
+  PMAC（AES-128 并行 MAC）  【pmac】
   XCBC-MAC（AES-128）  【xcbc】
+  AEZ v5（AEAD / 宽块）  【aez-v5】
+  LightMAC（AES-128，LsCT 参数化）  【lightmac】
+  STREAM/CHAIN 分块 AEAD（age v1 规则）  【stream-chain】
+  GIFT-COFB（NIST LWC 决赛 AEAD）  【gift-cofb】
 【密钥派生】(3)
   HChaCha20 子密钥派生  【hchacha20】
   MTProto 2.0 密钥派生（auth_key+msg_key→aes_key/aes_iv）  【mtproto-kdf】
@@ -652,6 +665,4 @@
   Cmt 行注释擦除  【sed-obf-cmt】
   Cls 单字符类改写  【sed-obf-cls】
   Del 替换分隔符改写  【sed-obf-del】
-【反混淆】(1)
-  反混淆（LsCT 产物还原）  【deobf】
-TOTAL|623
+TOTAL|635

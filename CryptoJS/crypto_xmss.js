@@ -23,21 +23,9 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* XMSS —— RFC 8391 状态化哈希签名（NIST SP 800-208 批准的后量子签名）
- *
- * 官方向量：Botan 2.19.5 src/tests/data/pubkey/
- *   xmss_sig.vec   12 组（签名，4 个 h=10 参数集 × 消息长度 0/4/1000）
- *   xmss_verify.vec 36 组（验签，12 个参数集 × 3 种消息长度）
- * 参数与流程逐行照抄 Botan src/lib/pubkey/xmss/*.cpp。
- *
- * ⚠ 三个必须照官方、凭直觉会写错的点（本项目踩过）：
- *   1. PRF 的索引 concat(idx, 32) 是【32 字节】BE，不是 4 字节；
- *   2. WOTS 私钥 generate() 里 concat<size_t>(i, 32) 同样是【32 字节】；
- *   3. SHAKE 参数集用的是 SHAKE-128(256) 与 SHAKE-256(512)，
- *      不是"n=32 就用 SHAKE256"。n=32→SHAKE128、n=64→SHAKE256。
- */
+
 (function () {
-  /* ---------- 参数表（Botan xmss_parameters.cpp） ---------- */
+  
   var P = {
     'SHA2_10_256':   { oid: 1,  n: 32, w: 16, len: 67,  h: 10, hash: 'SHA-256' },
     'SHA2_16_256':   { oid: 2,  n: 32, w: 16, len: 67,  h: 16, hash: 'SHA-256' },
@@ -58,10 +46,6 @@
   function len1(n) { return Math.ceil(8 * n / 4); }
   function len2(n, w) { return Math.floor(Math.log(len1(n) * (w - 1)) / Math.log(w)) + 1; }
 
-  /* ---------- 哈希 ----------
-   * 性能要点：F/H/PRF 的输入长度固定（3n / 4n / 2n+32），
-   * 用模块级 scratch 复用，避免每步都分配新数组。
-   * 签名需约 200 万次哈希，逐次分配会让耗时从 3 秒涨到 27 秒。 */
   function dg(mode, buf, n) {
     if (mode === 'SHA-256') return sha256Core(buf, SHA256_IV, n / 4);
     if (mode === 'SHA-512') return sha512Core(buf, IV_512, n);
@@ -104,7 +88,7 @@
     return dg(mode, cat([hmsgPrefix(n), r, root, idx, msg]), n);
   }
 
-  /* ---------- Address（32 字节，Botan xmss_address.h） ---------- */
+  
   function Anew() { return new Uint8Array(32); }
   function Acopy(a) { return new Uint8Array(a); }
   function AsetType(a, t) { a[15] = t; for (var i = 16; i < 32; i++) a[i] = 0; }
@@ -122,7 +106,7 @@
   function Aheight(a) { return ((a[20] << 24) | (a[21] << 16) | (a[22] << 8) | a[23]) >>> 0; }
   function Aindex(a) { return ((a[24] << 24) | (a[25] << 16) | (a[26] << 8) | a[27]) >>> 0; }
 
-  /* ---------- WOTS+ ---------- */
+  
   function baseW(msg, outSize) {
     var res = [], inp = 0, total = 0, bits = 0;
     for (var i = 0; i < outSize; i++) {
@@ -177,7 +161,7 @@
     return pk;
   }
 
-  /* ---------- 树 ---------- */
+  
   function randHash(mode, n, seed, left, right, adrs) {
     AsetMask(adrs, 0); var key = PRF(mode, n, seed, adrs);
     AsetMask(adrs, 1); var bml = PRF(mode, n, seed, adrs);
@@ -200,7 +184,7 @@
     }
     return pk[0];
   }
-  // Botan 的栈式 tree_hash_subtree，与 RFC 8391 treeHash 等价
+  
   function treeHash(mode, n, w, ln, seed, wotsSeed, start, tgt, adrs0) {
     var nodes = new Array(tgt + 1), levels = new Array(tgt + 1), level = 0;
     var last = (1 << tgt) + start, i;
@@ -225,7 +209,7 @@
     return nodes[level - 1];
   }
 
-  /* ---------- 密钥解析 ---------- */
+  
   function parseSK(raw, n) {
     var skLen = 8 + 4 * n;   // oid(4)+root(n)+pseed(n)+idx(4)+prf(n)+wseed(n)
     if (raw.length !== skLen) throw new Error('XMSS 私钥长度应为 ' + skLen + ' 字节，实为 ' + raw.length);
@@ -241,7 +225,7 @@
     return { name: name, oid: oid, root: root, pseed: pseed, leaf: leaf, prf: prf, wseed: wseed };
   }
 
-  /* ---------- 签名 ---------- */
+  
   function xmssSign(raw, msg, name) {
     var p = P[name];
     if (!p) throw new Error('未知参数集：' + name);
@@ -275,7 +259,7 @@
     return out;
   }
 
-  /* ---------- 验签 ---------- */
+  
   function xmssVerify(pkRaw, msg, sig, name) {
     var p = P[name];
     if (!p) throw new Error('未知参数集：' + name);
@@ -316,19 +300,14 @@
     return { ok: ok, root: node, idx: leaf };
   }
 
-  /* ---------- 密钥生成（仅 h=10，树高 20 需百万级叶子，浏览器不现实） ---------- */
+  
   function xmssKeygen(name, seedBytes) {
     var p = P[name];
     if (!p) throw new Error('未知参数集：' + name);
     if (p.h !== 10) throw new Error('密钥生成仅支持 h=10 参数集（' + name + ' 的 h=' + p.h + ' 需 ' + (1 << p.h) + ' 个叶子，浏览器不现实）');
     var n = p.n, w = p.w, ln = p.len, mode = p.hash;
     var rnd = (seedBytes && seedBytes.length >= 3 * n)
-      ? seedBytes : (function () {
-        var b = new Uint8Array(3 * n);
-        if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
-        else for (var i = 0; i < b.length; i++) b[i] = (Math.random() * 256) | 0;
-        return b;
-      })();
+      ? seedBytes : lsctRandomBytes(3 * n);
     var pseed = rnd.subarray(0, n), prf = rnd.subarray(n, 2 * n), wseed = rnd.subarray(2 * n, 3 * n);
     var a0 = Anew(); AsetType(a0, 2);
     var root = treeHash(mode, n, w, ln, pseed, wseed, 0, p.h, a0);
@@ -346,7 +325,6 @@
   };
 })();
 
-/* ---------- 界面条目 ---------- */
 (function () {
   if (typeof reg !== 'function') return;
   var NAMES = ['SHA2_10_256', 'SHA2_16_256', 'SHA2_20_256', 'SHA2_10_512', 'SHA2_16_512', 'SHA2_20_512',

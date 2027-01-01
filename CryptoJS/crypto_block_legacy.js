@@ -23,23 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * 遗留分组密码：RC2 / CAST5 / GOST 28147-89
- * 三个已不推荐用于新系统的遗留算法，主要为兼容性（解密历史数据）而保留。
- * RC2（RFC 2268）与 pycryptodome 12/12；
- * CAST5 / CAST-128（RFC 2144）：S 盒为 RFC 2144 规范性数值（经 Botan 2.19.5，
- *   BSD-2-Clause，交叉核对）；轮函数、密钥编排、解密均按 RFC 2144 §2 标准实现。
- *   ⚠ 早期注释曾误记为「取自 libgcrypt（LGPL）」，2026-10-18 经独立参考实现
- *     逐组对拍后更正——实现始终符合 RFC 2144，不存在 LGPL 衍生内容。
- *   官方向量 + 300 组随机全过；
- * GOST 28147-89 / Magma 使用【TC26 参数集】的 S 盒 —— 注意 GOST 有多个互不兼容的
- *   S 盒版本（RFC 4357 CryptoPro / TC26 / TestParamSet），混用不会报错只会全错。
- * 三者均挂安全提示。
- * ============================================================ */
-/* ========== RC2（RFC 2268）—— 与 pycryptodome 交叉验证 ==========
-   RC2 的密钥扩展很怪：T 是 128 字节的 PITABLE（由 π 的小数位导出，不可推导），
-   有效密钥长度 T1 可取 1..128 字节（默认 64 位），密钥不足 128 字节时补零，
-   不足 T1 字节的【高位】用 T 做"相位"扩展（不是简单补零）。 */
+
 var RC2_PITABLE = new Uint8Array([
   0xd9,0x78,0xf9,0xc4,0x19,0xdd,0xb5,0xed,0x28,0xe9,0xfd,0x79,0x4a,0xa0,0xd8,0x9d,
   0xc6,0x7e,0x37,0x83,0x2b,0x76,0x53,0x8e,0x62,0x4c,0x64,0x88,0x44,0x8b,0xfb,0xa2,
@@ -58,17 +42,7 @@ var RC2_PITABLE = new Uint8Array([
   0x0d,0x38,0x34,0x1b,0xab,0x33,0xff,0xb0,0xbb,0x48,0x0c,0x5f,0xb9,0xb1,0xcd,0x2e,
   0xc5,0xf3,0xdb,0x47,0xe5,0xa5,0x9c,0x77,0x0a,0xa6,0x20,0x68,0xfe,0x7f,0xc1,0xad]);
 function rc2R(x, k, j) { return ((x << k) | (x >>> (16 - k))) & 0xffff; }
-/* RC2 的轮结构是 5-6-5：
-     MixUp×5（K[0..19]）→ Mash → MixUp×6（K[20..43]）→ Mash → MixUp×5（K[44..63]）
-   共 16 次 MixUp、2 次 Mashing，恰好用完 64 个子密钥。
-   早先我写成「MixRound(固定用 K[0..19]) → Mash」重复 4 次，
-   子密钥被复用三遍，而且 mashing 次数也不对。 */
 
-/* 标量局部变量版：原实现全程通过 r[0..3] 数组读写（16 轮 × 4 次 = 64 次下标访问）
-   且每步都调用 rc2R()（64 次函数调用）。这里把状态提到 r0..r3 局部变量，
-   MixUp / Mash 全部内联 —— V8 可把四个状态常驻寄存器。
-   ⚠ 旋转位数按 RFC 2268 固定为 1/2/3/5（加密）与 11/13/14/15（解密），
-     写反不会报错，只会静默算错，已用官方向量钉死。 */
 function rc2EncryptBlockFast(r, K) {
   var r0 = r[0], r1 = r[1], r2 = r[2], r3 = r[3], i;
   for (i = 0; i < 5; i++) {
@@ -138,13 +112,7 @@ function rc2DecryptBlockFast(r, K) {
 function rc2KeySchedule(key, effBits) {
   var L = new Uint8Array(128), i;
   for (i = 0; i < key.length && i < 128; i++) L[i] = key[i];
-  /* RFC 2268 的密钥扩展有四个变量，极易混：
-       T  = 密钥【字节数】      —— 第 2 步填充用的是 T，不是 T1！
-       T1 = 有效密钥长度字节数
-       T8 = ceil(T1/8)，TM = 0xFF >> (8*T8 - T1)
-     早先用 T1 做第 2 步的步长，密钥扩展全错。 */
-  /* T8 = ceil(T1/8) 是【字节数】，T1 本身以位为单位；TM = 0xFF >> (8*T8 - T1)。
-     effBits=1024 时 T8=128、TM=0xff；早先把 T8 又除了一次 8，等于 16，全错。 */
+
   var T = key.length, T8 = (effBits + 7) >> 3, TM = 0xff >> (8 * T8 - effBits);
   if (T8 < 1) T8 = 1;
   for (i = T; i < 128; i++) L[i] = RC2_PITABLE[(L[i - 1] + L[i - T]) & 0xff];
@@ -174,19 +142,6 @@ function rc2BlockFn(key, effBits) {
   };
 }
 
-/* ========== CAST5 / CAST-128（RFC 2144）—— S 盒为规范性数值 ==========
-   8 张 256 项 S 盒共 2048 个常量，绝不能凭记忆写。
-   S1–S8 是 RFC 2144 明文规定的固定常量，属规范性数值（事实性数据），
-   直接从 RFC 取得，不受版权约束。
-   本实现的 8 张表经 Botan 2.19.5（BSD-2-Clause，src/lib/block/cast128/）
-   逐项交叉核对一致；首尾自校验：
-     S1[0]=30fb40d4、S1[255]=5c8165bf、S2[0]=1f201094、S2[255]=4523ecf1。
-   ⚠ 我早先手写过一版 S1，其中一段写成 d5bd9e3e e53e3dd5 47d8e6b3，
-     真实值是 d5bd9e98 e31231b2 2ad5ad6c —— 凭记忆必错，这是又一个实例。
-   ⚠ 2026-10-18 更正：早期注释称 S 盒「取自 libgcrypt（LGPL）」，
-     经独立 RFC 2144 参考实现（Python，对官方向量正确）与本机实现
-     300 组逐字节对拍 300/300 一致后确认：实现始终符合 RFC 2144，
-     原注释的来源标注有误，已更正，不涉及任何 LGPL 代码。 */
 var CAST5_S1 = new Uint32Array([
   0x30fb40d4,0x9fa0ff0b,0x6beccd2f,0x3f258c7a,0x1e213f2f,0x9c004dd3,0x6003e540,0xcf9fc949,
   0xbfd4af27,0x88bbbdb5,0xe2034090,0x98d09675,0x6e63a0e0,0x15c361d2,0xc2e7661d,0x22d4ff8e,
@@ -477,9 +432,7 @@ function cast5F3(d, m, r) {
   var I = cast5Rol((m - d) >>> 0, r);
   return (((((CAST5_S1[I >>> 24] + CAST5_S2[(I >>> 16) & 0xff]) >>> 0) ^ CAST5_S3[(I >>> 8) & 0xff]) >>> 0) - CAST5_S4[I & 0xff]) >>> 0;
 }
-/* 密钥调度：x/z/k 各 4 个 32 位字，xi(i)/zi(i) 取第 i 个字节（大端序）。
-   调用两次，第一次出 Km，第二次出 Kr（各字节再 &0x1f）。
-   短于 16 字节的密钥右补零 —— RFC 2144 支持 40~128 位可变长度。 */
+
 function cast5Schedule(x) {
   var z = new Uint32Array(4), k = new Uint32Array(16);
   function xi(a, i) { return (a[(i / 4) | 0] >>> (8 * (3 - (i % 4)))) & 0xff; }
@@ -520,18 +473,14 @@ function cast5Schedule(x) {
   return k;
 }
 function cast5BlockFn(key) {
-  /* 只支持 16 字节（128 位）密钥（keylen != 16 直接报错）。
-     实测短密钥各家实现不一致：pycryptodome 用 5 字节密钥得 7ac816d16e9b302e，
-     而补零成 16 字节得 f00b0530833d7444 —— 说明它不是简单右补零。
-     与其猜，不如只支持有双重验证的 128 位。 */
+  
+
   if (key.length !== 16) throw new Error('CAST5 只用 128 位（16 字节）密钥：短密钥各家实现不一致');
-  var kb = new Uint8Array(16); kb.set(key);          /* 短密钥右补零 */
+  var kb = new Uint8Array(16); kb.set(key);          
   var x = new Uint32Array(4), i;
   for (i = 0; i < 4; i++) x[i] = ((kb[4 * i] << 24) | (kb[4 * i + 1] << 16) | (kb[4 * i + 2] << 8) | kb[4 * i + 3]) >>> 0;
-  /* RFC 2144 §2.4：密钥编排要【连续两次】cast_ks，且第二次用的是
-     第一次【已被修改】的 x（cast_ks 内部会重写 x[0..3]）。
-     早先我两次都传原始 x 的副本，Km 对（RFC 128 位向量能过）但 Kr 全错，
-     结果只有 16 字节密钥的 RFC 用例碰巧通过，其余全挂。 */
+  
+
   var xa = x.slice();
   var Km = cast5Schedule(xa);
   var kr = cast5Schedule(xa);
@@ -542,9 +491,8 @@ function cast5BlockFn(key) {
       var l = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
       var r = ((b[4] << 24) | (b[5] << 16) | (b[6] << 8) | b[7]) >>> 0;
       var t, i2;
-      /* 优化：原实现每块新建 fns 函数表数组 + v 结果数组 = 2 次分配，
-         64KB(8192 块)即 16384 次分配；且 fns[i%3] 间接调用阻止内联。
-         改为模块级常量 + 直接写字节，零分配。轮函数次序 i%3 保持不变。 */
+      
+
       for (i2 = 0; i2 < 16; i2++) {
         t = l; l = r; r = (t ^ CAST5_FNS[i2 % 3](r, Km[i2], Kr[i2])) >>> 0;
       }
@@ -553,13 +501,8 @@ function cast5BlockFn(key) {
       o[4] = (l >>> 24) & 0xff; o[5] = (l >>> 16) & 0xff; o[6] = (l >>> 8) & 0xff; o[7] = l & 0xff;
       return o;
     },
-    /* 解密 = 标准 Feistel 逆序，用 ping-pong 写法（每轮 t=l; l=r; r=t^f(...)），
-       i 从 15 递减到 0，输出仍是 (r, l)。
-       轮函数次序无需另排：i 递减时 i%3 依次取到 15→F1、14→F3、13→F2、12→F1…，
-       正好就是 RFC 2144 解密要求的 f1,f3,f2 循环。
-       ⚠ 2026-10-18 更正：早期注释称这是「libgcrypt 特化、与加密结构完全相同」，
-         实际它就是标准 Feistel 逆序的等价写法——已用独立 RFC 2144 参考实现
-         （Botan 结构）对拍 300/300 一致，加密解密双向均等价。 */
+    
+
     dec: function (b) {
       var l = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
       var r = ((b[4] << 24) | (b[5] << 16) | (b[6] << 8) | b[7]) >>> 0;
@@ -586,16 +529,6 @@ regSym({ id: 'rc2', name: 'RC2', group: '对称加密', blockSize: 8, keyLen: 16
   info: 'RC2（RFC 2268）：64 位块密码，本实现固定 128 位密钥 / 1024 位有效密钥长度（pycryptodome 默认值）。⚠ 已过时且不安全，仅用于解密遗留数据。' });
 if (typeof SEC_RULES === 'object') SEC_RULES.rc2 = { level: 'danger', msg: 'RC2 是 1987 年的算法，有效密钥长度常被削弱到 40 位，已无安全性。仅用于解密遗留数据。' };
 
-/* ========== GOST 28147-89 / Magma（GOST R 34.12-2015）—— 与 gostcrypto 交叉验证 ==========
-   S 盒取自 gostcrypto 1.2.5 的 _S_BOX_MAGMA（8 行 ×16 个 4 位值），
-   不是 RFC 4357 的 CryptoPro 版本 —— 两者不同，混用会全错且不报错。
-   三处极易写错的细节（均比照 gostcrypto 源码确认）：
-   1) S 盒字节序是【反的】：第 i 个字节查 _SBOX[(3-i)*2] / [(3-i)*2+1]，
-      且低 4 位用偶数行、高 4 位用奇数行。我若按 i 顺序写，结果完全不对。
-   2) 轮密钥顺序：K0..K7 正序 ×3，然后【反序】K7..K0 一次（第 25~32 轮）。
-      这与 RFC 5830 描述的 X0..X7,X0..X7,X0..X7,X7..X0 一致。
-   3) 最后一步不交换（g_fin），前 31 步是 Feistel 交换（g_prev）。
-   密钥 32 字节，块 8 字节，字节序为小端（K[j] 直接取 key[4j..4j+3]）。 */
 var GOST_SBOX = [
   [0x0c,0x04,0x06,0x02,0x0a,0x05,0x0b,0x09,0x0e,0x08,0x0d,0x07,0x00,0x03,0x0f,0x01],
   [0x06,0x08,0x02,0x03,0x09,0x0a,0x05,0x0c,0x01,0x0e,0x04,0x07,0x0b,0x0d,0x00,0x0f],
@@ -606,11 +539,7 @@ var GOST_SBOX = [
   [0x08,0x0e,0x02,0x05,0x06,0x09,0x01,0x0c,0x0f,0x04,0x0b,0x00,0x0d,0x0a,0x03,0x07],
   [0x01,0x07,0x0e,0x0d,0x00,0x05,0x08,0x03,0x04,0x0f,0x0a,0x06,0x09,0x0c,0x0b,0x02]
 ];
-/* 把 S 盒预合成 4 张 256 项字节替换表：
- *   字节 i 用 SBOX[(3-i)*2] 查低 4 位、SBOX[(3-i)*2+1] 查高 4 位。
- * ⚠ 字节序是【反】的（i=0 用第 6/7 行），照直觉按 i 顺序写会全错。
- * 预合成后每轮只剩 4 次查表，不再逐字节分配数组。
- * 表由 GOST_SBOX 自身生成，与旧的 gostT 严格等价（已逐块比对验证）。 */
+
 var GOST_T = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)];
 (function buildGostT() {
   var i, b;
@@ -624,8 +553,7 @@ var GOST_T = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256), new
 function gostRotl11(x) {
   return (((x << 11) | (x >>> 21)) >>> 0);
 }
-/* 一轮 F：(k + a0) mod 2^32 → 字节替换 → 循环左移 11
- * 加减直接用 uint32 运算，不必再按字节做带进位加法。 */
+
 function gostF(k, a0) {
   var s = (k + a0) >>> 0;
   var v = ((GOST_T[0][(s >>> 24) & 0xff] << 24) |
@@ -634,7 +562,7 @@ function gostF(k, a0) {
             GOST_T[3][s & 0xff]) >>> 0;
   return gostRotl11(v);
 }
-/* 轮密钥按大端读成 32 位字；第 4 遍（r===3）反序取 K7..K0 */
+
 function gostSchedule(key) {
   var K = new Uint32Array(32), r, j;
   for (r = 0; r < 4; r++) {
@@ -649,7 +577,7 @@ function gostSchedule(key) {
 function gostBlockFn(key) {
   if (key.length !== 32) throw new Error('GOST 28147-89 密钥必须为 32 字节');
   var K = gostSchedule(key);
-  /* 块按两个 32 位大端字处理：n1 = b[0..4]，n0 = b[4..8] */
+  
   function be32(b, o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0; }
   function put32(out, o, v) {
     out[o] = (v >>> 24) & 0xff; out[o + 1] = (v >>> 16) & 0xff;
@@ -661,9 +589,9 @@ function gostBlockFn(key) {
       var n1 = be32(b, 0), n0 = be32(b, 4), i, g;
       for (i = 0; i < 31; i++) {
         g = gostF(K[i], n0);
-        var t = n0; n0 = (g ^ n1) >>> 0; n1 = t;      /* gPrev：交换 */
+        var t = n0; n0 = (g ^ n1) >>> 0; n1 = t;      
       }
-      g = gostF(K[31], n0);                            /* gFin：不交换 */
+      g = gostF(K[31], n0);                            
       put32(out, 0, (g ^ n1) >>> 0); put32(out, 4, n0);
       return out;
     },
@@ -685,27 +613,6 @@ regSym({ id: 'gost28147', name: 'GOST 28147-89 / Magma', group: '对称加密', 
   info: 'GOST 28147-89（GOST R 34.12-2015 中称 Magma）：64 位块、256 位密钥、32 轮 Feistel。S 盒为 TC26 版本（非 RFC 4357 的 CryptoPro 版）。⚠ 64 位块有 Sweet32 风险。' });
 if (typeof SEC_RULES === 'object') SEC_RULES.gost28147 = { level: 'warn', msg: 'GOST 28147-89 块大小只有 64 位，大量数据下有 Sweet32 生日攻击风险。新系统建议用 AES 或 Kuznyechik。' };
 
-/* ============================================================
- * CAST-256 / CAST6（RFC 2612）
- * ------------------------------------------------------------
- * 复用 CAST-128 的 S1–S4（同一组 S 盒，见 RFC 2612 §2.4）。
- *
- * ⚠ 本实现的关键细节取自 Crypto++ 的 cast.cpp（Leonard Janke 贡献版），
- *   因为 RFC 2612 §2.4 的伪码 "Kr_(i) <- KAPPA; Km_(i) <- KAPPA"
- *   【无法直接解读】—— 我据此穷举了 96 种组合全部失败。
- *   真实映射是（Crypto++ UncheckedSetKey）：
- *       Kr = [kappa[0] & 31, kappa[2] & 31, kappa[4] & 31, kappa[6] & 31]
- *       Km = [kappa[7],      kappa[5],      kappa[3],      kappa[1]     ]
- *   ⚠ 两个致命点：
- *     1) Kr 必须 & 31 —— 我第一版没做，结果看似"接近"实则全错；
- *        而且不报错，因为 rol32 内部会自己 &31，掩盖了错误。
- *     2) Km 的下标是【反序】7,5,3,1 而不是 1,3,5,7。
- *        这两处组合起来，穷举空间远大于我最初估计的 3 种。
- * ============================================================ */
-/* ⚠ 索引是【j*24 + i】（对应 C 的 t_m[8][24]），而递增是"外层 i、内层 j"。
-   两者不一致：若按 n++ 顺序填充再用 j*24+i 取，会读到错位的值，
-   而且 Uint32Array 只是静默返回 undefined（不报错），最终算出 NaN。
-   必须直接按 j*24+i 的位置写入。 */
 var CAST6_TM = (function () {
   var t = new Uint32Array(8 * 24), cm = 0x5a827999, i, j;
   for (i = 0; i < 24; i++) for (j = 0; j < 8; j++) { t[j * 24 + i] = cm >>> 0; cm = (cm + 0x6ed9eba1) >>> 0; }
@@ -729,7 +636,7 @@ function cast6F3(D, km, kr) {
   var I = cast5Rol((km - D) >>> 0, kr);
   return (((((CAST5_S1[(I >>> 24)] + CAST5_S2[(I >>> 16) & 0xff]) >>> 0) ^ CAST5_S3[(I >>> 8) & 0xff]) >>> 0) - CAST5_S4[I & 0xff]) >>> 0;
 }
-/* Omega(i, kappa)：8 个字原地更新，更新顺序自 H 端向 A 端推进 */
+
 function cast6Omega(i, k) {
   k[6] = (k[6] ^ cast6F1(k[7], CAST6_TM[0 * 24 + i], CAST6_TR[0 * 24 + i])) >>> 0;
   k[5] = (k[5] ^ cast6F2(k[6], CAST6_TM[1 * 24 + i], CAST6_TR[1 * 24 + i])) >>> 0;
@@ -755,10 +662,7 @@ function cast6Schedule(key) {
   }
   return { Kr: Kr, Km: Km };
 }
-/* 纯块运算：Kr / Km 由调用方【预先】排好（加密、解密各一套）。
-   ⚠ 历史 bug：密钥编排原本写在块函数内部，每个 16 字节块都要跑一遍
-     cast6Schedule —— 64KB 数据 = 4096 次完整编排，纯浪费。
-     现在编排只在 makeBlockFn 里做一次，块函数只做 12 组 quad-round。 */
+
 function cast6CryptBlock(pt, Kr, Km) {
   var A = ((pt[0] << 24) | (pt[1] << 16) | (pt[2] << 8) | pt[3]) >>> 0;
   var B = ((pt[4] << 24) | (pt[5] << 16) | (pt[6] << 8) | pt[7]) >>> 0;
@@ -781,12 +685,7 @@ function cast6CryptBlock(pt, Kr, Km) {
   for (i = 0; i < 4; i++) { out[i * 4] = (w[i] >>> 24) & 0xff; out[i * 4 + 1] = (w[i] >>> 16) & 0xff; out[i * 4 + 2] = (w[i] >>> 8) & 0xff; out[i * 4 + 3] = w[i] & 0xff; }
   return out;
 }
-/* 兼容旧签名（每次调用都重排密钥，慢）：保留给历史调用点。
-   解密的轮密钥交换规则见下：
-   ⚠ Crypto++ 的 K 是【扁平】的 96 项数组（8*i+k），而这里是
-     Kr[12][4] 二维结构，所以 j 必须落在 0..11 上。
-     我第一版照抄了 4*j+t，索引最大到 23，越界后 Uint32Array
-     静默返回 undefined（不报错），只在解密时才崩。 */
+
 function cast6ProcessBlock(pt, key, decrypt) {
   var S = cast6Schedule(key), Kr = S.Kr.slice(), Km = S.Km.slice();
   if (decrypt) {
@@ -798,16 +697,7 @@ function cast6ProcessBlock(pt, key, decrypt) {
   return cast6CryptBlock(pt, Kr, Km);
 }
 function cast6MakeBlockFn(key) {
-  /* ⚠ 历史 bug（接口）：这里原本返回 {encrypt, decrypt}，而框架的统一接口
-     是 {enc, dec} —— symEncrypt / xtsEnc / cbc 等全部走 f.enc / f.dec。
-     结果 CAST-256 在 ECB/CBC/CFB/OFB/CTR 任何分组模式下一律抛
-     "blockFn is not a function"，功能 100% 不可用。
-     但条目能注册、脚本能加载、说明能显示，所以"脚本加载数"这类
-     健康检查抓不到 —— 只有真正点一次加密才暴露。 */
-  /* ⚠ 深拷贝：Kr / Km 是 [12][4] 二维结构，外层 .slice() 只是【浅拷贝】，
-     加解密两套会共享同一批子数组 —— 下面交换解密那套时会把加密那套一起改掉，
-     表现为"加密结果随是否被解密过而变化"（等价性 200/200 全不一致）。
-     原实现每次调用都重新 cast6Schedule，天然各自独立，所以这个坑此前没暴露。 */
+
   var S = cast6Schedule(key);
   function clone2(K) { var o = new Array(K.length); for (var i = 0; i < K.length; i++) o[i] = K[i].slice(); return o; }
   var KeKr = clone2(S.Kr), KeKm = clone2(S.Km);

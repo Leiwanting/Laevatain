@@ -24,8 +24,7 @@
  * THIRD_PARTY_NOTICES.md.
  * ============================================================  * 注：本表数组为 8 列；后加语言越界时由 I18N.algoInfo 回退英文，不机翻。
  */
-/* i18n_algo_b204.js —— b204 三条算法的说明（8 列增量表）
- * 顺序 zh-CN / zh-TW / en / ja / ko / fr / de / ru；后加语言由 algoInfo 回退英文。 */
+
 (function () {
   'use strict';
   var INFO = {
@@ -47,13 +46,4 @@
       'Поточный шифр Rabbit (RFC 4503 / eSTREAM Profile 1). Ключ 128 бит, необязательный IV 64 бита, 16 байт за раунд. Официальные векторы: RFC 4503 Приложение A.1 (три без IV) и 48 байт из B.1. В режиме без IV ключ нельзя сбрасывать и повторно использовать.'],
     'snow3g': ['SNOW 3G 流密码（ETSI TS 35.216，3GPP UEA2 机密性 / UIA2 完整性算法）。128 位密钥、128 位 IV，16 级 32-bit LFSR + 三寄存器 FSM，初始化 32 轮后丢弃一字。官方向量：TS 35.217 官方 Test Set 1–4 逐字对拍通过，另含 Test Set 2 的 16 字节长流。流密码：加密与解密是同一操作。',
       'SNOW 3G 串流密碼（ETSI TS 35.216，3GPP UEA2 / UIA2）。128 位元金鑰、128 位元 IV，16 級 32-bit LFSR + 三暫存器 FSM，初始化 32 輪後丟棄一字。官方向量：TS 35.217 官方 Test Set 1–4 逐字對拍通過。',
-      'SNOW 3G stream cipher (ETSI TS 35.216, 3GPP UEA2 confidentiality / UIA2 integrity). 128-bit key, 128-bit IV, a 16-stage 32-bit LFSR plus a three-register FSM, 32 initialisation rounds then one discarded word. Official vectors: TS 35.217 Test Set 1–4 verified byte-for-byte, plus the 16-byte long stream of Test Set 2. A stream cipher: encryption and decryption are the same operation.',
-      'SNOW 3G ストリーム暗号（ETSI TS 35.216、3GPP UEA2 / UIA2）。128 ビット鍵、128 ビット IV、16 段 32 ビット LFSR + 3 レジスタ FSM、32 ラウンド初期化後に 1 語破棄。公式ベクトル：TS 35.217 Test Set 1–4。',
-      'SNOW 3G 스트림 암호(ETSI TS 35.216, 3GPP UEA2 / UIA2). 128비트 키, 128비트 IV, 16단 32비트 LFSR + 3레지스터 FSM, 32라운드 초기화 후 1워드 폐기. 공식 벡터: TS 35.217 Test Set 1–4.',
-      'Chiffrement par flot SNOW 3G (ETSI TS 35.216, 3GPP UEA2 / UIA2). Clé 128 bits, IV 128 bits, LFSR 16 étages de 32 bits + FSM à trois registres, 32 tours d\'initialisation puis un mot écarté. Vecteurs officiels : TS 35.217 Test Set 1–4.',
-      'SNOW 3G-Stromchiffre (ETSI TS 35.216, 3GPP UEA2 / UIA2). 128-Bit-Schlüssel, 128-Bit-IV, 16-stufiges 32-Bit-LFSR plus Drei-Register-FSM, 32 Initialisierungsrunden, dann ein verworfenes Wort. Offizielle Vektoren: TS 35.217 Test Set 1–4.',
-      'Поточный шифр SNOW 3G (ETSI TS 35.216, 3GPP UEA2 / UIA2). Ключ 128 бит, IV 128 бит, 16-каскадный 32-битный LFSR и FSM из трёх регистров, 32 раунда инициализации, затем одно отброшенное слово. Официальные векторы: TS 35.217 Test Set 1–4.']
-  };
-  if (typeof window !== 'undefined' && window.I18N && window.I18N.merge) window.I18N.merge(INFO);
-  else if (typeof globalThis !== 'undefined') { globalThis.__I18N_B204 = INFO; }
-})();
+      'SNOW 3G stream cipher (ETSI TS 35.216, 3GPP UEA2 confidentiality / UIA2 integrity). 128-bit key, 128-bit IV, a 16-stage 32-bit LFSR plus a three-register FSM, 32 initialisation rounds then one discarded word. Official vecto

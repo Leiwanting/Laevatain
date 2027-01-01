@@ -23,36 +23,16 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * SPHINCS+-SHAKE-256-128f (robust) —— round-3 变体
- * 对齐 PySPX 0.5.0（其内部源文件为 thash_shake_robust.c）
- *
- * 参数：n=16 h=66 d=22 h'=3 log_t=6 k=33 a=6 w=16 len=35
- *       PK=32  SK=64  SIG=17088
- *
- * 关键规范要点（全部经 ref/ 官方 C 源码核对）：
- *  1. thash 是 robust 变体：bitmask = shake(pk_seed‖ADRS, blocks*n)，
- *     输出 = shake(pk_seed‖ADRS‖(in XOR bitmask), n)
- *  2. XMSS 叶子 = T_len(pk_seed, WOTSPK地址, wots_pk)，一次 35 块压缩
- *     （不是多轮 l_tree）
- *  3. prf_addr = SHAKE256(pk_seed ‖ ADRS ‖ sk_seed, n)
- *  4. prf_msg = SHAKE256(sk_prf ‖ optrand ‖ m, n)
- *  5. H_msg（SHAKE 变体）不用 MGF1，单次 squeeze 34 字节
- *  6. ADRS：layer(0..3) tree(4..15，12 字节) type(16..19) word5..7(20..31)
- *     全部大端；setType 只改 type，不清零后续字段
- *  7. 公钥 root = 最顶层 layer=d-1 的第 0 棵树
- *  8. FORS：k 棵树共享同一个 keypair 地址(= leaf idx)，
- *     tree_index = idx_i + i*64（跨树连续计数）
- * ============================================================ */
-var SPX_N = 16, SPX_H = 66, SPX_D = 22, SPX_HP = SPX_H / SPX_D;   /* 3 */
-var SPX_K = 33, SPX_A = 6, SPX_T = 1 << SPX_A;                    /* 64 */
+
+var SPX_N = 16, SPX_H = 66, SPX_D = 22, SPX_HP = SPX_H / SPX_D;   
+var SPX_K = 33, SPX_A = 6, SPX_T = 1 << SPX_A;                    
 var SPX_W = 16, SPX_LEN1 = 32, SPX_LEN2 = 3, SPX_LEN = 35;
 var SPX_SIGBYTES = 17088, SPX_PKBYTES = 32, SPX_SKBYTES = 64;
-var SPX_FORS_MSG = Math.ceil(SPX_K * SPX_A / 8);                  /* 25 */
-var SPX_TREE_BITS = SPX_H - SPX_HP;                               /* 63 */
-var SPX_TREE_BYTES = Math.ceil(SPX_TREE_BITS / 8);                /* 8 */
-var SPX_LEAF_BYTES = Math.ceil(SPX_HP / 8);                       /* 1 */
-var SPX_DGST = SPX_FORS_MSG + SPX_TREE_BYTES + SPX_LEAF_BYTES;    /* 34 */
+var SPX_FORS_MSG = Math.ceil(SPX_K * SPX_A / 8);                  
+var SPX_TREE_BITS = SPX_H - SPX_HP;                               
+var SPX_TREE_BYTES = Math.ceil(SPX_TREE_BITS / 8);                
+var SPX_LEAF_BYTES = Math.ceil(SPX_HP / 8);                       
+var SPX_DGST = SPX_FORS_MSG + SPX_TREE_BYTES + SPX_LEAF_BYTES;    
 
 var A_WOTS = 0, A_WOTSPK = 1, A_HASHTREE = 2,
     A_FORSTREE = 3, A_FORSPK = 4, A_WOTSPRF = 5, A_FORSPRF = 6;
@@ -62,13 +42,13 @@ function adrCopy(a) { return new Uint8Array(a); }
 function spxU32be(a, o, v) { a[o] = (v >>> 24) & 0xff; a[o + 1] = (v >>> 16) & 0xff; a[o + 2] = (v >>> 8) & 0xff; a[o + 3] = v & 0xff; }
 function setLayer(a, v) { spxU32be(a, 0, v); }
 function setTree(a, v) { v = BigInt(v); spxU32be(a, 4, 0); spxU32be(a, 8, Number((v >> 32n) & 0xffffffffn)); spxU32be(a, 12, Number(v & 0xffffffffn)); }
-function setType(a, v) { spxU32be(a, 16, v); }        /* 只改 type，不清零 */
+function setType(a, v) { spxU32be(a, 16, v); }        
 function setKeyPair(a, v) { spxU32be(a, 20, v); }
 function setChain(a, v) { spxU32be(a, 24, v); }
 function setHash(a, v) { spxU32be(a, 28, v); }
 function setTreeHeight(a, v) { spxU32be(a, 24, v); }
 function setTreeIndex(a, v) { spxU32be(a, 28, v); }
-function copyKeypair(dst, src) { dst.set(src.subarray(0, 24), 0); }  /* layer+tree+keypair */
+function copyKeypair(dst, src) { dst.set(src.subarray(0, 24), 0); }  
 
 function spxCat(parts) {
   var n = 0, i;
@@ -77,7 +57,7 @@ function spxCat(parts) {
   for (i = 0; i < parts.length; i++) { o.set(parts[i], p); p += parts[i].length; }
   return o;
 }
-/* robust tweakable hash：out = shake(pk_seed‖ADRS‖(in XOR bitmask), n) */
+
 function spxThash(pkSeed, adrs, input, blocks) {
   var pre = spxCat([pkSeed, adrs]);
   var bm = shake256Digest(pre, blocks * SPX_N);
@@ -272,10 +252,8 @@ function spxSign(msg, sk, optRand) {
   var idx = spxIndices(md);
   var fa = adrNew(); setLayer(fa, 0); setTree(fa, idx.tree); setKeyPair(fa, idx.leaf);
   var fs = forsSign(md, pkSeed, skSeed, fa);
-  /* FORS 部分按【树】交错排列：sk[0] ‖ auth[0](a个) ‖ sk[1] ‖ auth[1] …
-     每棵占 (1+a)*n = 112 字节。
-     我第一版写成「33 个 sk 连续、再 33 组 auth 连续」，总量虽同为 3696，
-     但顺序错，导致 PySPX 无法验签。 */
+  
+
   var parts = [R];
   for (var i = 0; i < SPX_K; i++) { parts.push(fs.sig[i]); parts.push(spxCat(fs.auth[i])); }
   var m = fs.pk;

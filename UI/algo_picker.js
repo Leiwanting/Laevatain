@@ -1,24 +1,39 @@
 /* ============================================================
- * 算法选择器：九大分类折叠 + 顶部模糊搜索 + 搜索历史
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
  *
- * 设计要点：
- *  1. 原生 <select id="algo"> 保留但隐藏，作为"唯一状态源"。
- *     所有既有逻辑（读 value、派发 change）不受影响。
- *  2. 分类可折叠；带 subs 的分类按语言/类型再细分（代码混淆按语言分）。
- *  3. 搜索框位于面板最顶部，支持直接子串匹配与模糊（子序列）匹配。
- *  4. 历史搜索持久化到 localStorage，最多 8 条。
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
 
 var ALGO_CATS = [
   {
     id: 'c-enc', name: '编码与古典密码', en: 'Encoding & Classical',
     subs: [
-      /* ⚠ 这里曾经用 ids 白名单逐个列举，结果新增的 base45/base62/bech32/cbor 等
-         13 个编码算法没进白名单，静默掉进「其他」。改成 byGroup 后自动收录。 */
+      
+
       { id: 'c-enc-1', name: '编码', en: 'Encoding', byGroup: ['编码'] },
       { id: 'c-enc-2', name: '古典密码', en: 'Classical', byGroup: ['古典密码'] },
-      /* 「其他」只作兜底。只要下面每个 group 都有归属，它就应该是空的；
-         非空 = 有算法的 group 没被任何分类收下，属于 bug，见 algoCatOf 末尾的告警。 */
+      
+
       { id: 'c-enc-3', name: '其他', en: 'Other', ids: [] }
     ]
   },
@@ -30,20 +45,16 @@ var ALGO_CATS = [
     byGroup: ['非对称加密', '数字签名'] },
   { id: 'c-ec',    name: '椭圆曲线与高级代数', en: 'Elliptic Curves & Advanced Math',
     byGroup: ['椭圆曲线与高级代数'] },
-  /* 注意有两个 group 都叫「后量子」系：『后量子密码』(41) 与『后量子』(3, Falcon)。
-     只写前者会让 Falcon 静默掉进「其他」，两个都要收。 */
+  
+
   { id: 'c-pqc',   name: '后量子密码',         en: 'Post-Quantum (PQC)',
     byGroup: ['后量子密码', '后量子'] },
   { id: 'c-mpc',   name: '分布式与门限密码',   en: 'Distributed & Threshold (MPC)',
     byGroup: ['分布式与门限密码'] },
   { id: 'c-util',  name: '校验和与工具',       en: 'Checksums & Tools',
     byGroup: ['校验和', '密钥工具'] },
-  /* 【第 180 / 185 批】源码混淆：不属于密码算法，但走同一套条目/文件输出机制。
-     按「语言/类型」再分一层子分类，条目名因此不必再带「Lua 混淆 · 」前缀。
-     ⚠ 新增语言（如 JS 混淆）必须同时在这里加一个 sub 并写 byGroup，
-       否则 algoCatOf 会把它推给 fallback，并记入 ALGO_PICK.unmapped。
-     ⚠ 顶层 byGroup 故意不写：有 subs 时若 sub 未匹配却让顶层收下，会返回
-       sub:null；渲染只遍历 bucket[cat|sub.id]，这批条目将静默消失。 */
+  
+
   { id: 'c-obf',   name: '代码混淆',           en: 'Code Obfuscation',
     subs: [
       { id: 'c-obf-lua',  name: 'Lua 混淆',   en: 'Lua Obfuscation',   byGroup: ['Lua 混淆'] },
@@ -57,7 +68,7 @@ var ALGO_CATS = [
       { id: 'c-obf-wasm', name: 'WASM 混淆',  en: 'WASM Obfuscation',  byGroup: ['WASM 混淆'] },
       { id: 'c-obf-rust', name: 'Rust 混淆',  en: 'Rust Obfuscation',  byGroup: ['Rust 混淆'] },
       { id: 'c-obf-php',  name: 'PHP 混淆',   en: 'PHP Obfuscation',   byGroup: ['PHP 混淆'] },
-      /* b198：四门新语言，全部先过真解释器实跑裁判才上架 */
+      
       { id: 'c-obf-perl', name: 'Perl 混淆',  en: 'Perl Obfuscation',  byGroup: ['Perl 混淆'] },
       { id: 'c-obf-tcl',  name: 'Tcl 混淆',   en: 'Tcl Obfuscation',   byGroup: ['Tcl 混淆'] },
       { id: 'c-obf-awk',  name: 'Awk 混淆',   en: 'Awk Obfuscation',   byGroup: ['Awk 混淆'] },
@@ -65,18 +76,9 @@ var ALGO_CATS = [
       { id: 'c-obf-make', name: 'Makefile 混淆', en: 'Makefile Obfuscation', byGroup: ['Makefile 混淆'] },
       { id: 'c-obf-jq',   name: 'jq 混淆',     en: 'jq Obfuscation',     byGroup: ['jq 混淆'] },
       { id: 'c-obf-sed',  name: 'sed 混淆',    en: 'sed Obfuscation',    byGroup: ['sed 混淆'] },
-      /* b211：反混淆与混淆共用文件输出通道，但方向相反，单独一个子分类；
-         c-obf 有 subs 时顶层 byGroup 故意不写，不加这个 sub 会掉进「其他」。 */
-      { id: 'c-obf-de',   name: '反混淆',      en: 'De-obfuscation',     byGroup: ['反混淆'] }
     ] }
 ];
 
-/* 按 id 的强制归类，优先级高于 byGroup。
- * 只放「按 group 会归错」的少数项：
- *   frost/gg20 的 group 是『非对称加密』，但它们属于门限密码；
- *   x25519 的 group 是『密钥工具』，但它本质是曲线算法。
- * ⚠ 历史上这里用 ids 白名单逐个列举，新增算法忘了加就静默掉进「其他」，
- *   一度有 23 个项目被误分。改成 group 驱动后不再有这个问题。 */
 var ALGO_CAT_OVERRIDE = {
   'frost': { cat: 'c-mpc', sub: null },
   'gg20':  { cat: 'c-mpc', sub: null },
@@ -86,10 +88,10 @@ var ALGO_CAT_OVERRIDE = {
 var ALGO_CAT_FALLBACK = { cat: 'c-enc', sub: 'c-enc-3' };
 
 var ALGO_PICK = {
-  open: {},          /* 分类 id -> 是否展开 */
-  subOpen: {},       /* 子分类 id -> 是否展开 */
-  history: [],       /* 搜索历史 */
-  recent: [],        /* 最近使用的算法 id */
+  open: {},          
+  subOpen: {},       
+  history: [],       
+  recent: [],        
   built: false
 };
 
@@ -107,8 +109,8 @@ function algoCatOf(id, group) {
     if (c.ids && c.ids.indexOf(id) >= 0) return { cat: c.id, sub: null };
     if (c.byGroup && c.byGroup.indexOf(group) >= 0) return { cat: c.id, sub: null };
   }
-  /* 走到这里说明有个 group 没被任何分类收下。
-     以前只是静默塞进「其他」，AEAD 那 8 个就这么藏了很久。现在记下来。 */
+  
+
   if (typeof ALGO_PICK !== 'undefined' && ALGO_PICK) {
     ALGO_PICK.unmapped = ALGO_PICK.unmapped || [];
     ALGO_PICK.unmapped.push(id + ' [' + group + ']');
@@ -116,19 +118,6 @@ function algoCatOf(id, group) {
   return ALGO_CAT_FALLBACK;
 }
 
-/* mode='sub' 时只做连续子串匹配，不退化成子序列。
-   子序列（x..c..b 按序出现即可）对短词毫无区分度：
-   搜 "xcb" 会在 SPAKE2+ / CRC64 的说明文字里按序凑出 x、c、b，
-   于是无关算法也进了结果。规定：
-     · 查询长度 < 4   → 一律只子串（短词子序列必是噪声）
-     · info 长文本    → 一律只子串（同上）
-     · 分类名         → 一律只子串（名字本来就短，无需子序列）
-     · id 内部标识    → 一律只子串。id 是内部名（如 spake2p-register），
-       用户不会按"隔字母挑"的方式输它，却极易被子序列凑中：
-       搜 aegis 命中 spake2p-register（s·e·g·i·s 在 id 里按序存在），
-       搜 seed 命中 nacl-sealedbox-enc（s·e·e·d）。这类结果全是噪声。
-       用户真按 id 搜时基本是完整输入，子串足够。
-   只有 name 在查询 ≥4 字符时才保留子序列模糊能力（如 "aes2"）。 */
 var FUZZY_MINLEN = 4;
 function fuzzyScore(query, text, mode) {
   if (!query) return 0;
@@ -165,7 +154,7 @@ function algoMatchScore(q, a) {
     sm ? fuzzyScore(q, sm.en, 'sub') : -1
   );
   if (catScore > 0) catScore = Math.min(catScore, 380);
-  /* info 是长文本，只认连续子串，且封顶以免盖过真正的名字命中 */
+  
   var infoScore = fuzzyScore(q, a.info || '', 'sub');
   if (infoScore > 0) infoScore = Math.min(infoScore, 300);
   var s = Math.max(
@@ -211,8 +200,8 @@ function algoCatMeta(cid) {
 }
 
 function algoRenderPanel() {
-  /* 渲染目标必须是内层 #algoList：若直接清空 #algoPanel，
-     会把顶部的搜索框与历史记录一起删掉。 */
+  
+
   var panel = document.getElementById('algoList');
   if (!panel) return;
   var q = (document.getElementById('algoSearch') || {}).value || '';
@@ -226,12 +215,8 @@ function algoRenderPanel() {
       if (sc > 0) hits.push({ a: ALGOS[i], s: sc });
     }
     hits.sort(function (x, y) { return y.s - x.s; });
-    /* 相对阈值：只保留与最佳命中同量级的结果。
-       否则"搜到一堆只沾边的"会淹没真正要找的那个。
-       0.2 太松，会把 info 命中（上限 300）连同名字精确命中一起留下：
-       搜 hmac 时 CRC32 / PBKDF2 也进了列表（它们的说明文字里含 hmac）。
-       改成 0.45 后，只要有名字级命中（≥900），说明级命中自然被筛掉；
-       而纯说明命中（如搜 kyber 找到 ML-KEM）时 top 本身就是 300，仍可保留。 */
+    
+
     if (hits.length) {
       var top = hits[0].s, keep = [];
       for (var k = 0; k < hits.length; k++)
@@ -262,7 +247,7 @@ function algoRenderPanel() {
   }
 
   var bucket = {};
-  ALGO_PICK.unmapped = [];          /* 每次重算，反映当前 ALGOS 的真实状态 */
+  ALGO_PICK.unmapped = [];          
   for (var k = 0; k < ALGOS.length; k++) {
     var a = ALGOS[k], w = algoCatOf(a.id, a.group);
     var key = w.sub ? (w.cat + '|' + w.sub) : (w.cat + '|');
@@ -277,7 +262,7 @@ function algoRenderPanel() {
     (function (cat) {
       var total = 0;
       for (var key in bucket) if (key.indexOf(cat.id + '|') === 0) total += bucket[key].length;
-      if (!total) return;                       /* 空分类不显示 */
+      if (!total) return;                       
       var opened = !!ALGO_PICK.open[cat.id];
 
       var box = algoEl('div', 'algo-cat' + (opened ? ' is-open' : ''));
@@ -299,7 +284,7 @@ function algoRenderPanel() {
           for (var s = 0; s < cat.subs.length; s++) {
             (function (sub) {
               var list = bucket[cat.id + '|' + sub.id] || [];
-              if (!list.length) return;          /* 空子分类不显示 */
+              if (!list.length) return;          
               var sOpen = !!ALGO_PICK.subOpen[sub.id];
               var sb = algoEl('div', 'algo-sub' + (sOpen ? ' is-open' : ''));
               var sh = algoEl('div', 'algo-sub-head');
@@ -344,7 +329,7 @@ function algoPickById(id) {
   var sel = document.getElementById('algo');
   if (!sel) return;
   sel.value = id;
-  if (sel.value !== id) {                     /* 极端情况：选项不存在 */
+  if (sel.value !== id) {                     
     for (var i = 0; i < ALGOS.length; i++) if (ALGOS[i].id === id) break;
     return;
   }
@@ -432,8 +417,8 @@ function initAlgoPicker() {
   var sel = document.getElementById('algo');
   if (!btn || !panel || !sel) return;
 
-  /* 幂等：重复调用只重绘，不再挂第二套监听器。
-     否则点击按钮时两个 handler 依次执行（开→关），面板永远打不开。 */
+  
+
   if (ALGO_PICK.built) { algoRenderHistory(); algoRenderPanel(); algoSyncButton(); return; }
 
   loadHistory();

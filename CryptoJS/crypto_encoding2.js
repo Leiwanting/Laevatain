@@ -23,8 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* 补充编码：Base45 / Base62 / basE91 / ROT47 / Quoted-printable / UUEncode / Punycode / Base64url
-   全部有官方或权威来源的测试向量，见文件末尾 t_enc2.js */
+
 (function () {
   var B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
   function b45enc(bytes) {
@@ -61,14 +60,7 @@
   }
 
   var B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  /* 大整数除基取余：字节流当成一个大数。
-     性能：BigInt 乘除本身是 O(n^2/64) 且常数很小，保留；真正的瓶颈是
-     `s = c + s` 前置拼接（每次复制整串）与解码端 `out.unshift()`（每次搬移整个数组），
-     两者都是 O(n^2)。改为 push + reverse + join。 */
-  /* ⚠ 原实现用 BigInt 逐字节左移构造整个大数：每步 O(n)，整体 O(n²)，
-     且 BigInt 常数极大（16KB 输入约 5 秒）。改为保持 SMI 的分块转换
-     （每 pass 3 字节，乘数 2^24，进位上限 62×2^24 ≈ 1.04e9 < 2^31）。
-     前导零字节的处理与原实现完全一致（计数补偿）。 */
+
   var B62_IDX = (function () {
     var t = new Int8Array(128);
     for (var i = 0; i < 128; i++) t[i] = -1;
@@ -101,7 +93,7 @@
     if (s.length === 0) return new Uint8Array(0);
     var z = 0; while (z < s.length && s[z] === '0') z++;
     if (z === s.length) return new Uint8Array(z);
-    var M3 = 238328; /* 62^3；上限 255×238328+238327 ≈ 6.1e7 < 2^31，保持 SMI */
+    var M3 = 238328; 
     var buf = new Uint8Array(Math.ceil((s.length - z) * 0.7443) + 2);
     var nb = 1, i = z, j, v, c, code, d, t2;
     for (; i + 3 <= s.length; i += 3) {
@@ -127,11 +119,8 @@
     for (var j = 0; j < out.length; j++) res[z + j] = out[j];
     return res;
   }
-  /* basE91 标准字母表（Joachim Henke 官方，共 91 个字符）。
-     ⚠ 历史 bug：B91E / B91D 曾被【引用但从未定义】，导致 basE91 的编码与解码
-     100% 抛 "B91E is not defined" —— 功能完全不可用，但脚本能正常加载，
-     所以"脚本加载数"这类健康检查抓不到，只有实际调用才暴露。
-     字母表与解码表由 base91 参考实现导出（非手抄），已与官方向量对拍。 */
+  
+
   var B91E = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~"';
   var B91D = (function () {
     var d = new Int16Array(256);
@@ -183,17 +172,17 @@
     return o;
   }
 
-  /* Quoted-printable（RFC 2045）：可打印字符原样，其余 =XX，行软换行 =CRLF，行尾空格要转义 */
+  
   function qpenc(bytes) {
     var out = '', line = 0;
     for (var i = 0; i < bytes.length; i++) {
       var c = bytes[i], s;
-      /* 裸 CR 一并转义：否则它与 LF 在编码侧都变成 CRLF，解码还原后对不上原文 */
+      
       if (c === 10) { out += '\r\n'; line = 0; continue; }
       else if (c === 13) s = '=0D';
       else if ((c >= 33 && c <= 60) || (c >= 62 && c <= 126)) s = String.fromCharCode(c);
       else if (c === 32 || c === 9) {
-        /* 行尾的空格/TAB 必须转义，否则会被剥掉 */
+        
         var nx = bytes[i + 1];
         s = (nx === 13 || nx === 10 || nx === undefined) ? '=' + hex2(c) : String.fromCharCode(c);
       } else s = '=' + hex2(c);
@@ -206,8 +195,8 @@
   function qpdec(s) {
     var out = [];
     s = s.replace(/=\r\n/g, '').replace(/=\n/g, '');
-    /* 编码侧把 LF 规范化成 CRLF（RFC 2045），这里还原回 LF 以保证往返一致。
-       注意必须先剥软换行再归一化，顺序反了会把 =\r\n 里的换行也吃掉。 */
+    
+
     s = s.replace(/\r\n/g, '\n');
     for (var i = 0; i < s.length; i++) {
       if (s[i] === '=' && i + 2 < s.length + 1 && /^[0-9A-Fa-f]{2}$/.test(s.substr(i + 1, 2))) {
@@ -217,7 +206,7 @@
     return Uint8Array.from(out);
   }
 
-  /* UUEncode：每 45 字节一行，行首长度字符 = 字节数+32 */
+  
   function uuenc(bytes, name) {
     name = name || 'file.bin';
     var out = 'begin 644 ' + name + '\r\n';
@@ -242,16 +231,15 @@
       if (!started) { if (/^begin /.test(L)) started = true; continue; }
       if (/^end/.test(L)) break;
       if (!L) continue;
-      /* '`' (96) 是长度 0 的空行标记，绝不能按 96-32=64 当成长度——
-         那样会解出 60 多个零字节拼在末尾，输出长度看着还"挺合理"。 */
+      
+
       var n = (L.charCodeAt(0) === 96) ? 0 : (L.charCodeAt(0) - 32);
       if (n <= 0) continue;
-      /* 空格(值0)与 '`'(值0) 都是合法编码字符，绝不能当空白剔除——
-         剔除后 4 字符一组会整体错位，短输入偶然能过、长输入全乱。 */
+      
+
       var body = L.substring(1).replace(/\r$/, '');
-      /* 每 3 字节编码成 4 个字符，所以第 j 个字节对应的字符下标是 (j/3)*4，
-         不是 j。写成 j 时前 3 字节恰好对（0/3*4=0/3 巧合），从第 4 字节起
-         整体错位——典型"看起来能解、其实全歪"。 */
+      
+
       for (var j = 0; j < n; j += 3) {
         var k = (j / 3) * 4;
         var c0 = uu6(body[k]), c1 = uu6(body[k + 1]), c2 = uu6(body[k + 2]), c3 = uu6(body[k + 3]);
@@ -269,10 +257,6 @@
     return v & 63;
   }
 
-  /* Punycode（RFC 3492）。要点：
-     · b = h = 基本字符个数（不是 0）——写错会让 adapt 的 firstTime 判据失真
-     · digit→字符必须是 d<26 ? d+97 : d+22，直接把 digit 当 charCode 会产出 '\n' 之类的怪字符
-     · 分隔符取最后一个 '-'，其左侧全是基本串 */
   var PUNY_BASE = 36, PUNY_TMIN = 1, PUNY_TMAX = 26, PUNY_SKEW = 38, PUNY_DAMP = 700,
       PUNY_INIT_BIAS = 72, PUNY_INIT_N = 128;
   function punyDigitToChar(d) { return d < 26 ? d + 97 : d + 22; }
@@ -339,9 +323,8 @@
     while (p < input.length) {
       var oldi = i, w = 1;
       for (var k = PUNY_BASE; ; k += PUNY_BASE) {
-        /* 输入被截断/非 Punycode 时 p 会越过末尾，input[p] 为 undefined，
-           直接 .charCodeAt 会抛 "Cannot read properties of undefined"，
-           看不出是自己输错了。这里给出可读的中文提示。 */
+        
+
         if (p >= input.length) throw new Error('Punycode 输入不完整：扩展段在中途结束，请检查是否截断');
         var d = punyCharToDigit(input[p].charCodeAt(0)); p++;
         if (d > (0x7fffffff - i) / w) throw new Error('Punycode 溢出');

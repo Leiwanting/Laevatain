@@ -23,27 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * TurboSHAKE128 / TurboSHAKE256 / KT128 / KT256 —— RFC 9861（IRTF CFRG）
- *
- * 为什么自成一族：它们用的是 Keccak-p[1600, n_r=12]，即**轮数减半**的置换。
- * 不是「少跑几轮的 SHA-3」——轮数从 24 降到 12 后，起始轮号是第 12 轮
- * （Keccak-p[n_r=12] 的定义），所以 keccakF(S, 12) 从 r=12 循环到 23。
- * 若误写成「跑 12 轮但从 r=0 开始」，输出长度完全正常、不报错、只静默全错。
- *
- * TurboSHAKE 的填充：input ‖ D ‖ 0* ‖ 0x80（末字节异或 0x80）。
- *   注意 D 是**域分隔字节**，直接替换 SHAKE 的 0x1F，不是追加在末尾的常量。
- *
- * KangarooTwelve = TurboSHAKE 上的 Sakura 树哈希：
- *   S = M ‖ C ‖ length_encode(|C|)
- *   length_encode(0) = 单字节 0x00（不是 right_encode 的 00 01）——这里极易写错。
- *   |S| ≤ 8192  →  单节点，域字节 0x07
- *   否则        →  中间节点 0x0B（每块 32/64 字节 CV），FinalNode 域字节 0x06
- *   FinalNode = S_0 ‖ 03 ‖ 00^7 ‖ CV_1..CV_(n-1) ‖ length_encode(n-1) ‖ FF FF
- *
- * 验证：RFC 9861 第 5 节官方向量 10/10（TurboSHAKE128×4、TurboSHAKE256×1、
- * KT128×4、KT256×1），另与 pycryptodome 交叉、与独立 Python 实现交叉。
- * ============================================================ */
+
 (function () {
 
   function ptn(n) {
@@ -54,7 +34,7 @@
     return out;
   }
 
-  /* RFC 9861 §3.3 length_encode(x)：大端最短表示 ‖ 长度字节。x=0 时只有 0x00。 */
+  
   function lengthEncode(x) {
     var S = [];
     var v = x;
@@ -63,7 +43,7 @@
     return new Uint8Array(S);
   }
 
-  /* TurboSHAKE：12 轮 Keccak，域分隔字节 D 参与填充 */
+  
   function turboShake(input, D, rateBytes, outLen) {
     var lanes = rateBytes / 8;
     var A = kecStateNew();
@@ -93,7 +73,7 @@
     return out;
   }
 
-  /* KangarooTwelve / KT256：rate 168/136，CV 长度 32/64 */
+  
   function kt(input, custom, outLen, rateBytes, cvLen) {
     var S = concatBytes(input, concatBytes(custom, lengthEncode(custom.length)));
     var B = 8192;
@@ -110,7 +90,7 @@
     return turboShake(finalNode, 0x06, rateBytes, outLen);
   }
 
-  /* ---- 参数解析：outLen 或 outLen:D 或 outLen:D:custom ---- */
+  
   function splitParam(p) {
     var s = String(p == null ? '' : p).trim();
     return s ? s.split(':') : [];

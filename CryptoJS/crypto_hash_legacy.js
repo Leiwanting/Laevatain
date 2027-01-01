@@ -23,22 +23,12 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * crypto_hash_legacy.js —— b191：MD2 / RIPEMD-128 · 256 · 320 / SipHash-4-8
- *
- * 本文件由 _b191_genjs.py 从两份官方源码机械转译，不手抄任何常量：
- *   - RIPEMD 四个 Transform 的轮调度（578 条 Subround）逐条从 Crypto++ ripemd.cpp 展开；
- *     F/G/H/I/J 与 k0..k9 照抄宏定义，InitState 从源码提取。
- *   - MD2 的 256 字节 S 盒从 pycryptodome 官方 src/MD2.c 正则提取。
- * 独立裁判：RIPEMD 用 Crypto++ ripemd.cpp 编译的 C shim（RIPEMD-160 已与
- * pycryptodome 交叉）；MD2 用 pycryptodome MD2；SipHash-4-8 用 veorq 官方 C
- * 以 cROUNDS=4/dROUNDS=8 编译产出。KAT 见 Json/hash_legacy_kat.json。
- * ============================================================ */
+
 (function () {
   'use strict';
   var G = '单向哈希';
 
-  /* ---- MD2 ---- */
+  
   var S = new Uint8Array([41,46,67,201,162,216,124,1,61,54,84,161,236,240,6,19,98,167,5,243,192,199,115,140,152,147,43,217,188,76,130,202,30,155,87,60,253,212,224,22,103,66,111,24,138,23,229,18,190,78,196,214,218,158,222,73,160,251,245,142,187,47,238,122,169,104,121,145,21,178,7,63,148,194,16,137,11,34,95,33,128,127,93,154,90,144,50,39,53,62,204,231,191,247,151,3,255,25,48,179,72,165,181,209,215,94,146,42,172,86,170,198,79,184,56,210,150,164,125,182,118,252,107,226,156,116,4,241,69,157,112,89,100,113,135,32,134,91,207,101,230,45,168,2,27,96,37,173,174,176,185,246,28,70,97,105,52,64,126,15,85,71,163,35,221,81,175,58,195,92,249,206,186,197,234,38,44,83,13,110,133,40,132,9,211,223,205,244,65,129,77,82,106,220,55,200,108,193,171,250,36,225,123,8,12,189,177,74,120,136,149,139,227,99,232,109,233,203,213,254,59,0,29,57,242,239,183,14,102,88,208,228,166,119,114,248,235,117,75,10,49,68,80,180,143,237,31,26,219,153,141,51,159,17,131,20]);
 
   function md2(msg) {
@@ -66,7 +56,7 @@
     for (var q = 0; q < count; q++) buf[q] = msg[i + q];
     var padlen = 16 - count, pad = new Uint8Array(16);
     for (var q = 0; q < padlen; q++) pad[q] = padlen;
-    /* 先补 padding 块，再把 16 字节校验和当最后一个数据块 */
+    
     var tail = new Uint8Array(count + padlen);
     tail.set(buf.subarray(0, count), 0);
     tail.set(pad.subarray(0, padlen), count);
@@ -75,13 +65,13 @@
       for (var q = 0; q < 16; q++) b16[q] = tail[off + q];
       block(b16);
     }
-    block(C.slice());          /* 官方 md2_update 把 C 复制进 buf 再处理；传副本避免自修改 */
+    block(C.slice());          
     var out = new Uint8Array(16);
     for (var q = 0; q < 16; q++) out[q] = X[q];
     return out;
   }
 
-  /* ---- RIPEMD 公共件 ---- */
+  
   function rotl(x, n) { n &= 31; return n ? (((x << n) | (x >>> (32 - n))) >>> 0) : (x >>> 0); }
   function F(x, y, z) { return (x ^ y ^ z) >>> 0; }
   function Gf(x, y, z) { return (z ^ (x & (y ^ z))) >>> 0; }
@@ -1438,8 +1428,6 @@
     digest[9] += e2;
   }
 
-  /* MD 风格 padding：小端 64 位长度；0x80 只在「含消息尾」的那一块写一次。
-     消息长度恰为 64 的整数倍时会多出一个纯长度块，该块不得再写 0x80。 */
   function mdHash(init, tf, words, outBytes) {
     return function (msg) {
       var st = new Array(words); init(st);
@@ -1473,7 +1461,7 @@
   var rmd256 = mdHash(rmd256_init, rmd256_tf, 8, 32);
   var rmd320 = mdHash(rmd320_init, rmd320_tf, 10, 40);
 
-  /* ---- SipHash-4-8：复用已上线 SIP.siphash(key, msg, c, d) ---- */
+  
   function parseKey(k) {
     var s = String(k || '').trim().replace(/\s/g, '');
     if (!s) throw new Error('请在密钥栏填 16 字节密钥（32 个十六进制字符）');

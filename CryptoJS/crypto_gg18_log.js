@@ -23,34 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* ============================================================
- * GG18 / CGGMP21 零知识证明套件（二）：Π^log
- *   —— 「EC 离散对数 == Paillier 明文」相等性证明
- * ------------------------------------------------------------
- * 证明目标：给定 Paillier 密文 c = Enc(x; ρ) 与 EC 点 Q = g^x，
- *   证明【两者的 x 是同一个】，且不泄露 x。
- *   这是 GG18/CGGMP21 里把 Paillier 密文与 EC 群元素绑在一起的那一道，
- *   MtA 正确性依赖它（缺了它，c 里加密的可以是任意值）。
- *
- * 结构：标准 Chaum–Pedersen（两条等式同一挑战）
- *   A = Enc(α; τ)          R = g^α
- *   e = H(...)             z = α + e·x（完整整数，不取模）
- *                          w = τ · ρ^e mod N
- *   验证：(1+N)^z·w^N == A·c^e mod N²   且   g^z == R·Q^e
- *
- * ⚠ 关键坑（与套件（一）Π^enc 同源，本项目第 11 次栽在「凭记忆写参数」）：
- *   z 同时用于【Paillier 明文】（周期 N）和【EC 标量】（周期 q）。
- *   若按纯 Schnorr 的习惯把 z 取 mod q，两条等式【都会崩】：
- *     · (1+N)^z 里明文周期是 N，z 与真实 α+e·x 相差 q 的倍数时不成立
- *     · 诚实 prover 会莫名其妙失败，且不报有意义的错
- *   所以 α 取 ±2^{ℓ+ε}、e 取 ±q、z = α + e·x 用【完整整数】。
- *
- * ⚠ 范围界不能省：z 若不设界，任何人都能任选 z 反解出 w 使等式成立，
- *   证明退化为「我知道某个 z」而不是「我知道 x」。界是 ±(2^{ℓ+ε} + q·2^ℓ)，
- *   诚实 prover 必然落在界内（|α|≤2^{ℓ+ε}, |e|≤q, |x|<2^ℓ）。
- *
- * ⚠ 负指数：e 可为负，ρ^e 必须先 modinv 再算，不能直接取绝对值。
- * ============================================================ */
+
 (function () {
   var G0 = (typeof globalThis !== 'undefined') ? globalThis : this;
 
@@ -67,7 +40,7 @@
   var LOG_CURVE = 'k1';
   var LOG_DEF = { bits: 1024, l: 256, eps: 384 };
 
-  /* ---- 同步 SHA-512（与套件（一）同源）---- */
+  
   function logSha512(bytes) {
     if (typeof sha512Digest === 'function') return sha512Digest(bytes);
     if (typeof GG18_SHA512_SYNC === 'function') return GG18_SHA512_SYNC(bytes);
@@ -79,9 +52,10 @@
     return v;
   }
 
-  /* ---- Fiat–Shamir 挑战：e ∈ [-q, q]，有符号 ---- */
-  function logChallenge(n, c, Q, A, R, l, eps, q) {
-    var h = 'gg18-pi-log|' + n.toString(16) + '|' + c.toString(16) + '|' +
+  
+  function fsPrefix(sid) { return sid ? 'sid|' + sid + '|' : ''; }
+  function logChallenge(n, c, Q, A, R, l, eps, q, sid) {
+    var h = fsPrefix(sid) + 'gg18-pi-log|' + n.toString(16) + '|' + c.toString(16) + '|' +
       Q.x.toString(16) + '|' + Q.y.toString(16) + '|' +
       A.toString(16) + '|' + R.x.toString(16) + '|' + R.y.toString(16) + '|' +
       l + '|' + eps;
@@ -90,15 +64,13 @@
   }
 
   function logRandScalar(q) {
-    /* α ∈ [1, q) —— 与 Π^enc 一致，避免零值退化 */
+    
     var v;
     do { v = ZK().randBits(q.toString(2).length) % q; } while (v === 0n);
     return v;
   }
 
-  /* ---- 证明 ---- */
-  /* x: 秘密（< 2^ℓ）；rho: Paillier 随机因子；pk: {n,n2,bits} */
-  function logProve(x, rho, pk, l, eps) {
+  function logProve(x, rho, pk, l, eps, sid) {
     var Z = ZK(), cv = curveOf(LOG_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
     var c = Z.encP(pk, x, rho);
@@ -114,11 +86,11 @@
       A = Z.encP(pk, alpha, tau);
       R = cv.mul(alpha, Gp);
       if (!R) throw new Error('EC 点乘失败（R）');
-      e = logChallenge(pk.n, c, Q, A, R, l, eps, q);
+      e = logChallenge(pk.n, c, Q, A, R, l, eps, q, sid);
       z = alpha + e * x;
       w = (tau * Z.powS(rho, e, pk.n)) % pk.n;
       guard++;
-      /* 诚实 prover 落在界内的概率 1 − q/2^ε；越界则重采 */
+      
     } while ((z > bound || z < -bound) && guard < 8);
 
     if (z > bound || z < -bound) throw new Error('Π^log 证明生成失败（z 越界，请重试）');
@@ -126,29 +98,29 @@
     return { c: c, Q: Q, A: A, R: R, e: e, z: z, w: w, bound: bound, l: l, eps: eps };
   }
 
-  /* ---- 验证 ---- */
-  function logVerify(pf, pk) {
+  
+  function logVerify(pf, pk, sid) {
     var Z = ZK(), cv = curveOf(LOG_CURVE), q = cv.n;
     var Gp = { x: cv.gx, y: cv.gy };
     var out = { ok: false, checks: {}, why: [] };
 
-    /* 1. 挑战必须可复现（Fiat–Shamir 自洽） */
-    var e2 = logChallenge(pk.n, pf.c, pf.Q, pf.A, pf.R, pf.l, pf.eps, q);
+    
+    var e2 = logChallenge(pk.n, pf.c, pf.Q, pf.A, pf.R, pf.l, pf.eps, q, sid);
     out.checks.challenge = (e2 === pf.e);
     if (!out.checks.challenge) out.why.push('Fiat–Shamir 挑战不匹配');
 
-    /* 2. 范围界 */
+    
     var bound = (1n << BigInt(pf.l + pf.eps)) + q * (1n << BigInt(pf.l));
     out.checks.range = (pf.z <= bound && pf.z >= -bound);
     if (!out.checks.range) out.why.push('z 超出范围界 ±(2^{ℓ+ε} + q·2^ℓ)');
 
-    /* 3. Paillier 等式：(1+N)^z · w^N == A · c^e mod N² */
+    
     var lhs = (Z.powS(1n + pk.n, pf.z, pk.n2) * Z.powm(pf.w, pk.n, pk.n2)) % pk.n2;
     var rhs = (pf.A * Z.powS(pf.c, pf.e, pk.n2)) % pk.n2;
     out.checks.paillier = (lhs === rhs);
     if (!out.checks.paillier) out.why.push('Paillier 等式不成立');
 
-    /* 4. EC 等式：g^z == R · Q^e */
+    
     var L = cv.mul(((pf.z % q) + q) % q, Gp);
     var R2 = cv.mul(((pf.e % q) + q) % q, pf.Q);
     var RR = cv.add(pf.R, R2);

@@ -23,21 +23,7 @@
  * Third-party components keep their own licenses: see
  * THIRD_PARTY_NOTICES.md.
  * ============================================================ */
-/* UOV（Unbalanced Oil and Vinegar）界面条目：生成密钥 / 签名 / 验签。
- *
- * 算法本体在 crypto_uov.js（须先加载），本文件只做界面注册。
- *
- * 验收依据（全部由官方 C 参考实现 pqov 实跑对照，不是自洽）：
- *   KeyGen —— 5 组 KAT，pk 与 sk 的 SHA-256 逐字节一致（含 P1 / P2 / P3 / S 全段）
- *   Sign   —— 5 组签名逐字节一致（salt 由外部给定，vinegar 走同一条 SHAKE256 流）
- *   Verify —— 官方签名被接受；改消息 / 改 vinegar / 改 oil / 改 salt 全部拒绝
- *   反向验证 —— 4 处注入（P3 对角对称化、矩阵不转置、公钥误用 S、S 漏项）均被断言抓到
- *
- * ⚠ 密钥句柄的说明（必须读）：
- *   uov-Ip 的公钥 321,300 字节、私钥 278,087 字节——无法在网页输入框里传递。
- *   因此本工具的三个条目统一用【32 字节 sk_seed】作为密钥句柄：签名和验签时
- *   内部重新做一遍密钥生成还原出 pk / sk。真实部署请使用完整 pk / sk 字节串。
- */
+
 (function () {
   'use strict';
   if (typeof reg !== 'function') return;
@@ -60,17 +46,14 @@
     return s.toUpperCase();
   };
   var rnd = function (n) {
-    var out = new Uint8Array(n);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(out);
-    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
-    return out;
+    return lsctRandomBytes(n);
   };
   var toBytes = function (b) {
     if (b instanceof Uint8Array) return b;
     if (typeof b === 'string') {
       var s = b.replace(/^0[xX]/, '').replace(/\s+/g, '');
       if (/^[0-9a-fA-F]*$/.test(s) && s.length % 2 === 0 && s.length >= 2) {
-        try { return h2b(s); } catch (e) { /* 当文本处理 */ }
+        try { return h2b(s); } catch (e) {  }
       }
       var arr = [];
       for (var i = 0; i < b.length; i++) { var c = b.charCodeAt(i); if (c < 0x80) arr.push(c); else if (c < 0x800) { arr.push(0xc0 | (c >> 6), 0x80 | (c & 63)); } else { arr.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); } }
@@ -80,12 +63,12 @@
   };
   var sha256hex = function (b) {
     if (typeof require === 'function') {
-      try { return require('crypto').createHash('sha256').update(Buffer.from(b)).digest('hex').toUpperCase(); } catch (e) { /* 浏览器 */ }
+      try { return require('crypto').createHash('sha256').update(Buffer.from(b)).digest('hex').toUpperCase(); } catch (e) {  }
     }
     return null;
   };
 
-  /* ---------------- 生成密钥 ---------------- */
+  
   reg({
     id: 'uov-keygen',
     name: 'UOV 密钥生成（多变量二次型签名）',
@@ -122,7 +105,7 @@
     }
   });
 
-  /* ---------------- 签名 ---------------- */
+  
   reg({
     id: 'uov-sign',
     name: 'UOV 签名（多变量二次型签名）',
@@ -160,7 +143,7 @@
     }
   });
 
-  /* ---------------- 验签 ---------------- */
+  
   reg({
     id: 'uov-verify',
     name: 'UOV 验签（多变量二次型签名）',
