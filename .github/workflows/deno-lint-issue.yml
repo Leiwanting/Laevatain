@@ -46,14 +46,25 @@ jobs:
               return;
             }
 
-            const body = diags.slice(0, 50).map(d =>
+            // 按规则统计
+            const counts = {};
+            for (const d of diags) counts[d.code] = (counts[d.code] || 0) + 1;
+            const summary = Object.entries(counts)
+              .sort((a, b) => b[1] - a[1])
+              .map(([code, n]) => `- **${code}**: ${n} 个`)
+              .join('\n');
+
+            // 前50条明细
+            const details = diags.slice(0, 50).map(d =>
               `- \`${d.filename}:${d.range.start.line + 1}\` **${d.code}**: ${d.message}`
             ).join('\n');
+
+            const body = `共发现 **${diags.length}** 个 JS 问题。\n\n### 按规则汇总\n${summary}\n\n### 前 50 条明细\n${details}\n\n> 本 Issue 由 Bot 自动创建`;
 
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: `Auto Deno Lint: ${diags.length} JS issues found`,
-              body: `Deno lint 自动扫描结果（仅前 50 条）：\n\n${body}\n\n> 由 GitHub Actions 自动创建`,
+              body,
               labels: ['bug']
             });
