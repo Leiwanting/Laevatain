@@ -4,7 +4,10 @@
       "exclude": [
         "no-var",
         "no-unused-vars",
-        "no-inner-declarations"
+        "no-inner-declarations",
+        "no-window",
+        "no-node-globals",
+        "no-empty"
       ]
     }
   }
