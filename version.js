@@ -10,9 +10,9 @@
  * ============================================================ */
 // 由 _ver.js 从 VERSION 自动生成，请勿手改。规则见 版本规则.md
 window.APP_VERSION = {
-  full: "v4.8.12+b258",
-  major: 4, minor: 8, patch: 12,
-  core: "4.8.12",
-  build: "b258",
-  batch: 258
+  full: "v4.8.13+b259",
+  major: 4, minor: 8, patch: 13,
+  core: "4.8.13",
+  build: "b259",
+  batch: 259
 };

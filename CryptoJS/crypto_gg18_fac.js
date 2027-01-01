@@ -63,7 +63,7 @@
     if (range <= 0n) return 0n;
     var m = 2n * range;
     var nb = Math.ceil(m.toString(2).length / 8) + 16;
-    var b = crypto.getRandomValues(new Uint8Array(nb));
+    var b = lsctRandomBytes(nb);
     var v = 0n;
     for (var i = 0; i < b.length; i++) v = (v << 8n) | BigInt(b[i]);
     return (v % m) - range;
@@ -301,8 +301,10 @@
         for (var i = 0; i < need.length; i++) {
           if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
         }
-        var pr = o.params;
+        var pr = lsctZkParams(o.params, { bits: [256, 2048], l: [4, 2048], eps: [8, 4096], qbits: [8, 512] }, 'Π^fac params');
         var l = pr.l, eps = pr.eps, qbits = pr.qbits;
+        if (l + eps < qbits + 64)
+          throw new Error('Π^fac params 的 ℓ+ε 必须比挑战位数至少大 64');
         var N = facParseBig(o.N, 'N');
         
 

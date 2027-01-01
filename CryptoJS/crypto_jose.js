@@ -33,6 +33,7 @@
     throw new Error('当前环境不支持 Web Crypto');
   }
   function rnd(n) {
+    if (typeof lsctRandomBytes === 'function') return lsctRandomBytes(n);
     var c = (typeof globalThis !== 'undefined') ? globalThis.crypto : null;
     if (c && c.getRandomValues) return c.getRandomValues(new Uint8Array(n));
     return new Uint8Array(require('crypto').randomBytes(n));
@@ -65,6 +66,14 @@
   function utf8d(b) {
     if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(b);
     return Buffer.from(b).toString('utf8');
+  }
+  /* b259: JWK 的 JSON 文本可以 trim；HMAC 共享密钥 / PBES2 口令必须逐字节保留，
+     包括前后空格（与 BIP-39 口令同型）。 */
+  function joseKeyArg(k, label) {
+    var s = String(k == null ? '' : k), t = s.trim();
+    if (t.charAt(0) !== '{') return s;
+    try { return JSON.parse(t); }
+    catch (e) { throw new Error(label + '不是合法 JSON：' + e.message); }
   }
 
   
@@ -116,7 +125,7 @@
     var x = 0n;
     for (var i = 0; i < em.length; i++) x = (x << 8n) | BigInt(em[i]);
     if (x >= n) throw new Error('PKCS#1 v1.5：填充后数值超过模数');
-    return modPow(x, e, n), b64uFromBi(modPow(x, e, n), k);
+    return b64uFromBi(modPow(x, e, n), k);
   }
   function rsa15DecWithJwk(jwk, cB64u) {
     var n = biFromB64u(jwk.n), d = biFromB64u(jwk.d);
@@ -197,7 +206,7 @@
     if (A.kind === 'rsapss') {
       
 
-      return subtle().importKey('jwk', rsaPubOf(jwk) && jwk.d ? jwk : rsaPubOf(jwk),
+      return subtle().importKey('jwk', jwk.d ? jwk : rsaPubOf(jwk),
         { name: 'RSA-PSS', hash: A.hash, saltLength: parseInt(alg.slice(2), 10) / 8 }, false, usages);
     }
     if (A.kind === 'ecdsa') {
@@ -421,6 +430,7 @@
     }
     if (alg.indexOf('PBES2') === 0) {
       var m2 = /^PBES2-(HS(?:256|384|512))\+(A(?:128|192|256)KW)$/.exec(alg);
+      if (!m2) throw new Error('未知 PBES2 变体：' + alg);
       var p2s2 = b64uDec(hdr.p2s), p2c2 = hdr.p2c;
       var dkLen2 = parseInt(m2[2].slice(1, 4), 10) / 8;
       var pw2 = typeof keyJwk === 'string' ? utf8(keyJwk) : b64uDec(keyJwk.k);
@@ -530,7 +540,7 @@
     return new Uint8Array(require('zlib').inflateRawSync(Buffer.from(b)));
   }
 
-  function buildAad(protectedB64u, unprotected, externalAad) {
+  function buildAad(protectedB64u, externalAad) {
     var s = protectedB64u;
     if (externalAad != null && externalAad.length) s += '.' + b64uEnc(externalAad);
     return utf8(s);
@@ -568,7 +578,7 @@
       ? opts.protectedB64u
       : b64uEnc(utf8(JSON.stringify(protectedObj)));
     var extAadE = opts.aad == null ? null : (typeof opts.aad === 'string' ? utf8(opts.aad) : opts.aad);
-    var aad = buildAad(protectedB64u, unprotected, extAadE);
+    var aad = buildAad(protectedB64u, extAadE);
     var iv = opts.iv ? (typeof opts.iv === 'string' ? b64uDec(opts.iv) : opts.iv) : rnd(E.mode === 'gcm' ? 12 : 16);
     var pt = typeof opts.plaintext === 'string' ? utf8(opts.plaintext) : opts.plaintext;
     if (opts.zip === 'DEF') pt = await deflateRaw(pt);
@@ -593,7 +603,7 @@
     if (!enc) throw new Error('缺少 enc（protected 与 unprotected 中都没有）');
     var hdr = Object.assign({}, protectedObj, unprotected || {}, opts.header || {});
     var extAad = opts.aad == null ? null : (typeof opts.aad === 'string' ? utf8(opts.aad) : opts.aad);
-    var aad = buildAad(protectedB64u, unprotected, extAad);
+    var aad = buildAad(protectedB64u, extAad);
     var cek = await unwrapKey(alg, enc, keyJwk, b64uDec(parts[1]), hdr);
     var E = encSpec(enc);
     if (cek.length !== E.klen) throw new Error(enc + ' 的 CEK 需 ' + E.klen + ' 字节，解出 ' + cek.length);
@@ -633,9 +643,7 @@
         var alg = String(p || '').trim() || 'HS256';
         var prot = { alg: alg, typ: 'JWT' };
         var key;
-        var ks = String(k).trim();
-        if (ks.charAt(0) === '{') { try { key = JSON.parse(ks); } catch (e) { throw new Error('密钥不是合法 JSON：' + e.message); } }
-        else key = ks;   
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jwsSign(alg, key, prot, b);
         return r.compact;
       },
@@ -644,8 +652,7 @@
         if (parts.length !== 3) throw new Error('JWS compact 必须是 3 段（收到 ' + parts.length + ' 段）');
         var prot = JSON.parse(utf8d(b64uDec(parts[0])));
         var alg = prot.alg || String(p || '').trim() || 'HS256';
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var okSig = await jwsVerify(alg, key, parts[0], parts[1], parts[2], prot.b64 === false ? { b64: false } : {});
         if (!okSig) throw new Error('签名校验失败（内容被篡改或密钥不匹配）');
         return prot.b64 === false ? parts[1] : utf8d(b64uDec(parts[1]));
@@ -661,14 +668,12 @@
         var spec = String(p || '').trim() || 'A128KW/A128GCM';
         var sp = spec.split('/');
         if (sp.length !== 2) throw new Error('参数格式应为 alg/enc，例如 A128KW/A128GCM');
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jweEncrypt({ alg: sp[0].trim(), enc: sp[1].trim(), key: key, plaintext: b });
         return r.compact;
       },
       dec: async function (s, k, p, fmt) {
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jweDecrypt(String(s).trim(), key, {});
         return utf8d(r.plaintext);
       }

@@ -36,13 +36,7 @@
   var PVC = (1n << 127n) | (1n << 124n) | (1n << 121n) | (1n << 114n) | 1n;
 
   
-  function hexToBytes(s) {
-    s = (s || '').replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) throw new Error('十六进制长度必须为偶数');
-    var o = new Uint8Array(s.length / 2);
-    for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
-    return o;
-  }
+  /* b259: 删除未被调用的宽松 Hex 解析死入口（会静默删除非法字符）。 */
   function bytesToHex(b) {
     var s = '';
     for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);

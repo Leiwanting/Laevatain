@@ -201,7 +201,7 @@
       vals[i] = i + Math.floor(u32 * (n - i) / 4294967296);
     }
     for (i = w - 1; i >= 0; i--) {
-      r.set1(r.at(vals[i]) ? i : vals[i], true);
+      r.set1(r.at(vals[i]) ? i : vals[i]);
     }
     return r;
   }
@@ -390,6 +390,9 @@
   function kemDecaps(P, dk, ct) {
     var ekLen = 32 + ((P.n + 7) >> 3);
     var nbytes = (P.n + 7) >> 3, n1n2bytes = (P.n1 * P.n2 + 7) >> 3;
+    var ctWant = nbytes + n1n2bytes + 16;
+    if (ct.length !== ctWant)
+      throw new Error('HQC 密文长度不对：应为 ' + ctWant + ' 字节（含 16 字节 salt），实得 ' + ct.length);
     var ek = dk.subarray(0, ekLen);
     var dkPke = dk.subarray(ekLen, ekLen + 32);
     var sigma = dk.subarray(ekLen + 32, ekLen + 32 + P.sec);
@@ -429,7 +432,7 @@ function hqcReg(id, name, sec, info) {
     info: info,
     isKem: true, kemK: sec,
     gen: function () {
-      var kp = HQC.kemKeygen(HQC.PARAMS[sec], crypto.getRandomValues(new Uint8Array(32)));
+      var kp = HQC.kemKeygen(HQC.PARAMS[sec], lsctRandomBytes(32));
       return { pub: bytesToHex(kp.ek), priv: bytesToHex(kp.dk) };
     },
     enc: function (b, kk, pp, fmt) {
@@ -437,8 +440,8 @@ function hqcReg(id, name, sec, info) {
       var ek = hexToBytes(String(kk).replace(/\s/g, ''));
       var P = HQC.PARAMS[sec];
       if (ek.length !== 32 + ((P.n + 7) >> 3)) throw new Error('公钥长度不对，应为 ' + (32 + ((P.n + 7) >> 3)) + ' 字节');
-      var m = crypto.getRandomValues(new Uint8Array(P.sec));
-      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var m = lsctRandomBytes(P.sec);
+      var salt = lsctRandomBytes(16);
       var e = HQC.kemEncaps(P, ek, m, salt);
       return bytesOut(e.ct, fmt) + '\n::K::' + bytesOut(e.ss, fmt);
     },
@@ -446,6 +449,10 @@ function hqcReg(id, name, sec, info) {
       if (!kk) throw new Error('请在密钥栏填入自己的解封装私钥（Hex）');
       var cHex = String(str).split('::K::')[0].trim();
       var c = bytesIn(cHex, fmt);
+      var P = HQC.PARAMS[sec];
+      var ctWant = ((P.n + 7) >> 3) + ((P.n1 * P.n2 + 7) >> 3) + 16;
+      if (c.length !== ctWant)
+        throw new Error('HQC-' + sec + ' 密文长度不对：应为 ' + ctWant + ' 字节（含 16 字节 salt），实得 ' + c.length);
       var dk = hexToBytes(String(kk).replace(/\s/g, ''));
       return bytesOut(HQC.kemDecaps(HQC.PARAMS[sec], dk, c), fmt);
     } });

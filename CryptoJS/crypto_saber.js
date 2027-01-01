@@ -163,4 +163,176 @@
           t = 0; for (k = 0; k < 3; k++) t |= buf[off + 3 * i + k] << (8 * k);
           d = 0; for (j = 0; j < 3; j++) d += (t >>> j) & 0x249249;
           s[sOff + 4 * i + 0] = ((d & 0x7) - ((d >> 3) & 0x7)) & 0xffff;
- 
+          s[sOff + 4 * i + 1] = (((d >> 6) & 0x7) - ((d >> 9) & 0x7)) & 0xffff;
+          s[sOff + 4 * i + 2] = (((d >> 12) & 0x7) - ((d >> 15) & 0x7)) & 0xffff;
+          s[sOff + 4 * i + 3] = (((d >> 18) & 0x7) - (d >> 21)) & 0xffff;
+        }
+      } else {
+        
+        for (i = 0; i < N / 4; i++) {
+          var tb = 0n;
+          for (k = 0; k < 5; k++) tb |= BigInt(buf[off + 5 * i + k]) << BigInt(8 * k);
+          var db = 0n; var MASK = 0x0842108421n;
+          for (j = 0; j < 5; j++) db += (tb >> BigInt(j)) & MASK;
+          var ex = function (sh) { return Number((db >> BigInt(sh)) & 0x1fn); };
+          s[sOff + 4 * i + 0] = (ex(0) - ex(5)) & 0xffff;
+          s[sOff + 4 * i + 1] = (ex(10) - ex(15)) & 0xffff;
+          s[sOff + 4 * i + 2] = (ex(20) - ex(25)) & 0xffff;
+          s[sOff + 4 * i + 3] = (ex(30) - ex(35)) & 0xffff;
+        }
+      }
+    }
+    
+    function polyMulAcc(a, ao, b, bo, res, ro) {
+      var c = new Uint16Array(2 * N), i, j;
+      for (i = 0; i < N; i++) {
+        var ai = a[ao + i]; if (!ai) continue;
+        for (j = 0; j < N; j++) c[i + j] = (c[i + j] + ai * b[bo + j]) & 0xffff;
+      }
+      for (i = N; i < 2 * N; i++) res[ro + i - N] = (res[ro + i - N] + (c[i - N] - c[i])) & 0xffff;
+    }
+    function GenMatrix(seed) {
+      var buf = shake128Digest(seed, L * POLYVECBYTES), A = [], i, k;
+      for (i = 0; i < L; i++) { var v = new Uint16Array(L * N); for (k = 0; k < L; k++) BS2POLq(buf, i * POLYVECBYTES + k * POLYBYTES, v, k * N); A.push(v); }
+      return A;
+    }
+    function GenSecret(seed) {
+      var buf = shake128Digest(seed, L * POLYCOINBYTES), s = new Uint16Array(L * N);
+      for (var i = 0; i < L; i++) cbd(buf, i * POLYCOINBYTES, s, i * N);
+      return s;
+    }
+    function mvmul(A, s, tr) {
+      var res = new Uint16Array(L * N);
+      for (var i = 0; i < L; i++) for (var j = 0; j < L; j++) {
+        if (tr) polyMulAcc(A[j], i * N, s, j * N, res, i * N);
+        else polyMulAcc(A[i], j * N, s, j * N, res, i * N);
+      }
+      return res;
+    }
+    function innerProd(b, s) { var res = new Uint16Array(N); for (var j = 0; j < L; j++) polyMulAcc(b, j * N, s, j * N, res, 0); return res; }
+    function indcpaKeygen(seedA, seedS) {
+      var A = GenMatrix(seedA), s = GenSecret(seedS), b = mvmul(A, s, 1), i, j;
+      for (i = 0; i < L; i++) for (j = 0; j < N; j++) b[i * N + j] = (b[i * N + j] + h1) >>> (EQ - EP);
+      var sk = new Uint8Array(POLYVECBYTES), pk = new Uint8Array(INCPA_PKBYTES);
+      for (i = 0; i < L; i++) { POLq2BS(s, i * N, sk, i * POLYBYTES); POLp2BS(b, i * N, pk, i * POLYCOMPRESSEDBYTES); }
+      pk.set(seedA, POLYVECCOMPRESSEDBYTES);
+      return { pk: pk, sk: sk };
+    }
+    function indcpaEnc(m, seedSp, pk) {
+      var seedA = pk.subarray(POLYVECCOMPRESSEDBYTES, POLYVECCOMPRESSEDBYTES + 32);
+      var A = GenMatrix(seedA), sp = GenSecret(seedSp), bp = mvmul(A, sp, 0), i, j;
+      for (i = 0; i < L; i++) for (j = 0; j < N; j++) bp[i * N + j] = (bp[i * N + j] + h1) >>> (EQ - EP);
+      var ct = new Uint8Array(CTBYTES), b = new Uint16Array(L * N);
+      for (i = 0; i < L; i++) { POLp2BS(bp, i * N, ct, i * POLYCOMPRESSEDBYTES); BS2POLp(pk, i * POLYCOMPRESSEDBYTES, b, i * N); }
+      var vp = innerProd(b, sp), mp = new Uint16Array(N);
+      BS2POLmsg(m, 0, mp);
+      for (j = 0; j < N; j++) vp[j] = (vp[j] - (mp[j] << (EP - 1)) + h1) >>> (EP - ET);
+      POLT2BS(vp, 0, ct, POLYVECCOMPRESSEDBYTES);
+      return ct;
+    }
+    function indcpaDec(sk, ct) {
+      var s = new Uint16Array(L * N), b = new Uint16Array(L * N), i;
+      for (i = 0; i < L; i++) { BS2POLq(sk, i * POLYBYTES, s, i * N); BS2POLp(ct, i * POLYCOMPRESSEDBYTES, b, i * N); }
+      var v = innerProd(b, s), cm = new Uint16Array(N);
+      BS2POLT(ct, POLYVECCOMPRESSEDBYTES, cm, 0);
+      for (i = 0; i < N; i++) v[i] = (v[i] + h2 - (cm[i] << (EP - ET))) >>> (EP - 1);
+      var m = new Uint8Array(32); POLmsg2BS(v, m, 0);
+      return m;
+    }
+    
+    function kemKeygen(rnd) {
+      var seedA0 = rnd(32);
+      var seedA = shake128Digest(seedA0, 32);          
+      var seedS = rnd(32);
+      var kg = indcpaKeygen(seedA, seedS);
+      var sk = new Uint8Array(SKBYTES);
+      sk.set(kg.sk, 0); sk.set(kg.pk, POLYVECBYTES);
+      sk.set(sha3_256(kg.pk), SKBYTES - 64);
+      sk.set(rnd(32), SKBYTES - 32);
+      return { pk: kg.pk, sk: sk };
+    }
+    function kemEncaps(pk, rnd) {
+      if (pk.length !== PKBYTES) throw new Error('公钥长度应为 ' + PKBYTES + ' 字节，实得 ' + pk.length);
+      var rbuf = rnd(32), m = sha3_256(rbuf), b2 = new Uint8Array(64);
+      b2.set(m, 0); b2.set(sha3_256(pk), 32);
+      var kr = sha3_512(b2), ct = indcpaEnc(m, kr.subarray(32, 64), pk);
+      var kr2 = new Uint8Array(64);
+      kr2.set(kr.subarray(0, 32), 0); kr2.set(sha3_256(ct), 32);
+      return { ct: ct, ss: sha3_256(kr2) };
+    }
+    function kemDecaps(ct, sk) {
+      if (ct.length !== CTBYTES) throw new Error('密文长度应为 ' + CTBYTES + ' 字节，实得 ' + ct.length);
+      if (sk.length !== SKBYTES) throw new Error('私钥长度应为 ' + SKBYTES + ' 字节，实得 ' + sk.length);
+      var pk = sk.subarray(POLYVECBYTES, POLYVECBYTES + PKBYTES);
+      var m = indcpaDec(sk, ct), b3 = new Uint8Array(64);
+      b3.set(m, 0); b3.set(sk.subarray(SKBYTES - 64, SKBYTES - 32), 32);
+      var kr = sha3_512(b3), cmp = indcpaEnc(m, kr.subarray(32, 64), pk), fail = 0;
+      for (var i = 0; i < cmp.length; i++) if (cmp[i] !== ct[i]) { fail = 1; break; }
+      var kr2 = new Uint8Array(64);
+      kr2.set(fail ? sk.subarray(SKBYTES - 32, SKBYTES) : kr.subarray(0, 32), 0);
+      kr2.set(sha3_256(ct), 32);
+      return sha3_256(kr2);
+    }
+    return { L: L, PKBYTES: PKBYTES, SKBYTES: SKBYTES, CTBYTES: CTBYTES, SSBYTES: 32, POLYVECBYTES: POLYVECBYTES, kemKeygen: kemKeygen, kemEncaps: kemEncaps, kemDecaps: kemDecaps };
+  }
+
+  function rndBytes(n) {
+    return lsctRandomBytes(n);
+  }
+
+  var SETS = [
+    { id: 'lightsaber', name: 'LightSaber', L: 2, MU: 10, ET: 3 },
+    { id: 'saber', name: 'Saber', L: 3, MU: 8, ET: 4 },
+    { id: 'firesaber', name: 'FireSaber', L: 4, MU: 6, ET: 6 }
+  ];
+
+  SETS.forEach(function (S) {
+    var K = makeSaber(S);
+    var info = S.name + '：基于模格 MLWR 的 IND-CCA2 KEM（NIST Round 3 决赛候选）。\n' +
+      '参数 L=' + S.L + ' · μ=' + S.MU + ' · T=2^' + S.ET + '；' +
+      '公钥 ' + K.PKBYTES + ' 字节 · 私钥 ' + K.SKBYTES + ' 字节 · 密文 ' + K.CTBYTES + ' 字节 · 共享密钥 32 字节。\n' +
+      '实现照 KULeuven-COSIC/SABER 官方参考实现转写，官方 KAT 全参数集通过。\n' +
+      '封装需要随机性（每次结果不同）；解封装确定（同 ct+sk 必得同 ss）。';
+
+    reg({
+      id: S.id + '-keygen', name: S.name + ' 密钥生成',
+      group: '后量子密码', key: false, param: true,
+      paramLabel: '留空=同时输出公私钥；填 sk=只输出私钥',
+      info: info,
+      enc: function (b, kk, pp, fmt) {
+        var kp = K.kemKeygen(rndBytes);
+        if (pp && /sk/i.test(String(pp))) return bytesOut(kp.sk, fmt);
+        return bytesOut(kp.pk, fmt) + '\n::K::' + bytesOut(kp.sk, fmt);
+      }, dec: false
+    });
+    reg({
+      id: S.id + '-encaps', name: S.name + ' 封装（公钥加密）',
+      group: '后量子密码', key: true, param: false,
+      keyLabel: '封装公钥（' + K.PKBYTES + ' 字节 Hex，' + K.PKBYTES * 2 + ' 字符）',
+      info: info,
+      enc: function (b, kk, pp, fmt) {
+        if (!kk) throw new Error('请在密钥栏填入封装公钥（Hex，' + K.PKBYTES * 2 + ' 字符）');
+        var pk = hexToBytes(String(kk).replace(/\s/g, ''));
+        var out = K.kemEncaps(pk, rndBytes);
+        return bytesOut(out.ct, fmt) + '\n::K::' + bytesOut(out.ss, fmt);
+      }, dec: false
+    });
+    reg({
+      id: S.id + '-decaps', name: S.name + ' 解封装（私钥解密）',
+      group: '后量子密码', key: true, param: false,
+      keyLabel: '解封装私钥（' + K.SKBYTES + ' 字节 Hex，' + K.SKBYTES * 2 + ' 字符）',
+      info: info,
+      enc: function (b, kk, pp, fmt) {
+        if (!kk) throw new Error('请在密钥栏填入解封装私钥（Hex，' + K.SKBYTES * 2 + ' 字符）');
+        var sk = hexToBytes(String(kk).replace(/\s/g, ''));
+        var ct = bytesIn(String(b), fmt);
+        return bytesOut(K.kemDecaps(ct, sk), fmt);
+      }, dec: false
+    });
+  });
+
+  
+  var KATS = {};
+  SETS.forEach(function (S) { KATS[S.id] = makeSaber(S); });
+  globalThis.__saberKat = KATS;
+})();

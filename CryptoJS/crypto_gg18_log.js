@@ -148,9 +148,10 @@
   }
 
   function logParseObj(o) {
-    var cv = curveOf(LOG_CURVE);
     var Z = ZK();
-    var pk = { n: Z.parseBig(o.N, 'N'), bits: (o.params && o.params.bits) || 1024 };
+    var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^log params');
+    if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^log params 的 ε 必须大于 ℓ 与 256');
+    var pk = { n: Z.parseBig(o.N, 'N'), bits: pr.bits };
     pk.n2 = pk.n * pk.n;
     return {
       pk: pk,
@@ -162,8 +163,8 @@
         e: Z.parseBig(o.e, 'e'),
         z: Z.parseBig(o.z, 'z'),
         w: Z.parseBig(o.w, 'w'),
-        l: (o.params && o.params.l) || 256,
-        eps: (o.params && o.params.eps) || 384
+        l: pr.l,
+        eps: pr.eps
       }
     };
   }

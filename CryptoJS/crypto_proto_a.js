@@ -207,4 +207,511 @@
     return cbcDec(ct, 16, decFn, 'PKCS7', iv16);
   }
   function fernetEncrypt(payload, key32, tsSec, iv16) {
-    if (key32.length !== 32
+    if (key32.length !== 32) throw new Error('Fernet 密钥必须 32 字节（base64url 解码后）');
+    var signKey = key32.subarray(0, 16), encKey = key32.subarray(16, 32);
+    var head = new Uint8Array(9);
+    head[0] = 0x80;
+    var t = BigInt(Math.floor(tsSec));
+    for (var i = 0; i < 8; i++) head[1 + i] = Number((t >> BigInt(8 * (7 - i))) & 0xffn);
+    var ct = aes128CbcEncrypt(payload, encKey, iv16);
+    var body = concatBytes(head, iv16, ct);
+    var mac = hmacSha256(signKey, body);
+    return b64uPad(concatBytes(body, mac));
+  }
+  function fernetDecrypt(tokenStr, key32) {
+    if (key32.length !== 32) throw new Error('Fernet 密钥必须 32 字节（base64url 解码后）');
+    var signKey = key32.subarray(0, 16), encKey = key32.subarray(16, 32);
+    var raw = b64uDec(String(tokenStr).trim());
+    if (!raw || raw.length < 9 + 16 + 16 + 32) throw new Error('Fernet token 长度不足或 base64url 解析失败');
+    if (raw[0] !== 0x80) throw new Error('Fernet 版本字节不是 0x80（不是 v1 token）');
+    var ts = 0n;
+    for (var i = 0; i < 8; i++) ts = (ts << 8n) | BigInt(raw[1 + i]);
+    var iv = raw.subarray(9, 25);
+    var ct = raw.subarray(25, raw.length - 32);
+    var mac = raw.subarray(raw.length - 32);
+    var body = raw.subarray(0, raw.length - 32);
+    var mac2 = hmacSha256(signKey, body);
+    
+    var diff = 0;
+    for (i = 0; i < 32; i++) diff |= mac[i] ^ mac2[i];
+    if (diff !== 0) throw new Error('Fernet HMAC 校验失败：密钥错误或 token 被篡改');
+    var pt = aes128CbcDecrypt(ct, encKey, iv);
+    return { payload: pt, timestamp: ts };
+  }
+
+  
+  function pasetoV4LocalEncrypt(payload, key32, nonce32, footer, implicit) {
+    footer = footer || new Uint8Array(0);
+    implicit = implicit || new Uint8Array(0);
+    var header = _u8('v4.local.');
+    if (!nonce32 || nonce32.length === 0) nonce32 = _rand(32);
+    if (nonce32.length !== 32) throw new Error('v4.local nonce 必须 32 字节');
+    var tmp = blake2bDigest(concatBytes(_u8('paseto-encryption-key'), nonce32), 56, key32);
+    var ek = tmp.subarray(0, 32), n2 = tmp.subarray(32, 56);
+    var ak = blake2bDigest(concatBytes(_u8('paseto-auth-key-for-aead'), nonce32), 32, key32);
+    var c = xchacha20Crypt(payload, ek, n2);
+    var preAuth = pae([header, nonce32, c, footer, implicit]);
+    var t = blake2bDigest(preAuth, 32, ak);
+    var tok = _str(header) + b64u(concatBytes(nonce32, concatBytes(c, t)));
+    if (footer.length) tok += '.' + b64u(footer);
+    return tok;
+  }
+  function pasetoV4LocalDecrypt(tokenStr, key32, footer, implicit) {
+    footer = footer || new Uint8Array(0);
+    implicit = implicit || new Uint8Array(0);
+    var header = _u8('v4.local.');
+    var s = String(tokenStr).trim(), parts = s.split('.');
+    var b = b64uDec(parts[2]);
+    if (!b || b.length < 32 + 32) throw new Error('v4.local token 长度不足');
+    var n = b.subarray(0, 32);
+    var c = b.subarray(32, b.length - 32);
+    var t = b.subarray(b.length - 32);
+    var tmp = blake2bDigest(concatBytes(_u8('paseto-encryption-key'), n), 56, key32);
+    var ek = tmp.subarray(0, 32), n2 = tmp.subarray(32, 56);
+    var ak = blake2bDigest(concatBytes(_u8('paseto-auth-key-for-aead'), n), 32, key32);
+    var preAuth = pae([header, n, c, footer, implicit]);
+    var t2 = blake2bDigest(preAuth, 32, ak);
+    var diff = 0;
+    for (var i = 0; i < 32; i++) diff |= t[i] ^ t2[i];
+    if (diff !== 0) throw new Error('v4.local 认证失败：密钥错误或 token 被篡改');
+    return xchacha20Crypt(c, ek, n2);
+  }
+
+  
+  function pasetoV2LocalEncrypt(payload, key32, nonce24, footer) {
+    footer = footer || new Uint8Array(0);
+    var header = _u8('v2.local.');
+    if (!nonce24 || nonce24.length === 0) nonce24 = _rand(24);
+    if (nonce24.length !== 24) throw new Error('v2.local nonce 必须 24 字节');
+    var preAuth = pae([header, nonce24, footer]);
+    var r = xchacha20Poly1305Encrypt(payload, key32, nonce24, preAuth);
+    var tok = _str(header) + b64u(concatBytes(nonce24, concatBytes(r.ciphertext, r.tag)));
+    if (footer.length) tok += '.' + b64u(footer);
+    return tok;
+  }
+  function pasetoV2LocalDecrypt(tokenStr, key32, footer) {
+    footer = footer || new Uint8Array(0);
+    var header = _u8('v2.local.');
+    var s = String(tokenStr).trim(), parts = s.split('.');
+    var b = b64uDec(parts[2]);
+    if (!b || b.length < 24 + 16) throw new Error('v2.local token 长度不足');
+    var n = b.subarray(0, 24);
+    var ct = b.subarray(24, b.length - 16);
+    var tag = b.subarray(b.length - 16);
+    var preAuth = pae([header, n, footer]);
+    return xchacha20Poly1305Decrypt(ct, tag, key32, n, preAuth);
+  }
+
+  
+  function pasetoV4PublicSign(payload, sk32, footer, implicit) {
+    footer = footer || new Uint8Array(0);
+    implicit = implicit || new Uint8Array(0);
+    var header = _u8('v4.public.');
+    var m2 = pae([header, payload, footer, implicit]);
+    var sig = ed25519SignCore(m2, sk32, null, 'pure');
+    var tok = _str(header) + b64u(concatBytes(payload, sig));
+    if (footer.length) tok += '.' + b64u(footer);
+    return tok;
+  }
+  function pasetoV4PublicVerify(tokenStr, pk32, footer, implicit) {
+    footer = footer || new Uint8Array(0);
+    implicit = implicit || new Uint8Array(0);
+    var header = _u8('v4.public.');
+    var b = b64uDec(String(tokenStr).trim().split('.')[2]);
+    if (!b || b.length <= 64) throw new Error('v4.public token 长度不足');
+    var m = b.subarray(0, b.length - 64), sig = b.subarray(b.length - 64);
+    var m2 = pae([header, m, footer, implicit]);
+    var ok = ed25519VerifyCore(m2, sig, pk32, null, 'pure');
+    if (!ok) throw new Error('v4.public 验签失败：签名无效或公钥不匹配');
+    return m;
+  }
+  function pasetoV2PublicSign(payload, sk32, footer) {
+    footer = footer || new Uint8Array(0);
+    var header = _u8('v2.public.');
+    var m2 = pae([header, payload, footer]);
+    var sig = ed25519SignCore(m2, sk32, null, 'pure');
+    var tok = _str(header) + b64u(concatBytes(payload, sig));
+    if (footer.length) tok += '.' + b64u(footer);
+    return tok;
+  }
+  function pasetoV2PublicVerify(tokenStr, pk32, footer) {
+    footer = footer || new Uint8Array(0);
+    var header = _u8('v2.public.');
+    var b = b64uDec(String(tokenStr).trim().split('.')[2]);
+    if (!b || b.length <= 64) throw new Error('v2.public token 长度不足');
+    var m = b.subarray(0, b.length - 64), sig = b.subarray(b.length - 64);
+    var m2 = pae([header, m, footer]);
+    var ok = ed25519VerifyCore(m2, sig, pk32, null, 'pure');
+    if (!ok) throw new Error('v2.public 验签失败：签名无效或公钥不匹配');
+    return m;
+  }
+
+  
+  globalThis.__protoA = {
+    hsalsa20: hsalsa20, xsalsa20Stream: xsalsa20Stream, xsalsa20Crypt: xsalsa20Crypt,
+    secretboxSeal: secretboxSeal, secretboxOpen: secretboxOpen,
+    boxBeforenm: boxBeforenm,
+    hchacha20: hchacha20, xchacha20Crypt: xchacha20Crypt,
+    xchacha20Poly1305Encrypt: xchacha20Poly1305Encrypt,
+    xchacha20Poly1305Decrypt: xchacha20Poly1305Decrypt,
+    pae: pae,
+    fernetEncrypt: fernetEncrypt, fernetDecrypt: fernetDecrypt,
+    pasetoV4LocalEncrypt: pasetoV4LocalEncrypt, pasetoV4LocalDecrypt: pasetoV4LocalDecrypt,
+    pasetoV2LocalEncrypt: pasetoV2LocalEncrypt, pasetoV2LocalDecrypt: pasetoV2LocalDecrypt,
+    pasetoV4PublicSign: pasetoV4PublicSign, pasetoV4PublicVerify: pasetoV4PublicVerify,
+    pasetoV2PublicSign: pasetoV2PublicSign, pasetoV2PublicVerify: pasetoV2PublicVerify
+  };
+
+  var _n = 0;
+
+  reg({
+    id: 'xsalsa20',
+    name: 'XSalsa20 流密码（NaCl 用）',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '密钥（Hex，32 字节）',
+    paramLabel: 'nonce（Hex，24 字节；留空随机）',
+    info: 'XSalsa20 = HSalsa20(key, nonce[0:16]) 派生子密钥 + Salsa20(subkey, nonce[16:24])，24 字节 nonce 可安全随机生成。NaCl / libsodium 的 crypto_stream 与 secretbox 均基于此。输出 nonce‖密文，解密时自动剥离。参照 PyNaCl 1.6.2。',
+    enc: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('XSalsa20 需要 32 字节密钥');
+      var n = hexToBytes(String(p || '').trim());
+      if (!n.length) n = _rand(24);
+      if (n.length !== 24) throw new Error('nonce 必须 24 字节');
+      return bytesOut(concatBytes(n, xsalsa20Crypt(b, key, n)), fmt);
+    },
+    dec: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('XSalsa20 需要 32 字节密钥');
+      if (typeof b === 'string') b = bytesIn(b, fmt);
+      if (b.length < 24) throw new Error('输入需含 24 字节 nonce 前缀');
+      var n = b.subarray(0, 24);
+      return bytesOut(xsalsa20Crypt(b.subarray(24), key, n), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'nacl-secretbox-enc',
+    name: 'NaCl secretbox 封装（XSalsa20-Poly1305）',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'nonce（Hex，24 字节；留空随机）',
+    info: 'libsodium crypto_secretbox：首个 keystream 块的前 32 字节作 Poly1305 一次性密钥，明文从第 32 字节起异或，输出 tag(16)‖密文。24 字节 nonce 可随机。参照 PyNaCl 1.6.2。',
+    enc: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('secretbox 需要 32 字节密钥');
+      var n = hexToBytes(String(p || '').trim());
+      if (!n.length) n = _rand(24);
+      if (n.length !== 24) throw new Error('nonce 必须 24 字节');
+      return bytesOut(concatBytes(n, secretboxSeal(b, key, n).box), fmt);
+    }
+  }); _n++;
+  reg({
+    id: 'nacl-secretbox-dec',
+    name: 'NaCl secretbox 解封（XSalsa20-Poly1305）',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'nonce 可留空（输入为 nonce‖box 时自动取前 24 字节）',
+    info: '解封并校验 Poly1305 tag：密钥/nonce 不匹配或密文被篡改会直接报错，不会返回错误明文。输入格式 nonce(24)‖tag(16)‖密文。参照 PyNaCl 1.6.2。',
+    dec: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('secretbox 需要 32 字节密钥');
+      var ps = String(p || '').trim();
+      var n, box;
+      if (ps.length) { n = hexToBytes(ps); box = b; }
+      else { if (b.length < 40) throw new Error('输入需为 nonce(24)‖box'); n = b.subarray(0, 24); box = b.subarray(24); }
+      if (n.length !== 24) throw new Error('nonce 必须 24 字节');
+      return bytesOut(secretboxOpen(box, key, n), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'nacl-box-enc',
+    name: 'NaCl box 封装（X25519 双方）',
+    group: '非对称加密',
+    key: true, key2: true, param: true, rawKey: true,
+    keyLabel: '自己的私钥（Hex，32 字节）',
+    key2Label: '对方公钥（Hex，32 字节）',
+    paramLabel: 'nonce（Hex，24 字节，留空随机）',
+    info: 'libsodium crypto_box：k = HSalsa20(X25519(自己的私钥, 对方公钥), 全零 16 字节)，再走 secretbox。24 字节 nonce 可随机。输出 nonce‖box。参照 PyNaCl 1.6.2。',
+    enc: async function (b, k, p, fmt, k2) {
+      var sk = hexToBytes(String(k || '').trim());
+      var pk = hexToBytes(String(k2 || '').trim());
+      if (sk.length !== 32) throw new Error('自己的私钥需 32 字节');
+      if (pk.length !== 32) throw new Error('对方公钥需 32 字节');
+      if (pk.length !== 32) throw new Error('对方公钥需 32 字节');
+      var n = hexToBytes(String(p || '').split(',')[0].trim());
+      if (!n.length) n = _rand(24);
+      if (n.length !== 24) throw new Error('nonce 必须 24 字节');
+      var ks = boxBeforenm(sk, pk);
+      return bytesOut(concatBytes(n, secretboxSeal(b, ks, n).box), fmt);
+    }
+  }); _n++;
+  reg({
+    id: 'nacl-box-dec',
+    name: 'NaCl box 解封（X25519 双方）',
+    group: '非对称加密',
+    key: true, key2: true, param: false, rawKey: true,
+    keyLabel: '自己的私钥（Hex，32 字节）',
+    key2Label: '对方公钥（Hex，32 字节）',
+    info: '输入 nonce(24)‖tag(16)‖密文，用 X25519 共享密钥解封并校验 Poly1305 tag。参照 PyNaCl 1.6.2。',
+    dec: async function (b, k, p, fmt, k2) {
+      var sk = hexToBytes(String(k || '').trim());
+      var pk = hexToBytes(String(k2 || '').trim());
+      if (sk.length !== 32) throw new Error('自己的私钥需 32 字节');
+      if (pk.length !== 32) throw new Error('对方公钥需 32 字节');
+      if (b.length < 40) throw new Error('输入需为 nonce(24)‖box');
+      var n = b.subarray(0, 24);
+      var ks = boxBeforenm(sk, pk);
+      return bytesOut(secretboxOpen(b.subarray(24), ks, n), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'nacl-sealedbox-enc',
+    name: 'NaCl sealed box 封装（匿名发送）',
+    group: '非对称加密',
+    key: true, key2: true, param: false, rawKey: true,
+    keyLabel: '接收方公钥（Hex，32 字节）',
+    key2Label: '自己的私钥（可留空，留空则自动随机生成临时密钥对）',
+    key2Optional: true,
+    info: 'libsodium crypto_box_seal：生成临时 X25519 密钥对，共享密钥经 HSalsa20 派生，nonce = BLAKE2b-256(临时公钥‖接收方公钥)[0:24]。输出 = 临时公钥(32)‖box，发送方不留痕迹。默认随机生成临时密钥对（匿名）；若要可复现，在第二栏填入指定的临时私钥。参照 PyNaCl 1.6.2。',
+    enc: async function (b, k, p, fmt, k2) {
+      var rpk = hexToBytes(String(k || '').trim());
+      if (rpk.length !== 32) throw new Error('接收方公钥需 32 字节');
+      var k2s = String(k2 || '').trim();
+      var esk = k2s ? hexToBytes(k2s) : _rand(32);
+      if (esk.length !== 32) throw new Error('临时私钥需 32 字节');
+      var epk = pubFromSk(esk);
+      var ks = boxBeforenm(esk, rpk);
+      var n = blake2bDigest(concatBytes(epk, rpk), 24);
+      return bytesOut(concatBytes(epk, secretboxSeal(b, ks, n).box), fmt);
+    }
+  }); _n++;
+  reg({
+    id: 'nacl-sealedbox-dec',
+    name: 'NaCl sealed box 解封（匿名接收）',
+    group: '非对称加密',
+    key: true, key2: true, param: false, rawKey: true,
+    keyLabel: '接收方私钥（Hex，32 字节）',
+    key2Label: '对方公钥（通常留空：临时公钥已含在密文前 32 字节）',
+    key2Optional: true,
+    info: '输入 = 临时公钥(32)‖tag(16)‖密文。用接收方私钥与密文里的临时公钥重建共享密钥，nonce 同样由 BLAKE2b 派生。第二栏一般不用填；若密文不含临时公钥（已被剥离），才在此填入对方公钥。参照 PyNaCl 1.6.2。',
+    dec: async function (b, k, p, fmt, k2) {
+      var sk = hexToBytes(String(k || '').trim());
+      if (sk.length !== 32) throw new Error('接收方私钥需 32 字节');
+      var k2s = String(k2 || '').trim();
+      var epk, body;
+      if (k2s) {
+        
+        epk = hexToBytes(k2s);
+        if (epk.length !== 32) throw new Error('对方公钥需 32 字节');
+        body = b;
+      } else {
+        if (b.length < 48) throw new Error('输入需为 临时公钥(32)‖box');
+        epk = b.subarray(0, 32);
+        body = b.subarray(32);
+      }
+      var rpk = pubFromSk(sk);
+      var ks = boxBeforenm(sk, epk);
+      var n = blake2bDigest(concatBytes(epk, rpk), 24);
+      return bytesOut(secretboxOpen(body, ks, n), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'fernet-enc',
+    name: 'Fernet 加密（Python cryptography 格式）',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '密钥（base64url 32 字节，或 Hex 64 字符）',
+    paramLabel: '时间戳（Unix 秒）[, IV（Hex，16 字节）]（均留空则取当前时间/随机 IV）',
+    info: 'Fernet 是 Python cryptography 的事实标准容器：0x80‖时间戳(8,大端)‖IV(16)‖AES-128-CBC‖HMAC-SHA256，整段 base64url。32 字节密钥前 16 字节用于 HMAC、后 16 字节用于 AES。参照 cryptography 50.0.1。',
+    enc: async function (b, k, p, fmt) {
+      var key = _parseKey32(k);
+      var f = String(p || '').split(',').map(function (x) { return x.trim(); });
+      var ts = f[0] ? parseInt(f[0], 10) : Math.floor(Date.now() / 1000);
+      var iv = hexToBytes(f[1] || '');
+      if (!iv.length) iv = _rand(16);
+      if (iv.length !== 16) throw new Error('IV 必须 16 字节');
+      return fernetEncrypt(b, key, ts, iv);
+    }
+  }); _n++;
+  reg({
+    id: 'fernet-dec',
+    name: 'Fernet 解密（Python cryptography 格式）',
+    group: '对称加密',
+    key: true, param: false,
+    keyLabel: '密钥（base64url 32 字节，或 Hex 64 字符）',
+    info: '校验 HMAC-SHA256 后用 AES-128-CBC 解密。HMAC 用常量时间比较，不匹配直接报错——Fernet 是「先认证后解密」，不会返回错误明文。输入框填完整 token（gAAAAA…）。参照 cryptography 50.0.1。',
+    dec: async function (b, k, p, fmt) {
+      var key = _parseKey32(k);
+      var tok = _str(b).trim();
+      var r = fernetDecrypt(tok, key);
+      return bytesOut(r.payload, fmt);
+    }
+  }); _n++;
+  function _parseKey32(k) {
+    var s = String(k || '').trim();
+    if (!s.length) throw new Error('请填 Fernet 密钥');
+    if (/^[0-9a-fA-F]{64}$/.test(s)) return hexToBytes(s);
+    var b = b64uDec(s);
+    if (!b || b.length !== 32) throw new Error('Fernet 密钥需 32 字节（base64url 或 64 位 Hex）');
+    return b;
+  }
+
+  
+  reg({
+    id: 'paseto-v4-local-enc',
+    name: 'PASETO v4.local 加密',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'nonce（Hex，32 字节；留空随机）[, footer]',
+    info: 'PASETO v4.local：n(32) 经 BLAKE2b 派生 ek/n2 与 ak；密文 = XChaCha20(ek,n2) 纯加密，标签 t = BLAKE2b(ak, PAE(header,n,c,footer,implicit),32)。v4 属「加密 + 外部认证」，与 v2 的内联 AEAD tag 结构不同。参照 pyseto 1.10.0。',
+    enc: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('v4.local 需要 32 字节密钥');
+      var f = _splitP(String(p || ''));
+      var n = hexToBytes(f[0] || '');
+      if (!n.length) n = _rand(32);
+      var footer = f[1] ? _u8(f[1]) : new Uint8Array(0);
+      return pasetoV4LocalEncrypt(b, key, n, footer, new Uint8Array(0));
+    }
+  }); _n++;
+  reg({
+    id: 'paseto-v4-local-dec',
+    name: 'PASETO v4.local 解密',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'footer（若加密时带 footer 需一致）',
+    info: '重算 BLAKE2b 认证标签并常量时间比对，不匹配直接报错（不解密）。输入框填完整 token（v4.local.xxx）。参照 pyseto 1.10.0。',
+    dec: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('v4.local 需要 32 字节密钥');
+      var footer = String(p || '').trim() ? _u8(String(p).trim()) : new Uint8Array(0);
+      return bytesOut(pasetoV4LocalDecrypt(_str(b).trim(), key, footer, new Uint8Array(0)), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'paseto-v2-local-enc',
+    name: 'PASETO v2.local 加密',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'nonce（Hex，24 字节；留空随机）[, footer]',
+    info: 'PASETO v2.local：n(24)，XChaCha20-Poly1305(key, n)，AAD = PAE(header, n, footer)，tag 内联在 token 末尾（16 字节）。与 v4 的区别：v2 用 AEAD 内联 tag，v4 用分离的 BLAKE2b 标签。参照 pyseto 1.10.0。',
+    enc: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('v2.local 需要 32 字节密钥');
+      var f = _splitP(String(p || ''));
+      var n = hexToBytes(f[0] || '');
+      if (!n.length) n = _rand(24);
+      var footer = f[1] ? _u8(f[1]) : new Uint8Array(0);
+      return pasetoV2LocalEncrypt(b, key, n, footer);
+    }
+  }); _n++;
+  reg({
+    id: 'paseto-v2-local-dec',
+    name: 'PASETO v2.local 解密',
+    group: '对称加密',
+    key: true, param: true,
+    keyLabel: '对称密钥（Hex，32 字节）',
+    paramLabel: 'footer（若加密时带 footer 需一致）',
+    info: '校验 XChaCha20-Poly1305 内联 tag（含 PAE 前缀作为 AAD），失败直接报错。输入框填完整 token（v2.local.xxx）。参照 pyseto 1.10.0。',
+    dec: async function (b, k, p, fmt) {
+      var key = hexToBytes(String(k || '').trim());
+      if (key.length !== 32) throw new Error('v2.local 需要 32 字节密钥');
+      var footer = String(p || '').trim() ? _u8(String(p).trim()) : new Uint8Array(0);
+      return bytesOut(pasetoV2LocalDecrypt(_str(b).trim(), key, footer), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'paseto-v4-public-sign',
+    name: 'PASETO v4.public 签发（Ed25519）',
+    group: '数字签名',
+    key: true, param: true,
+    keyLabel: 'Ed25519 私钥（Hex，32 字节种子）',
+    paramLabel: '可留空；格式：footer[, implicit_assertion]',
+    info: 'PASETO v4.public：对 PAE("v4.public.", payload, footer, implicit_assertion) 做 Ed25519 签名，token = 明文‖签名(64) 的 base64url。v4 引入 implicit assertion（不随 token 传输的隐式断言），v2 没有这一层。参照 pyseto 1.10.0。',
+    enc: async function (b, k, p, fmt) {
+      var sk = hexToBytes(String(k || '').trim());
+      if (sk.length !== 32) throw new Error('Ed25519 私钥需 32 字节种子');
+      var f = _splitP(String(p || ''));
+      return pasetoV4PublicSign(b, sk, f[0] ? _u8(f[0]) : new Uint8Array(0), f[1] ? _u8(f[1]) : new Uint8Array(0));
+    }
+  }); _n++;
+  reg({
+    id: 'paseto-v4-public-verify',
+    name: 'PASETO v4.public 验签（Ed25519）',
+    group: '数字签名',
+    key: true, param: true,
+    keyLabel: 'Ed25519 公钥（Hex，32 字节）',
+    paramLabel: '格式：footer[, implicit_assertion]（须与签发时一致）',
+    info: '验证 v4.public token 的 Ed25519 签名并返回原文。验签失败直接报错。输入框填完整 token（v4.public.xxx）。参照 pyseto 1.10.0。',
+    dec: async function (b, k, p, fmt) {
+      var pk = hexToBytes(String(k || '').trim());
+      if (pk.length !== 32) throw new Error('Ed25519 公钥需 32 字节');
+      var f = _splitP(String(p || ''));
+      return bytesOut(pasetoV4PublicVerify(_str(b).trim(), pk, f[0] ? _u8(f[0]) : new Uint8Array(0), f[1] ? _u8(f[1]) : new Uint8Array(0)), fmt);
+    }
+  }); _n++;
+
+  
+  reg({
+    id: 'paseto-v2-public-sign',
+    name: 'PASETO v2.public 签发（Ed25519）',
+    group: '数字签名',
+    key: true, param: true,
+    keyLabel: 'Ed25519 私钥（Hex，32 字节种子）',
+    paramLabel: 'footer（可留空）',
+    info: 'PASETO v2.public：对 PAE("v2.public.", payload, footer) 做 Ed25519 签名。与 v4 的差别是没有 implicit assertion 字段。参照 pyseto 1.10.0。',
+    enc: async function (b, k, p, fmt) {
+      var sk = hexToBytes(String(k || '').trim());
+      if (sk.length !== 32) throw new Error('Ed25519 私钥需 32 字节种子');
+      return pasetoV2PublicSign(b, sk, String(p || '').trim() ? _u8(String(p).trim()) : new Uint8Array(0));
+    }
+  }); _n++;
+  reg({
+    id: 'paseto-v2-public-verify',
+    name: 'PASETO v2.public 验签（Ed25519）',
+    group: '数字签名',
+    key: true, param: true,
+    keyLabel: 'Ed25519 公钥（Hex，32 字节）',
+    paramLabel: 'footer（须与签发时一致，可留空）',
+    info: '验证 v2.public token 的 Ed25519 签名并返回原文。参照 pyseto 1.10.0。',
+    dec: async function (b, k, p, fmt) {
+      var pk = hexToBytes(String(k || '').trim());
+      if (pk.length !== 32) throw new Error('Ed25519 公钥需 32 字节');
+      return bytesOut(pasetoV2PublicVerify(_str(b).trim(), pk, String(p || '').trim() ? _u8(String(p).trim()) : new Uint8Array(0)), fmt);
+    }
+  }); _n++;
+
+  function _splitP(s) {
+    var out = [], cur = '', inQ = false, i, ch;
+    for (i = 0; i < s.length; i++) {
+      ch = s[i];
+      if (ch === '"') { inQ = !inQ; cur += ch; continue; }
+      if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    out.push(cur.trim());
+    return out.map(function (x) {
+      if (x.length >= 2 && x.charAt(0) === '"' && x.charAt(x.length - 1) === '"') return x.slice(1, -1);
+      return x;
+    });
+  }
+
+  console.log('crypto_proto_a.js：XSalsa20 / NaCl(secretbox·box·sealedbox) / Fernet / PASETO v2·v4 已注册，共 ' + _n + ' 个算法');
+})();

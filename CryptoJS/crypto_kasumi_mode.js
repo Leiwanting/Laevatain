@@ -114,14 +114,22 @@
     function parseTriple(p, n, maskB) {
       var parts = String(p || '').split(',');
       if (parts.length < n) throw new Error('参数须形如 ' + (n === 3 ? 'COUNT,BEARER,DIRECTION' : 'COUNT,FRESH,DIRECTION') + '（十六进制）');
-      var a = parseInt(String(parts[0]).trim(), 16);
-      var b = parseInt(String(parts[1]).trim(), 16);
-      var d = parseInt(String(parts[2]).trim(), 16);
-      if (isNaN(a) || isNaN(b) || isNaN(d)) throw new Error('参数须为十六进制数');
-      var len = parts.length > 3 ? parseInt(String(parts[3]).trim(), 10) : 0;
-      
-
-      return [a >>> 0, b & maskB, d & 1, isNaN(len) ? 0 : len];
+      function hx(name, v, max) {
+        var s = String(v).trim();
+        if (!/^[0-9a-fA-F]+$/.test(s))
+          throw new Error('KASUMI 参数 ' + name + ' 需十六进制整数，收到 "' + s + '"');
+        var x = parseInt(s, 16);
+        if (!isFinite(x) || (max !== undefined && x > max))
+          throw new Error('KASUMI 参数 ' + name + ' 超出范围：' + s);
+        return x;
+      }
+      var a = hx('COUNT', parts[0], 0xffffffff);
+      var b = hx('BEARER/FRESH', parts[1], maskB);
+      var d = hx('DIRECTION', parts[2], 1);
+      /* 第 4 段留空 = 按输入长度自动定长；填了就必须是十进制整数，不静默归 0。 */
+      var len = (parts.length > 3 && String(parts[3]).trim() !== '')
+        ? lsctStrictInt(parts[3], 'KASUMI 比特长度', 0, 100000000) : 0;
+      return [a >>> 0, b & maskB, d & 1, len];
     }
     
 

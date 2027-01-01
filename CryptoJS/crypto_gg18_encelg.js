@@ -293,7 +293,6 @@
           Sc: pf.Sc, Tc: pf.Tc, d: pf.d, Yc: pf.Yc, Zc: pf.Zc,
           z1: pf.z1, z2: pf.z2, z3: pf.z3, w: pf.w, e: pf.e
         });
-        o.params = { bits: bits, l: l, eps: eps };
         var lines = [
           '══ CGGMP24 Π^enc-elg 证明 ══',
           '参数：Paillier ' + bits + ' 位，ℓ=' + l + '，ε=' + eps + '，曲线 ' +
@@ -349,7 +348,9 @@
         for (var i = 0; i < need.length; i++) {
           if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
         }
-        var bits = o.params.bits, l = o.params.l, eps = o.params.eps;
+        var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^enc-elg params');
+        if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^enc-elg params 的 ε 必须大于 ℓ 与 256');
+        var bits = pr.bits, l = pr.l, eps = pr.eps;
         var pk = { n: elgParseBig(o.N, 'N'), bits: bits };
         pk.n2 = pk.n * pk.n;
         var rp = { N: elgParseBig(o.Nhat, 'Ñ'), s: elgParseBig(o.s, 's'), t: elgParseBig(o.t, 't') };

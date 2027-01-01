@@ -26,7 +26,6 @@
 
 (function () {
   var P2 = BN_G2, P1 = BN_G1;
-  var INF1 = 'INF';
 
   function u256(v) {
     v = ((v % BN_P) + BN_P) % BN_P;
@@ -45,10 +44,17 @@
   function g2ToBytes(Q) {
     return concatBytes(concatBytes(u256(Q[0][0]), u256(Q[0][1])), concatBytes(u256(Q[1][0]), u256(Q[1][1])));
   }
+  function g2IsOn(Q) {
+    if (Q === null) return true;
+    var lhs = bn2sub(bn2mul(Q[1], Q[1]), bn2mul(bn2mul(Q[0], Q[0]), Q[0]));
+    return lhs[0] === BN_B2[0] && lhs[1] === BN_B2[1];
+  }
   function g2FromBytes(b) {
     if (b.length !== 128) throw new Error('G2 点需 128 字节');
-    return [[bnFqFromBytes(b.subarray(0, 32)), bnFqFromBytes(b.subarray(32, 64))],
+    var Q = [[bnFqFromBytes(b.subarray(0, 32)), bnFqFromBytes(b.subarray(32, 64))],
             [bnFqFromBytes(b.subarray(64, 96)), bnFqFromBytes(b.subarray(96, 128))]];
+    if (!g2IsOn(Q)) throw new Error('G2 点不在曲线上');
+    return Q;
   }
   
 
@@ -100,7 +106,7 @@
     return o;
   }
   function frRand() {
-    var b = crypto.getRandomValues(new Uint8Array(32));
+    var b = lsctRandomBytes(32);
     var v = 0n;
     for (var i = 0; i < 32; i++) v = (v << 8n) | BigInt(b[i]);
     return (v % (BN_R - 1n)) + 1n;

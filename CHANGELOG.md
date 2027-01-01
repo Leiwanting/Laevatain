@@ -30,6 +30,55 @@
 | b256 | 4.8.10 | CryptoJS 逐文件人工复核：6 组真 bug |
 | b257 | 4.8.11 | CryptoJS 全目录输入语义收口、清理尾巴与半成品交付补全 |
 | b258 | 4.8.12 | CryptoJS 通读前 50 文件：静默降级与非法参数收口 |
+| b259 | 4.8.13 | CryptoJS 通读第 6–7 批（51–70）：输入契约与边界收口 |
+
+---
+
+# b259 · CryptoJS 通读第 6–7 批（51–70）：输入契约与边界收口（2027-01-02，635 → 635）
+
+类别 **PATCH**（`4.8.13`，批次 `b259`）：把逐文件人工通读清单 51–70 时读出的确认 bug 与清理项统一修掉，重建 bundle / index.html / 版本衍生文件 / 交付双包。无算法条目增删、无官方向量口径变化、无输出字节变化。
+
+## 新增两个底座（`crypto_core.js`）
+
+- `lsctStrictInt(v, name, min, max)`：十进制整数严格解析，禁止 `parseInt` 吞尾随垃圾、非法值静默回落默认值；留空走默认值是明确契约。
+- `lsctZkParams(pr, def, label)`：ZK 证明 JSON 的 params 严格校验（整数、范围），从入口挡住篡改 JSON 造成的巨大 BigInt 移位。
+
+## 输入语义修复
+
+1. **KDF/参数类静默回落**（69 `kdf2` / 70 `kdf5` / 68 `kasumi_mode`）：PBKDF1 迭代、KDF1/2 输出长度、bcrypt-pbkdf 轮数与长度、RSA-KEM 封装/解封装输出长度、f8/f9 的 COUNT/BEARER/FRESH/DIRECTION/比特长度全部改为严格解析 + 明确报错；`parseTriple` 不再让 `'72A4F20Fzz'` 变合法值、非法长度不再静默归 0。
+2. **GG18/CGGMP21 四份证明 JSON 的 params**（52/53/54/56）：dec 端原先直接用 `o.params` 做 `1n << BigInt(l+eps)` 等，篡改可造成巨大移位卡死；现统一过 `lsctZkParams`，并补 ε 与 ℓ+ε 关系校验。54 的 `logParseObj` 不再静默回落默认参数。
+3. **55 `modVerify`**：轮数来自可篡改的 `responses` 长度，补齐下限 8 / 上限 256 守卫，截短 responses 不能再静默降低统计安全参数还显示「证明有效」。
+4. **63 `hqc` dec / `kemDecaps`**：密文长度按参数集精确校验（含 16 字节 salt），短密文不再越界读补 0 后返回伪共享密钥。
+5. **64 `ibe` `g2FromBytes`**：补 `g2IsOn`（twist 曲线方程，`BN_B2`）校验，与 `g1FromBytes` 的 `bnG1IsOn` 对齐；Ppub 与 U 的非法 G2 点明确报错。
+6. **65 `jose` 四处 reg**：新增 `joseKeyArg`，JWK 的 JSON 文本可 trim，HMAC 共享密钥 / PBES2 口令逐字节保留（含前后空格）；`unwrapKey` 的 PBES2 分支补 `m2` 判空，非法变体不再抛 TypeError。
+7. **51 `gg18_elog`**：`fmtOk` 不再用 `!!` 判 BigInt 标量（合法 0n 响应曾被误判缺分量）；dec 的曲线名不匹配不再静默退回 k1。
+8. **57 `gg20_net`**：`aff` 收集回调里 4 处 `abort(tag, id, ...)` 的 `id` 不在作用域（严格模式下 ReferenceError），改用 `m.from`，恢复 identifiable abort 的 phase+party 结构化错误。
+
+## 随机源统一（b252 收尾）
+
+62 `hpkeRand`、63 `hqcReg` 的 gen/enc（3 处）、64 `frRand`、53 `facRandPm`、56 `ggRandBits` 全部接入 `lsctRandomBytes`；65 `jose` 的 `rnd()` 优先走统一入口并保留原 WebCrypto / Node 回退。
+
+## 清理项
+
+- 61 `hctr2`：删除从未被调用的宽松 Hex 死入口（会静默删除非法字符）。
+- 65 `jose`：删除 RSA1_5 加密的逗号运算符重复模幂、`jwkToKey` 里 `rsaPubOf(jwk) && jwk.d` 恒真冗余、`buildAad` 的 `unprotected` 死参数。
+- 63 `hqc`：`sampleVect2` 的 `set1(..., true)` 多余实参；70 `kdf5` 的十六进制内联 IIFE 换成 `hexToBig(bytesToHex(...))`；69 `kdf2` 的 `c !== 0` 无效循环保护。
+- 52/56：`elgToObj` / `gg18ToObj` 已带 params，删掉冗余覆盖（56 的 `rho` BigInt 改在 ToObj 内转字符串，避免 JSON.stringify 报错）；56 未用 `GG18ZK_HAS_BIGINT`、55 `genBlumPrime` 的 `(c&3n)!==3n` 死条件、64 未用 `INF1` 一并清理。
+- 57 `collect`：删除按 sid 过滤后不可能触发的 `x.sid !== sid` 死检查；`addIceCandidate` 的 `.catch(function(){})` 改为打印告警，不再静默吞错。
+
+## 验收
+
+- `t_b257.js` 52/52、`t_b258.js` 73/73 全绿（无回归）。
+- 新增 `t_b259.js` **88/88**：两个底座、两批静态断言、篡改 params / 非法参数动态抛错、合法输入不误伤（TS 35.203 f8 官方向量前 99 字节、KDF1/2 与 node crypto 交叉核验、G2 往返、RSA-KEM 长度），以及 JOSE 口令空格与 PBES2 错误语义。
+- 现成回归脚本复跑：`t_jose.js`（RFC 7520，30/0）、`t_ibe.js`（25/0）、`t_kasumi_mode.js`（TS 35.203 全组）、`t_gg20net.js`（48/0）、`t_gg18_zk.js`（34/0）、`t_gg18_encelg.js`（91/0）、`t_gg18_log.js`（29/0）、`t_gg18_modelog.js`（90/0）、`t_hqc_reg.js`（三档往返，3/0）。
+- `t_gg18_fac.js` 118/1：唯一失败是脚本自身「反向验证锚点 E4-挑战恒真」未命中（源码早于 b259 已加 sid 参数，测试锚点未同步），b258 状态同样如此，非本批回归。
+- 复核并回退一项误判：52 `elgVerify` 的 `N2` 实际被 `rhs5` 使用，不作为未用变量删除（`t_gg18_encelg.js` 91/0 已验证）。
+- ALGOS 635 条、脚本顺序 226 项、加载错误 0；`index.html` 12 个 `<script>`，`bundle-algo.js` 156 个源文件 / 2373 KB 已重建。
+
+## 如实说明
+
+- 本批修的是**通读清单 51–70** 读出的确认 bug；清单 71–162 共 92 个文件仍未逐文件人工通读，不能宣称「CryptoJS 全部 bug 已找完」。
+- 记录为候选、需 KAT 确认的项未动：59 `hashBytes` 对填充块也 `addSum()`、60 `parseKey` 未自查偶数位、65 `b64uDec` 在 Node 路径静默吞非法 base64、63 `gfInv(0)` 返回 1、64 `hashGT` 的 ctr 8 位回绕，以及此前留的 falcon l2bound 不一致 / `reg` 降级包装。
 
 ---
 

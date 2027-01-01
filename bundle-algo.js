@@ -3538,7 +3538,7 @@ reg({ id: 'dkg', name: 'Pedersen DKG 分布式密钥生成', group: '分布式�
  * ============================================================ */
 
 var HPKE_INFO = 'crypto-toolbox:ecdh-hkdf-aead:v1';
-function hpkeRand(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+function hpkeRand(n) { return lsctRandomBytes(n); }
 
 function hpkeGen() {
   var sk = hpkeRand(32);
@@ -8057,7 +8057,6 @@ function gg20Verify(msgHash, sig, pubPoint) {
  * ============================================================ */
 
 (function () {
-  var GG18ZK_HAS_BIGINT = (typeof BigInt !== 'undefined');
 
   
   var GG18_Q = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -8091,7 +8090,7 @@ function gg20Verify(msgHash, sig, pubPoint) {
   }
   function ggRandBits(bits) {
     var nb = Math.ceil(bits / 8) + 8;
-    var b = crypto.getRandomValues(new Uint8Array(nb));
+    var b = lsctRandomBytes(nb);
     var v = 0n;
     for (var i = 0; i < b.length; i++) v = (v << 8n) | BigInt(b[i]);
     return v % (1n << BigInt(bits));
@@ -8292,12 +8291,11 @@ function gg20Verify(msgHash, sig, pubPoint) {
       var pf = gg18RangeProve(secret, rho, pk, rp, l, eps);
       var o = gg18ToObj({
         scheme: 'GG18/CGGMP21 Π^enc（Paillier 明文在范围内）',
-        params: { bits: bits, l: l, eps: eps, rho: rho },
+        params: { bits: bits, l: l, eps: eps, rho: rho.toString() },
         N: pk.n, Nhat: rp.N, s: rp.s, t: rp.t,
         K: pf.K, S: pf.S, A: pf.A, C: pf.C,
         z1: pf.z1, z2: pf.z2, z3: pf.z3, e: pf.e
       });
-      o.params = { bits: bits, l: l, eps: eps, rho: rho.toString() };
       var lines = [
         '══ GG18 Π^enc 范围证明 ══',
         '参数：Paillier ' + bits + ' 位，ℓ=' + l + '，ε=' + eps,
@@ -8344,7 +8342,8 @@ function gg20Verify(msgHash, sig, pubPoint) {
       for (var i = 0; i < need.length; i++) {
         if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
       }
-      var pr = o.params;
+      var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^enc params');
+      if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^enc params 的 ε 必须大于 ℓ 与 256');
       var bits = pr.bits, l = pr.l, eps = pr.eps;
       var pk = { n: gg18ParseBig(o.N, 'N'), bits: bits };
       pk.n2 = pk.n * pk.n;
@@ -8533,9 +8532,10 @@ function gg20Verify(msgHash, sig, pubPoint) {
   }
 
   function logParseObj(o) {
-    var cv = curveOf(LOG_CURVE);
     var Z = ZK();
-    var pk = { n: Z.parseBig(o.N, 'N'), bits: (o.params && o.params.bits) || 1024 };
+    var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^log params');
+    if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^log params 的 ε 必须大于 ℓ 与 256');
+    var pk = { n: Z.parseBig(o.N, 'N'), bits: pr.bits };
     pk.n2 = pk.n * pk.n;
     return {
       pk: pk,
@@ -8547,8 +8547,8 @@ function gg20Verify(msgHash, sig, pubPoint) {
         e: Z.parseBig(o.e, 'e'),
         z: Z.parseBig(o.z, 'z'),
         w: Z.parseBig(o.w, 'w'),
-        l: (o.params && o.params.l) || 256,
-        eps: (o.params && o.params.eps) || 384
+        l: pr.l,
+        eps: pr.eps
       }
     };
   }
@@ -9387,7 +9387,7 @@ function gg20Verify(msgHash, sig, pubPoint) {
     if (range <= 0n) return 0n;
     var m = 2n * range;
     var nb = Math.ceil(m.toString(2).length / 8) + 16;
-    var b = crypto.getRandomValues(new Uint8Array(nb));
+    var b = lsctRandomBytes(nb);
     var v = 0n;
     for (var i = 0; i < b.length; i++) v = (v << 8n) | BigInt(b[i]);
     return (v % m) - range;
@@ -9625,8 +9625,10 @@ function gg20Verify(msgHash, sig, pubPoint) {
         for (var i = 0; i < need.length; i++) {
           if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
         }
-        var pr = o.params;
+        var pr = lsctZkParams(o.params, { bits: [256, 2048], l: [4, 2048], eps: [8, 4096], qbits: [8, 512] }, 'Π^fac params');
         var l = pr.l, eps = pr.eps, qbits = pr.qbits;
+        if (l + eps < qbits + 64)
+          throw new Error('Π^fac params 的 ℓ+ε 必须比挑战位数至少大 64');
         var N = facParseBig(o.N, 'N');
         
 
@@ -9970,7 +9972,6 @@ function gg20Verify(msgHash, sig, pubPoint) {
           Sc: pf.Sc, Tc: pf.Tc, d: pf.d, Yc: pf.Yc, Zc: pf.Zc,
           z1: pf.z1, z2: pf.z2, z3: pf.z3, w: pf.w, e: pf.e
         });
-        o.params = { bits: bits, l: l, eps: eps };
         var lines = [
           '══ CGGMP24 Π^enc-elg 证明 ══',
           '参数：Paillier ' + bits + ' 位，ℓ=' + l + '，ε=' + eps + '，曲线 ' +
@@ -10026,7 +10027,9 @@ function gg20Verify(msgHash, sig, pubPoint) {
         for (var i = 0; i < need.length; i++) {
           if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
         }
-        var bits = o.params.bits, l = o.params.l, eps = o.params.eps;
+        var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^enc-elg params');
+        if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^enc-elg params 的 ε 必须大于 ℓ 与 256');
+        var bits = pr.bits, l = pr.l, eps = pr.eps;
         var pk = { n: elgParseBig(o.N, 'N'), bits: bits };
         pk.n2 = pk.n * pk.n;
         var rp = { N: elgParseBig(o.Nhat, 'Ñ'), s: elgParseBig(o.s, 's'), t: elgParseBig(o.t, 't') };
@@ -10387,7 +10390,6 @@ function gg20Verify(msgHash, sig, pubPoint) {
     for (var t = 0; t < 8000; t++) {
       
       var c = ZK().randBits(bits) | (1n << BigInt(bits - 1)) | 3n;
-      if ((c & 3n) !== 3n) continue;
       if (ZK().isPrime(c, 12)) return c;
     }
     throw new Error('Blum 素数生成失败（已尝试 8000 次）');
@@ -10474,6 +10476,15 @@ function gg20Verify(msgHash, sig, pubPoint) {
     var Z = ZK();
     var out = { ok: false, why: [], checks: {} };
 
+    /* b259: 轮数来自可篡改 JSON 的 responses 长度，必须强制统计安全下限，
+       否则截短 responses 可静默降低安全参数且仍显示「证明有效」。 */
+    var roundsOk = Number.isInteger(pf.rounds) && pf.rounds >= 8 && pf.rounds <= 256;
+    out.checks.rounds = roundsOk;
+    if (!roundsOk) {
+      out.why.push('轮数不足或非法（至少 8，上限 256）');
+      return out;
+    }
+
     var nOdd = (N > 0n) && ((N & 1n) === 1n);
     out.checks.oddN = nOdd;
     if (!nOdd) out.why.push('N 不是正奇数');
@@ -10513,7 +10524,7 @@ function gg20Verify(msgHash, sig, pubPoint) {
     out.checks.format = fmtOk;
     if (!fmtOk) out.why.push('响应分量越界或轮数不足');
 
-    out.ok = nOdd && notPrime && wInRange && jOk && zOk && xOk && fmtOk;
+    out.ok = roundsOk && nOdd && notPrime && wInRange && jOk && zOk && xOk && fmtOk;
     return out;
   }
 
@@ -10739,8 +10750,9 @@ function gg20Verify(msgHash, sig, pubPoint) {
     var out = { ok: false, why: [], checks: {} };
     var A = pf.A, Nc = pf.Nc, B = pf.B, E = pf.E, X = pf.X, Y = pf.Y, H = pf.H;
 
+    /* b259: Z / U 是 BigInt 标量，合法 0n 不能被 !! 误判为「分量缺失」。 */
     var fmtOk = !!(A && Nc && B && E && E.L && E.M && X && Y && H) &&
-      !!pf.Z && !!pf.U;
+      pf.Z !== undefined && pf.Z !== null && pf.U !== undefined && pf.U !== null;
     out.checks.format = fmtOk;
     if (!fmtOk) { out.why.push('证明分量缺失或为零'); return out; }
 
@@ -10850,11 +10862,13 @@ function gg20Verify(msgHash, sig, pubPoint) {
         var cv = curveOf(ELG2_CURVE);
         if (o.curve) {
           var want = String(o.curve);
-          var CC = G0.CURVES || {};
-          for (var k in CC) {
-            if (!Object.prototype.hasOwnProperty.call(CC, k)) continue;
-            if (CC[k] && CC[k].name === want) { cv = CC[k]; break; }
+          var CC = G0.CURVES || {}, found = null;
+          for (var ck in CC) {
+            if (!Object.prototype.hasOwnProperty.call(CC, ck)) continue;
+            if (CC[ck] && CC[ck].name === want) { found = CC[ck]; break; }
           }
+          if (!found) throw new Error('未知曲线：' + want + '（可选 k1/p256/p384/p521/sm2）');
+          cv = found;
         }
         var pf = elg2ParseObj(cv, o);
         var r = elg2Verify(cv, pf);
@@ -12599,7 +12613,7 @@ function vPointToHex(P) {
       vals[i] = i + Math.floor(u32 * (n - i) / 4294967296);
     }
     for (i = w - 1; i >= 0; i--) {
-      r.set1(r.at(vals[i]) ? i : vals[i], true);
+      r.set1(r.at(vals[i]) ? i : vals[i]);
     }
     return r;
   }
@@ -12788,6 +12802,9 @@ function vPointToHex(P) {
   function kemDecaps(P, dk, ct) {
     var ekLen = 32 + ((P.n + 7) >> 3);
     var nbytes = (P.n + 7) >> 3, n1n2bytes = (P.n1 * P.n2 + 7) >> 3;
+    var ctWant = nbytes + n1n2bytes + 16;
+    if (ct.length !== ctWant)
+      throw new Error('HQC 密文长度不对：应为 ' + ctWant + ' 字节（含 16 字节 salt），实得 ' + ct.length);
     var ek = dk.subarray(0, ekLen);
     var dkPke = dk.subarray(ekLen, ekLen + 32);
     var sigma = dk.subarray(ekLen + 32, ekLen + 32 + P.sec);
@@ -12827,7 +12844,7 @@ function hqcReg(id, name, sec, info) {
     info: info,
     isKem: true, kemK: sec,
     gen: function () {
-      var kp = HQC.kemKeygen(HQC.PARAMS[sec], crypto.getRandomValues(new Uint8Array(32)));
+      var kp = HQC.kemKeygen(HQC.PARAMS[sec], lsctRandomBytes(32));
       return { pub: bytesToHex(kp.ek), priv: bytesToHex(kp.dk) };
     },
     enc: function (b, kk, pp, fmt) {
@@ -12835,8 +12852,8 @@ function hqcReg(id, name, sec, info) {
       var ek = hexToBytes(String(kk).replace(/\s/g, ''));
       var P = HQC.PARAMS[sec];
       if (ek.length !== 32 + ((P.n + 7) >> 3)) throw new Error('公钥长度不对，应为 ' + (32 + ((P.n + 7) >> 3)) + ' 字节');
-      var m = crypto.getRandomValues(new Uint8Array(P.sec));
-      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var m = lsctRandomBytes(P.sec);
+      var salt = lsctRandomBytes(16);
       var e = HQC.kemEncaps(P, ek, m, salt);
       return bytesOut(e.ct, fmt) + '\n::K::' + bytesOut(e.ss, fmt);
     },
@@ -12844,6 +12861,10 @@ function hqcReg(id, name, sec, info) {
       if (!kk) throw new Error('请在密钥栏填入自己的解封装私钥（Hex）');
       var cHex = String(str).split('::K::')[0].trim();
       var c = bytesIn(cHex, fmt);
+      var P = HQC.PARAMS[sec];
+      var ctWant = ((P.n + 7) >> 3) + ((P.n1 * P.n2 + 7) >> 3) + 16;
+      if (c.length !== ctWant)
+        throw new Error('HQC-' + sec + ' 密文长度不对：应为 ' + ctWant + ' 字节（含 16 字节 salt），实得 ' + c.length);
       var dk = hexToBytes(String(kk).replace(/\s/g, ''));
       return bytesOut(HQC.kemDecaps(HQC.PARAMS[sec], dk, c), fmt);
     } });
@@ -14816,6 +14837,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     throw new Error('当前环境不支持 Web Crypto');
   }
   function rnd(n) {
+    if (typeof lsctRandomBytes === 'function') return lsctRandomBytes(n);
     var c = (typeof globalThis !== 'undefined') ? globalThis.crypto : null;
     if (c && c.getRandomValues) return c.getRandomValues(new Uint8Array(n));
     return new Uint8Array(require('crypto').randomBytes(n));
@@ -14848,6 +14870,14 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
   function utf8d(b) {
     if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(b);
     return Buffer.from(b).toString('utf8');
+  }
+  /* b259: JWK 的 JSON 文本可以 trim；HMAC 共享密钥 / PBES2 口令必须逐字节保留，
+     包括前后空格（与 BIP-39 口令同型）。 */
+  function joseKeyArg(k, label) {
+    var s = String(k == null ? '' : k), t = s.trim();
+    if (t.charAt(0) !== '{') return s;
+    try { return JSON.parse(t); }
+    catch (e) { throw new Error(label + '不是合法 JSON：' + e.message); }
   }
 
   
@@ -14899,7 +14929,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     var x = 0n;
     for (var i = 0; i < em.length; i++) x = (x << 8n) | BigInt(em[i]);
     if (x >= n) throw new Error('PKCS#1 v1.5：填充后数值超过模数');
-    return modPow(x, e, n), b64uFromBi(modPow(x, e, n), k);
+    return b64uFromBi(modPow(x, e, n), k);
   }
   function rsa15DecWithJwk(jwk, cB64u) {
     var n = biFromB64u(jwk.n), d = biFromB64u(jwk.d);
@@ -14980,7 +15010,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     if (A.kind === 'rsapss') {
       
 
-      return subtle().importKey('jwk', rsaPubOf(jwk) && jwk.d ? jwk : rsaPubOf(jwk),
+      return subtle().importKey('jwk', jwk.d ? jwk : rsaPubOf(jwk),
         { name: 'RSA-PSS', hash: A.hash, saltLength: parseInt(alg.slice(2), 10) / 8 }, false, usages);
     }
     if (A.kind === 'ecdsa') {
@@ -15204,6 +15234,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     }
     if (alg.indexOf('PBES2') === 0) {
       var m2 = /^PBES2-(HS(?:256|384|512))\+(A(?:128|192|256)KW)$/.exec(alg);
+      if (!m2) throw new Error('未知 PBES2 变体：' + alg);
       var p2s2 = b64uDec(hdr.p2s), p2c2 = hdr.p2c;
       var dkLen2 = parseInt(m2[2].slice(1, 4), 10) / 8;
       var pw2 = typeof keyJwk === 'string' ? utf8(keyJwk) : b64uDec(keyJwk.k);
@@ -15313,7 +15344,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     return new Uint8Array(require('zlib').inflateRawSync(Buffer.from(b)));
   }
 
-  function buildAad(protectedB64u, unprotected, externalAad) {
+  function buildAad(protectedB64u, externalAad) {
     var s = protectedB64u;
     if (externalAad != null && externalAad.length) s += '.' + b64uEnc(externalAad);
     return utf8(s);
@@ -15351,7 +15382,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
       ? opts.protectedB64u
       : b64uEnc(utf8(JSON.stringify(protectedObj)));
     var extAadE = opts.aad == null ? null : (typeof opts.aad === 'string' ? utf8(opts.aad) : opts.aad);
-    var aad = buildAad(protectedB64u, unprotected, extAadE);
+    var aad = buildAad(protectedB64u, extAadE);
     var iv = opts.iv ? (typeof opts.iv === 'string' ? b64uDec(opts.iv) : opts.iv) : rnd(E.mode === 'gcm' ? 12 : 16);
     var pt = typeof opts.plaintext === 'string' ? utf8(opts.plaintext) : opts.plaintext;
     if (opts.zip === 'DEF') pt = await deflateRaw(pt);
@@ -15376,7 +15407,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     if (!enc) throw new Error('缺少 enc（protected 与 unprotected 中都没有）');
     var hdr = Object.assign({}, protectedObj, unprotected || {}, opts.header || {});
     var extAad = opts.aad == null ? null : (typeof opts.aad === 'string' ? utf8(opts.aad) : opts.aad);
-    var aad = buildAad(protectedB64u, unprotected, extAad);
+    var aad = buildAad(protectedB64u, extAad);
     var cek = await unwrapKey(alg, enc, keyJwk, b64uDec(parts[1]), hdr);
     var E = encSpec(enc);
     if (cek.length !== E.klen) throw new Error(enc + ' 的 CEK 需 ' + E.klen + ' 字节，解出 ' + cek.length);
@@ -15416,9 +15447,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
         var alg = String(p || '').trim() || 'HS256';
         var prot = { alg: alg, typ: 'JWT' };
         var key;
-        var ks = String(k).trim();
-        if (ks.charAt(0) === '{') { try { key = JSON.parse(ks); } catch (e) { throw new Error('密钥不是合法 JSON：' + e.message); } }
-        else key = ks;   
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jwsSign(alg, key, prot, b);
         return r.compact;
       },
@@ -15427,8 +15456,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
         if (parts.length !== 3) throw new Error('JWS compact 必须是 3 段（收到 ' + parts.length + ' 段）');
         var prot = JSON.parse(utf8d(b64uDec(parts[0])));
         var alg = prot.alg || String(p || '').trim() || 'HS256';
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var okSig = await jwsVerify(alg, key, parts[0], parts[1], parts[2], prot.b64 === false ? { b64: false } : {});
         if (!okSig) throw new Error('签名校验失败（内容被篡改或密钥不匹配）');
         return prot.b64 === false ? parts[1] : utf8d(b64uDec(parts[1]));
@@ -15444,14 +15472,12 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
         var spec = String(p || '').trim() || 'A128KW/A128GCM';
         var sp = spec.split('/');
         if (sp.length !== 2) throw new Error('参数格式应为 alg/enc，例如 A128KW/A128GCM');
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jweEncrypt({ alg: sp[0].trim(), enc: sp[1].trim(), key: key, plaintext: b });
         return r.compact;
       },
       dec: async function (s, k, p, fmt) {
-        var ks = String(k).trim(), key;
-        if (ks.charAt(0) === '{') key = JSON.parse(ks); else key = ks;
+        var key = joseKeyArg(k, '密钥 ');
         var r = await jweDecrypt(String(s).trim(), key, {});
         return utf8d(r.plaintext);
       }
@@ -15512,7 +15538,6 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
 
 (function () {
   var P2 = BN_G2, P1 = BN_G1;
-  var INF1 = 'INF';
 
   function u256(v) {
     v = ((v % BN_P) + BN_P) % BN_P;
@@ -15531,10 +15556,17 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
   function g2ToBytes(Q) {
     return concatBytes(concatBytes(u256(Q[0][0]), u256(Q[0][1])), concatBytes(u256(Q[1][0]), u256(Q[1][1])));
   }
+  function g2IsOn(Q) {
+    if (Q === null) return true;
+    var lhs = bn2sub(bn2mul(Q[1], Q[1]), bn2mul(bn2mul(Q[0], Q[0]), Q[0]));
+    return lhs[0] === BN_B2[0] && lhs[1] === BN_B2[1];
+  }
   function g2FromBytes(b) {
     if (b.length !== 128) throw new Error('G2 点需 128 字节');
-    return [[bnFqFromBytes(b.subarray(0, 32)), bnFqFromBytes(b.subarray(32, 64))],
+    var Q = [[bnFqFromBytes(b.subarray(0, 32)), bnFqFromBytes(b.subarray(32, 64))],
             [bnFqFromBytes(b.subarray(64, 96)), bnFqFromBytes(b.subarray(96, 128))]];
+    if (!g2IsOn(Q)) throw new Error('G2 点不在曲线上');
+    return Q;
   }
   
 
@@ -15586,7 +15618,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     return o;
   }
   function frRand() {
-    var b = crypto.getRandomValues(new Uint8Array(32));
+    var b = lsctRandomBytes(32);
     var v = 0n;
     for (var i = 0; i < 32; i++) v = (v << 8n) | BigInt(b[i]);
     return (v % (BN_R - 1n)) + 1n;
@@ -19769,14 +19801,22 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     function parseTriple(p, n, maskB) {
       var parts = String(p || '').split(',');
       if (parts.length < n) throw new Error('参数须形如 ' + (n === 3 ? 'COUNT,BEARER,DIRECTION' : 'COUNT,FRESH,DIRECTION') + '（十六进制）');
-      var a = parseInt(String(parts[0]).trim(), 16);
-      var b = parseInt(String(parts[1]).trim(), 16);
-      var d = parseInt(String(parts[2]).trim(), 16);
-      if (isNaN(a) || isNaN(b) || isNaN(d)) throw new Error('参数须为十六进制数');
-      var len = parts.length > 3 ? parseInt(String(parts[3]).trim(), 10) : 0;
-      
-
-      return [a >>> 0, b & maskB, d & 1, isNaN(len) ? 0 : len];
+      function hx(name, v, max) {
+        var s = String(v).trim();
+        if (!/^[0-9a-fA-F]+$/.test(s))
+          throw new Error('KASUMI 参数 ' + name + ' 需十六进制整数，收到 "' + s + '"');
+        var x = parseInt(s, 16);
+        if (!isFinite(x) || (max !== undefined && x > max))
+          throw new Error('KASUMI 参数 ' + name + ' 超出范围：' + s);
+        return x;
+      }
+      var a = hx('COUNT', parts[0], 0xffffffff);
+      var b = hx('BEARER/FRESH', parts[1], maskB);
+      var d = hx('DIRECTION', parts[2], 1);
+      /* 第 4 段留空 = 按输入长度自动定长；填了就必须是十进制整数，不静默归 0。 */
+      var len = (parts.length > 3 && String(parts[3]).trim() !== '')
+        ? lsctStrictInt(parts[3], 'KASUMI 比特长度', 0, 100000000) : 0;
+      return [a >>> 0, b & maskB, d & 1, len];
     }
     
 
@@ -29392,13 +29432,7 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
   var PVC = (1n << 127n) | (1n << 124n) | (1n << 121n) | (1n << 114n) | 1n;
 
   
-  function hexToBytes(s) {
-    s = (s || '').replace(/[^0-9a-fA-F]/g, '');
-    if (s.length % 2) throw new Error('十六进制长度必须为偶数');
-    var o = new Uint8Array(s.length / 2);
-    for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
-    return o;
-  }
+  /* b259: 删除未被调用的宽松 Hex 解析死入口（会静默删除非法字符）。 */
   function bytesToHex(b) {
     var s = '';
     for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
@@ -31394,7 +31428,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     enc: function (b, k, p, fmt) {
       var pwd = toB(b);
       var salt = G('hexToBytes')(String(k || ''));
-      var iters = parseInt(p, 10); if (isNaN(iters) || iters < 1) iters = 1000;
+      var iters = (p == null || String(p).trim() === '') ? 1000 : lsctStrictInt(p, 'PBKDF1 迭代次数', 1, 1000000);
       if (iters > 1000000) throw new Error('迭代次数过大（上限 100 万）');
       return G('bytesOut')(pbkdf1(pwd, salt, iters, 20), fmt);
     }
@@ -31469,7 +31503,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
   
   function kdf2(secret, salt, label, dkLen) {
     var out = [], c = 1;
-    while (out.length < dkLen && c !== 0) {
+    while (out.length < dkLen) {
       var h = sha1(cat([secret, be32(c), label, salt]));
       for (var i = 0; i < h.length && out.length < dkLen; i++) out.push(h[i]);
       c++;
@@ -31490,8 +31524,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       enc: function (b, k, p, fmt) {
         var secret = toB(b);
         var salt = G('hexToBytes')(String(k || ''));
-        var n = parseInt(p, 10); if (isNaN(n) || n < 1) n = 32;
-        if (n > 1024) throw new Error('输出字节数过大（上限 1024）');
+        var n = (p == null || String(p).trim() === '') ? 32 : lsctStrictInt(p, 'KDF2 输出字节数', 1, 1024);
         return G('bytesOut')(kdf2(secret, salt, new Uint8Array(0), n), fmt);
       }
     });
@@ -31503,8 +31536,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       enc: function (b, k, p, fmt) {
         var secret = toB(b);
         var salt = G('hexToBytes')(String(k || ''));
-        var n = parseInt(p, 10); if (isNaN(n) || n < 1) n = 20;
-        if (n > 20) throw new Error('KDF1-SHA1 最多输出 20 字节');
+        var n = (p == null || String(p).trim() === '') ? 20 : lsctStrictInt(p, 'KDF1 输出字节数', 1, 20);
         return G('bytesOut')(kdf1(secret, salt, new Uint8Array(0), n), fmt);
       }
     });
@@ -32285,10 +32317,11 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     enc: function (b, k, p, fmt) {
       var pass = inB(b);
       var salt = hexToB(k);
-      var a = String(p || '12,32').split(',');
-      var rounds = parseInt(a[0], 10), n = parseInt(a[1], 10);
-      if (isNaN(rounds) || rounds < 1) rounds = 12;
-      if (isNaN(n) || n < 1) n = 32;
+      var a = String(p == null || String(p).trim() === '' ? '12,32' : p).split(',');
+      var rounds = (a[0] == null || String(a[0]).trim() === '') ? 12
+        : lsctStrictInt(a[0], 'bcrypt-pbkdf 轮数', 1, 10000);
+      var n = (a[1] == null || String(a[1]).trim() === '') ? 32
+        : lsctStrictInt(a[1], 'bcrypt-pbkdf 输出字节数', 1, 1024);
       return out(bcryptPbkdf(pass, salt, rounds, n), fmt);
     }
   });
@@ -32343,8 +32376,9 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       var a = String(k || '').split(','); if (a.length < 2) throw new Error('密钥栏需填 E,N（Hex，逗号分隔）');
       var E = hexToBig(a[0]), N = hexToBig(a[1]);
       var pa = String(p || 'kdf1,SHA-1,128').split(',');
-      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim(), L = parseInt(pa[2], 10);
-      if (isNaN(L) || L < 1) L = 128;
+      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim();
+      var L = (pa[2] == null || String(pa[2]).trim() === '') ? 128
+        : lsctStrictInt(pa[2], 'RSA-KEM 输出字节数', 1, 1024);
       var s = String(b === undefined || b === null ? '' : b).replace(/\s/g, '');
       var R = hexToBig(s);
       if (R >= N) throw new Error('R 必须小于 N');
@@ -32370,10 +32404,11 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       while (r1 !== 0n) { q = r0 / r1; tmp = r0 - q * r1; r0 = r1; r1 = tmp; tmp = t0 - q * t1; t0 = t1; t1 = tmp; }
       D = ((t0 % phi) + phi) % phi;
       var pa = String(p || 'kdf1,SHA-1,128').split(',');
-      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim(), L = parseInt(pa[2], 10);
-      if (isNaN(L) || L < 1) L = 128;
+      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim();
+      var L = (pa[2] == null || String(pa[2]).trim() === '') ? 128
+        : lsctStrictInt(pa[2], 'RSA-KEM 输出字节数', 1, 1024);
       var c0b = hexToB(b);
-      var R = modPow(BigInt('0x' + (function (x) { var h = ''; for (var i = 0; i < x.length; i++) { var c = x[i].toString(16); h += c.length < 2 ? '0' + c : c; } return h; })(c0b)), D, N);
+      var R = modPow(hexToBig(bytesToHex(c0b)), D, N);
       var nb = Math.ceil(N.toString(16).length / 2); nb = nb % 2 ? nb + 1 : nb;
       var rhexx = R.toString(16); while (rhexx.length < nb * 2) rhexx = '0' + rhexx;
       var K = kdf(kind, hash, hexToB(rhexx), L);
@@ -54688,7 +54723,7 @@ function cofbDec(k,n,a,ct){
         } else if (m.t === 'answer') {
           slot.pc.setRemoteDescription(m.sdp);
         } else if (m.t === 'ice' && m.c) {
-          slot.pc.addIceCandidate(m.c).catch(function () {});
+          slot.pc.addIceCandidate(m.c).catch(function (e) { console.warn('[CGGMP21 webrtc] addIceCandidate 失败：' + (e && e.message || e)); });
         }
       });
       if (ws && ws.addEventListener) {
@@ -54729,7 +54764,6 @@ function cofbDec(k,n,a,ct){
       var by = opts.multi ? [] : {}, seen = {};
       for (i = 0; i < take.length; i++) {
         var x = take[i];
-        if (x.sid !== sid) abort('collect', x.party, 'sid 不匹配（会话隔离）');
         var d = sha(canon(x.payload));
         if (x.digest !== d) abort('collect', x.party, '消息摘要不匹配（传输中被篡改）');
         if (!opts.multi && seen[x.party] && seen[x.party] !== d)
@@ -54892,11 +54926,11 @@ function cofbDec(k,n,a,ct){
           if (m.to !== p.id) return;
           var pk = pkFrom({ pkN: m.pkN });
           var vA = AF.verify(m.pfAff, pk, m.rp, sid);
-          if (!vA.ok) abort(tag, id, 'Π^aff-g 验证失败：' + vA.why.join('；'));
+          if (!vA.ok) abort(tag, m.from, 'Π^aff-g 验证失败：' + vA.why.join('；'));
           var vD = DC.verify(m.pfDec, pk, m.rp, sid);
-          if (!vD.ok) abort(tag, id, 'Π^dec 验证失败：' + vD.why.join('；'));
-          if (m.pfDec.C !== m.pfAff.Y) abort(tag, id, 'Π^dec 密文与 Π^aff-g 的 Y 不同源');
-          if (m.pfAff.C !== m.cA) abort(tag, id, 'Π^aff-g 输入密文与 Π^enc 密文不一致');
+          if (!vD.ok) abort(tag, m.from, 'Π^dec 验证失败：' + vD.why.join('；'));
+          if (m.pfDec.C !== m.pfAff.Y) abort(tag, m.from, 'Π^dec 密文与 Π^aff-g 的 Y 不同源');
+          if (m.pfAff.C !== m.cA) abort(tag, m.from, 'Π^aff-g 输入密文与 Π^enc 密文不一致');
           var alpha = gg20Dec(p.pk, m.pfAff.D) % q;
           sigmaOf(p, alpha);
           st.mtaround++;

@@ -25,7 +25,7 @@
  * ============================================================ */
 
 var HPKE_INFO = 'crypto-toolbox:ecdh-hkdf-aead:v1';
-function hpkeRand(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+function hpkeRand(n) { return lsctRandomBytes(n); }
 
 function hpkeGen() {
   var sk = hpkeRand(32);

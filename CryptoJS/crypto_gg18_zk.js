@@ -25,7 +25,6 @@
  * ============================================================ */
 
 (function () {
-  var GG18ZK_HAS_BIGINT = (typeof BigInt !== 'undefined');
 
   
   var GG18_Q = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -59,7 +58,7 @@
   }
   function ggRandBits(bits) {
     var nb = Math.ceil(bits / 8) + 8;
-    var b = crypto.getRandomValues(new Uint8Array(nb));
+    var b = lsctRandomBytes(nb);
     var v = 0n;
     for (var i = 0; i < b.length; i++) v = (v << 8n) | BigInt(b[i]);
     return v % (1n << BigInt(bits));
@@ -260,12 +259,11 @@
       var pf = gg18RangeProve(secret, rho, pk, rp, l, eps);
       var o = gg18ToObj({
         scheme: 'GG18/CGGMP21 Π^enc（Paillier 明文在范围内）',
-        params: { bits: bits, l: l, eps: eps, rho: rho },
+        params: { bits: bits, l: l, eps: eps, rho: rho.toString() },
         N: pk.n, Nhat: rp.N, s: rp.s, t: rp.t,
         K: pf.K, S: pf.S, A: pf.A, C: pf.C,
         z1: pf.z1, z2: pf.z2, z3: pf.z3, e: pf.e
       });
-      o.params = { bits: bits, l: l, eps: eps, rho: rho.toString() };
       var lines = [
         '══ GG18 Π^enc 范围证明 ══',
         '参数：Paillier ' + bits + ' 位，ℓ=' + l + '，ε=' + eps,
@@ -312,7 +310,8 @@
       for (var i = 0; i < need.length; i++) {
         if (typeof o[need[i]] === 'undefined') throw new Error('证明缺少字段：' + need[i]);
       }
-      var pr = o.params;
+      var pr = lsctZkParams(o.params, { bits: [512, 2048], l: [1, 2048], eps: [1, 4096] }, 'Π^enc params');
+      if (pr.eps <= Math.max(pr.l, 256)) throw new Error('Π^enc params 的 ε 必须大于 ℓ 与 256');
       var bits = pr.bits, l = pr.l, eps = pr.eps;
       var pk = { n: gg18ParseBig(o.N, 'N'), bits: bits };
       pk.n2 = pk.n * pk.n;

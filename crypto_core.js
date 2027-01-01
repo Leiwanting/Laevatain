@@ -4500,6 +4500,33 @@ s = t;
 try { return bytesIn(s, f); }
 catch (e) { throw new Error(what + '不是合法的 ' + f + ' 编码：' + e.message); }
 }
+/* b259: 严格十进制整数解析。禁止 parseInt 吞尾随垃圾、非法值静默回落默认值。
+   留空走默认值是明确契约，非法值一律抛错。 */
+function lsctStrictInt(v, name, min, max) {
+var s = String(v == null ? '' : v).trim();
+if (!/^\d+$/.test(s)) throw new Error(name + ' 需十进制整数，收到 "' + s + '"');
+var n = Number(s);
+if (!isFinite(n) || n < min || n > max)
+throw new Error(name + ' 需在 ' + min + '..' + max + ' 之间，收到 ' + s);
+return n;
+}
+/* b259: ZK 证明 JSON 的 params 严格校验。来自可篡改 JSON 的位数/统计参数先过此闸，
+   禁止巨大 BigInt 移位卡死，禁止静默回落默认值。def: { 名: [最小, 最大] } */
+function lsctZkParams(pr, def, label) {
+var what = label || '证明 params';
+if (!pr || typeof pr !== 'object') throw new Error(what + ' 缺失或不是对象');
+var out = {};
+for (var k in def) {
+if (!Object.prototype.hasOwnProperty.call(def, k)) continue;
+var v = pr[k], d = def[k];
+if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v)
+throw new Error(what + ' 的 ' + k + ' 需整数，收到 ' + String(v));
+if (v < d[0] || v > d[1])
+throw new Error(what + ' 的 ' + k + ' 越界（' + d[0] + '..' + d[1] + '），收到 ' + v);
+out[k] = v;
+}
+return out;
+}
 
 function xtsMulAlpha(t) {
 var cin = 0;

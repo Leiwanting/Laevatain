@@ -109,8 +109,9 @@
     var out = { ok: false, why: [], checks: {} };
     var A = pf.A, Nc = pf.Nc, B = pf.B, E = pf.E, X = pf.X, Y = pf.Y, H = pf.H;
 
+    /* b259: Z / U 是 BigInt 标量，合法 0n 不能被 !! 误判为「分量缺失」。 */
     var fmtOk = !!(A && Nc && B && E && E.L && E.M && X && Y && H) &&
-      !!pf.Z && !!pf.U;
+      pf.Z !== undefined && pf.Z !== null && pf.U !== undefined && pf.U !== null;
     out.checks.format = fmtOk;
     if (!fmtOk) { out.why.push('证明分量缺失或为零'); return out; }
 
@@ -220,11 +221,13 @@
         var cv = curveOf(ELG2_CURVE);
         if (o.curve) {
           var want = String(o.curve);
-          var CC = G0.CURVES || {};
-          for (var k in CC) {
-            if (!Object.prototype.hasOwnProperty.call(CC, k)) continue;
-            if (CC[k] && CC[k].name === want) { cv = CC[k]; break; }
+          var CC = G0.CURVES || {}, found = null;
+          for (var ck in CC) {
+            if (!Object.prototype.hasOwnProperty.call(CC, ck)) continue;
+            if (CC[ck] && CC[ck].name === want) { found = CC[ck]; break; }
           }
+          if (!found) throw new Error('未知曲线：' + want + '（可选 k1/p256/p384/p521/sm2）');
+          cv = found;
         }
         var pf = elg2ParseObj(cv, o);
         var r = elg2Verify(cv, pf);

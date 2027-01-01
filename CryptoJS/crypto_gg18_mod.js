@@ -65,7 +65,6 @@
     for (var t = 0; t < 8000; t++) {
       
       var c = ZK().randBits(bits) | (1n << BigInt(bits - 1)) | 3n;
-      if ((c & 3n) !== 3n) continue;
       if (ZK().isPrime(c, 12)) return c;
     }
     throw new Error('Blum 素数生成失败（已尝试 8000 次）');
@@ -152,6 +151,15 @@
     var Z = ZK();
     var out = { ok: false, why: [], checks: {} };
 
+    /* b259: 轮数来自可篡改 JSON 的 responses 长度，必须强制统计安全下限，
+       否则截短 responses 可静默降低安全参数且仍显示「证明有效」。 */
+    var roundsOk = Number.isInteger(pf.rounds) && pf.rounds >= 8 && pf.rounds <= 256;
+    out.checks.rounds = roundsOk;
+    if (!roundsOk) {
+      out.why.push('轮数不足或非法（至少 8，上限 256）');
+      return out;
+    }
+
     var nOdd = (N > 0n) && ((N & 1n) === 1n);
     out.checks.oddN = nOdd;
     if (!nOdd) out.why.push('N 不是正奇数');
@@ -191,7 +199,7 @@
     out.checks.format = fmtOk;
     if (!fmtOk) out.why.push('响应分量越界或轮数不足');
 
-    out.ok = nOdd && notPrime && wInRange && jOk && zOk && xOk && fmtOk;
+    out.ok = roundsOk && nOdd && notPrime && wInRange && jOk && zOk && xOk && fmtOk;
     return out;
   }
 

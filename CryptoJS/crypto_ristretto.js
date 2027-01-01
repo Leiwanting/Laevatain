@@ -182,4 +182,19 @@ reg({ id: 'ristretto255', name: 'Ristretto255 群运算', group: '椭圆曲线�
     return '合法且规范的 Ristretto255 点\n  x = 0x' + aff[0].toString(16) + '\n  y = 0x' + aff[1].toString(16);
   } });
 
-reg({ id: 'ristretto255-dh', name: 'Ristretto255 密钥协商', group: '非对称加密', key: tr
+reg({ id: 'ristretto255-dh', name: 'Ristretto255 密钥协商', group: '非对称加密', key: true, param: true,
+  keyLabel: '己方标量 a（Hex 或任意字符串）',
+  paramLabel: '对方 Ristretto255 公钥（64 位 Hex）',
+  info: 'Ristretto255 上的 Diffie-Hellman：己方标量 a × 对方点 Q = 共享点。相比 X25519 无需"清除余因子"步骤，因为 Ristretto255 本身就是素数阶群。加密与解密同一操作。',
+  enc: function (b, k, p, fmt) {
+    var a = ristParseScalar(k);
+    if (!p || !String(p).trim()) throw new Error('请在参数栏填入对方公钥（64 位 Hex）');
+    var Q = ristToAffine(ristParsePoint(p));
+    return bytesOut(ristEncodeAffine(edMulFast(Q, a)), fmt);
+  },
+  dec: function (b, k, p, fmt) {
+    var a = ristParseScalar(k);
+    if (!p || !String(p).trim()) throw new Error('请在参数栏填入对方公钥（64 位 Hex）');
+    var Q = ristToAffine(ristParsePoint(p));
+    return bytesOut(ristEncodeAffine(edMulFast(Q, a)), fmt);
+  } });

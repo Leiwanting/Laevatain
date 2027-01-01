@@ -1,0 +1,169 @@
+{
+ "meta": {
+  "trivium": "eSTREAM 官方 KAT（Set 1 / Set 6 vector#0，各 64 字节密钥流），逐字节通过",
+  "hc128": "Crypto++ TestVectors/hc128.txt（由 eSTREAM hc-128.c 参考实现生成）官方向量 5 组，逐字节通过",
+  "lightmac": "LsCT 参数化 LightMAC 结构（AES-128 / 12 字节块 / 4 字节索引 / 双密钥），独立 Python 裁判逐字节对拍；非 ISO/IEC 29192-6 官方 KAT",
+  "jcs": "RFC 8785 §3.2.2 排序测试数据与 §3.2.3 期望 hex，官方测试数据",
+  "asn1-der": "独立 Python DER 解析器交叉对拍；只读结构解析，非加密原语",
+  "stream-chain": "age v1.2.1 官方 internal/stream/stream.go 分块与 nonce 规则；Python cryptography ChaCha20Poly1305 独立裁判，非 LWC 官方 KAT",
+  "gift-cofb": "NIST LWC 官方 7 条 KAT 已留档于 模式H_GIFT-COFB_KAT.md；COFB §2.5 完整伪代码未取全，本批不接线"
+ },
+ "data": {
+  "trivium": [
+   {
+    "name": "eSTREAM Set1 #0",
+    "key": "80000000000000000000",
+    "iv": "00000000000000000000",
+    "ks": "38eb86ff730d7a9caf8df13a4420540dbb7b651464c87501552041c249f29a64d2fbf515610921ebe06c8f92cecf7f8098ff20cccc6a62b97be8ef7454fc80f9"
+   },
+   {
+    "name": "eSTREAM Set6 #0",
+    "key": "0053a6f94c9ff24598eb",
+    "iv": "0d74db42a91077de45ac",
+    "ks": "f4cd954a717f26a7d6930830c4e7cf0819f80e03f25f342c64adc66aba7f8a8e6eaa49f23632ae3cd41a7bd290a0132f81c6d4043b6e397d7388f3a03b5fe358"
+   }
+  ],
+  "hc128": [
+   {
+    "key": "2923be84e16cd6ae529049f1f1bbe9eb",
+    "iv": "b3a6db3c870c3e99245e0d1c06b747de",
+    "pt": "b3",
+    "ct": "1f",
+    "ks": "ac"
+   },
+   {
+    "key": "124dc843bb8ba61f035a7d0938251f5d",
+    "iv": "d4cbfc96f5453b130d890a1cdbae3220",
+    "pt": "9a50",
+    "ct": "3a27",
+    "ks": "a077"
+   },
+   {
+    "key": "ee407836fd124932f69e7d49dcad4f14",
+    "iv": "f2444066d06bc430b7323ba122f62291",
+    "pt": "9de18b",
+    "ct": "cd261d",
+    "ks": "50c796"
+   },
+   {
+    "key": "1fdab0ca9902b9729d492c807ec599d5",
+    "iv": "e980b2eac9cc53bf67d6bf14d67e2ddc",
+    "pt": "8e6683ef",
+    "ct": "60f109d3",
+    "ks": "ee978a3c"
+   },
+   {
+    "key": "d0576876fa16bb11adae248879fe52db",
+    "iv": "2543e53cf445d3d828ce0bf5c560593d",
+    "pt": "97278a59762dd0c2",
+    "ct": "ab56d21fc9ba82d2",
+    "ks": "3c715846bf975210"
+   }
+  ],
+  "lightmac": [
+   {
+    "key": "000102030405060708090a0b0c0d0e0f",
+    "pt": "",
+    "tag": "2c295931965e6b4ecb47d8aeaddda2ad",
+    "taglen": 16
+   },
+   {
+    "key": "000102030405060708090a0b0c0d0e0f",
+    "pt": "68656c6c6f",
+    "tag": "27b4d4a006e576b54174d134f63cfa32",
+    "taglen": 16
+   },
+   {
+    "key": "000102030405060708090a0b0c0d0e0f",
+    "pt": "000102030405060708090a0b0c0d0e0f1011121314151617",
+    "tag": "9ed148830ba299ff",
+    "taglen": 8
+   },
+   {
+    "key": "000102030405060708090a0b0c0d0e0f",
+    "pt": "4c734354204c696768744d4143207465737420766563746f72",
+    "tag": "922ba48b5e0664dbbc18b44b0d92e205",
+    "taglen": 16
+   },
+   {
+    "key": "000102030405060708090a0b0c0d0e0f",
+    "pt": "000102030405060708090a0b0c",
+    "tag": "7e6193b617417a01a4f3fdf8565b5e04",
+    "taglen": 16
+   }
+  ],
+  "jcs": {
+   "sample": "{\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\",\"literals\":[null,true,false]}",
+   "expect": "7b226c69746572616c73223a5b6e756c6c2c747275652c66616c73655d2c226e756d62657273223a5b3333333333333333332e333333333333332c31652b33302c342e352c302e3030322c31652d32375d2c22737472696e67223a22e282ac245c75303030665c6e4127425c225c5c5c5c5c222f227d",
+   "sort_input": {
+    "€": "Euro Sign",
+    "\r": "Carriage Return",
+    "דּ": "Hebrew Letter Dalet With Dagesh",
+    "1": "One",
+    "😀": "Emoji: Grinning Face",
+    "": "Control",
+    "ö": "Latin Small Letter O With Diaeresis"
+   },
+   "sort_expect": [
+    "Carriage Return",
+    "One",
+    "Control",
+    "Latin Small Letter O With Diaeresis",
+    "Euro Sign",
+    "Emoji: Grinning Face",
+    "Hebrew Letter Dalet With Dagesh"
+   ]
+  },
+  "asn1der": [
+   {
+    "der": "30050201020400",
+    "text": "[SEQUENCE] len=5\n  [INTEGER] 2\n  [OCTET STRING] "
+   },
+   {
+    "der": "300b06092a864886f70d01010b",
+    "text": "[SEQUENCE] len=11\n  [OID] 1.2.840.113549.1.1.11"
+   },
+   {
+    "der": "3010020100300b0609608648016503040201",
+    "text": "[SEQUENCE] len=16\n  [INTEGER] 0\n  [SEQUENCE] len=11\n    [OID] 2.16.840.1.101.3.4.2.1"
+   },
+   {
+    "der": "300f020103040548656c6c6f0101ff0500",
+    "text": "[SEQUENCE] len=15\n  [INTEGER] 3\n  [OCTET STRING] 48656c6c6f\n  [BOOLEAN] true\n  [NULL]"
+   }
+  ],
+  "stream": [
+   {
+    "chunk": 64,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pt": "",
+    "ct": "fa0e145e8775eb78c274755606de74fb"
+   },
+   {
+    "chunk": 64,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pt": "00",
+    "ct": "69ebaa8b76baebabdc101010e6bb56196e"
+   },
+   {
+    "chunk": 64,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324",
+    "ct": "695d7eda350fbe7d25787424bf19191d00e02d53daa4ea625d23af3335f38115f30cce2997b1da5e06d6ac8095c9cd05cf11e316b6"
+   },
+   {
+    "chunk": 64,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pt": "4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+    "ct": "59f90370eca7e79052201d20ee020f66b9f0b2b4a0ec1a1dadb9bd536b74341d3349492c90af7d1cdcc01965254f417ddae1b71f9f1c188f4c6b0b3e70d41b8cd198f525a67d422d6ffe9f8474be01fd400243eb9801250d9e3ced5acf456e5397c9680f7795cd0bd6b5cbf2bb7c38bd132cbba3bb8872225f1b7a8310f4b04b427ec7fe294914fb77b844a9f73d8ecd883926b243fe64e98396ad90b047c263"
+   },
+   {
+    "chunk": 65536,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pt": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bc",
+    "ct_head": "1bb25329b2c08be528231531f81d2b4b8bcb727d6e3bc6f8474a45d2edfba08091e2f9952ee8314986a3711453304570c8fa9736b12b244a86b8d3df963bef718138fc0478ac7f2197a583ff3e905717",
+    "ct_len": 131104
+   }
+  ]
+ }
+}

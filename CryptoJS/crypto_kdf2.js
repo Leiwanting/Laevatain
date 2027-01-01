@@ -57,7 +57,7 @@
     enc: function (b, k, p, fmt) {
       var pwd = toB(b);
       var salt = G('hexToBytes')(String(k || ''));
-      var iters = parseInt(p, 10); if (isNaN(iters) || iters < 1) iters = 1000;
+      var iters = (p == null || String(p).trim() === '') ? 1000 : lsctStrictInt(p, 'PBKDF1 迭代次数', 1, 1000000);
       if (iters > 1000000) throw new Error('迭代次数过大（上限 100 万）');
       return G('bytesOut')(pbkdf1(pwd, salt, iters, 20), fmt);
     }
@@ -132,7 +132,7 @@
   
   function kdf2(secret, salt, label, dkLen) {
     var out = [], c = 1;
-    while (out.length < dkLen && c !== 0) {
+    while (out.length < dkLen) {
       var h = sha1(cat([secret, be32(c), label, salt]));
       for (var i = 0; i < h.length && out.length < dkLen; i++) out.push(h[i]);
       c++;
@@ -153,8 +153,7 @@
       enc: function (b, k, p, fmt) {
         var secret = toB(b);
         var salt = G('hexToBytes')(String(k || ''));
-        var n = parseInt(p, 10); if (isNaN(n) || n < 1) n = 32;
-        if (n > 1024) throw new Error('输出字节数过大（上限 1024）');
+        var n = (p == null || String(p).trim() === '') ? 32 : lsctStrictInt(p, 'KDF2 输出字节数', 1, 1024);
         return G('bytesOut')(kdf2(secret, salt, new Uint8Array(0), n), fmt);
       }
     });
@@ -166,8 +165,7 @@
       enc: function (b, k, p, fmt) {
         var secret = toB(b);
         var salt = G('hexToBytes')(String(k || ''));
-        var n = parseInt(p, 10); if (isNaN(n) || n < 1) n = 20;
-        if (n > 20) throw new Error('KDF1-SHA1 最多输出 20 字节');
+        var n = (p == null || String(p).trim() === '') ? 20 : lsctStrictInt(p, 'KDF1 输出字节数', 1, 20);
         return G('bytesOut')(kdf1(secret, salt, new Uint8Array(0), n), fmt);
       }
     });

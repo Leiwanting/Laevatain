@@ -191,10 +191,11 @@
     enc: function (b, k, p, fmt) {
       var pass = inB(b);
       var salt = hexToB(k);
-      var a = String(p || '12,32').split(',');
-      var rounds = parseInt(a[0], 10), n = parseInt(a[1], 10);
-      if (isNaN(rounds) || rounds < 1) rounds = 12;
-      if (isNaN(n) || n < 1) n = 32;
+      var a = String(p == null || String(p).trim() === '' ? '12,32' : p).split(',');
+      var rounds = (a[0] == null || String(a[0]).trim() === '') ? 12
+        : lsctStrictInt(a[0], 'bcrypt-pbkdf 轮数', 1, 10000);
+      var n = (a[1] == null || String(a[1]).trim() === '') ? 32
+        : lsctStrictInt(a[1], 'bcrypt-pbkdf 输出字节数', 1, 1024);
       return out(bcryptPbkdf(pass, salt, rounds, n), fmt);
     }
   });
@@ -249,8 +250,9 @@
       var a = String(k || '').split(','); if (a.length < 2) throw new Error('密钥栏需填 E,N（Hex，逗号分隔）');
       var E = hexToBig(a[0]), N = hexToBig(a[1]);
       var pa = String(p || 'kdf1,SHA-1,128').split(',');
-      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim(), L = parseInt(pa[2], 10);
-      if (isNaN(L) || L < 1) L = 128;
+      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim();
+      var L = (pa[2] == null || String(pa[2]).trim() === '') ? 128
+        : lsctStrictInt(pa[2], 'RSA-KEM 输出字节数', 1, 1024);
       var s = String(b === undefined || b === null ? '' : b).replace(/\s/g, '');
       var R = hexToBig(s);
       if (R >= N) throw new Error('R 必须小于 N');
@@ -276,10 +278,11 @@
       while (r1 !== 0n) { q = r0 / r1; tmp = r0 - q * r1; r0 = r1; r1 = tmp; tmp = t0 - q * t1; t0 = t1; t1 = tmp; }
       D = ((t0 % phi) + phi) % phi;
       var pa = String(p || 'kdf1,SHA-1,128').split(',');
-      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim(), L = parseInt(pa[2], 10);
-      if (isNaN(L) || L < 1) L = 128;
+      var kind = (pa[0] || 'kdf1').trim(), hash = (pa[1] || 'SHA-1').trim();
+      var L = (pa[2] == null || String(pa[2]).trim() === '') ? 128
+        : lsctStrictInt(pa[2], 'RSA-KEM 输出字节数', 1, 1024);
       var c0b = hexToB(b);
-      var R = modPow(BigInt('0x' + (function (x) { var h = ''; for (var i = 0; i < x.length; i++) { var c = x[i].toString(16); h += c.length < 2 ? '0' + c : c; } return h; })(c0b)), D, N);
+      var R = modPow(hexToBig(bytesToHex(c0b)), D, N);
       var nb = Math.ceil(N.toString(16).length / 2); nb = nb % 2 ? nb + 1 : nb;
       var rhexx = R.toString(16); while (rhexx.length < nb * 2) rhexx = '0' + rhexx;
       var K = kdf(kind, hash, hexToB(rhexx), L);
