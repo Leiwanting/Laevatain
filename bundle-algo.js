@@ -14895,7 +14895,7 @@ hqcReg('hqc256', 'HQC-256（后量子 KEM）', 256,
     return b64uEnc(b);
   }
   function modPow(base, exp, mod) {
-    var r = 1n; base = base % mod; exp = exp;
+    var r = 1n; base = base % mod;
     while (exp > 0n) {
       if (exp & 1n) r = (r * base) % mod;
       base = (base * base) % mod;
@@ -28155,7 +28155,7 @@ for (var _fpi = 0; _fpi < FRODO_PARAMS.length; _fpi++) makeFrodo(FRODO_PARAMS[_f
       FGBYTES: FGB, RMBYTES: RMB,
       keypair: keypair, encaps: encaps, decaps: decaps,
       owcpaKeypair: owcpaKeypair, owcpaEnc: owcpaEnc, owcpaDec: owcpaDec,
-      sampleRm: sampleRm, sampleFg: sampleFg, RMBYTES: RMB, IIDB: IIDB
+      sampleRm: sampleRm, sampleFg: sampleFg, IIDB: IIDB
     };
   }
 
@@ -44066,7 +44066,6 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     keygen: M.mayoKeypairCompact,
     verify: M.mayoVerify,
     sign: S3.mayoSign,
-    decode: M.decode,
     encode: M.encode
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -46628,8 +46627,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
       case 38: case 124: // & |
         if (!features.bitwiseOperators)
           break;
-
-        
+        // falls through
       case 42: case 94: case 37: case 44: case 123: case 125:
       case 93: case 40: case 41: case 59: case 35: case 45:
       case 43: // * ^ % , { } ] ( ) ; # - +
@@ -50474,7 +50472,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     while ((z = rx.exec(src))) if (!inAny(h, z.index, z.index + 2)) x.push([z.index, z.index + 2]);
     return { h: h, q1: q1, q2: q2, x: x, hd: hd };
   }
-  function shTransform(src, v) {
+  var shTransform = function (src, v) {
     var C = shContext(src), e = [], m, m2, hx, k, a, b;
     if (v === 'noop') {
       var lines = src.split('\n'), out = [], off = 0;
@@ -50515,7 +50513,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
       }
     }
     return editsApply(src, e);
-  }
+  };
 
   
   function readUleb(b, p) {

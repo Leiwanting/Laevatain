@@ -543,7 +543,7 @@
       FGBYTES: FGB, RMBYTES: RMB,
       keypair: keypair, encaps: encaps, decaps: decaps,
       owcpaKeypair: owcpaKeypair, owcpaEnc: owcpaEnc, owcpaDec: owcpaDec,
-      sampleRm: sampleRm, sampleFg: sampleFg, RMBYTES: RMB, IIDB: IIDB
+      sampleRm: sampleRm, sampleFg: sampleFg, IIDB: IIDB
     };
   }
 

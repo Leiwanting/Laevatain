@@ -2664,7 +2664,7 @@ var els = {
   kdfHash: $('kdfHash'), kdfHashField: $('kdfHashField'), kdfIterLabel: $('kdfIterLabel'),
   aadField: $('aadField'), tagLenField: $('tagLenField'), etm: $('etm'), etmField: $('etmField'),
   output: $('output'), ivInfoBox: $('ivInfoBox'), ivInfoLabel: $('ivInfoLabel'), ivInfoValue: $('ivInfoValue'),
-  btnCopyIV: $('btnCopyIV'), btnCopy: $('btnCopy'), btnDownload: $('btnDownload'), msg: $('msg')
+  btnCopyIV: $('btnCopyIV'), btnCopy: $('btnCopy'), msg: $('msg')
 };
 var pendingFile = null;
 var busy = false;

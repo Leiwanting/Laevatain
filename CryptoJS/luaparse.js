@@ -800,8 +800,7 @@
       case 38: case 124: // & |
         if (!features.bitwiseOperators)
           break;
-
-        
+        // falls through
       case 42: case 94: case 37: case 44: case 123: case 125:
       case 93: case 40: case 41: case 59: case 35: case 45:
       case 43: // * ^ % , { } ] ( ) ; # - +

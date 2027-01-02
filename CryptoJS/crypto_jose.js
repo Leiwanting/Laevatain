@@ -91,7 +91,7 @@
     return b64uEnc(b);
   }
   function modPow(base, exp, mod) {
-    var r = 1n; base = base % mod; exp = exp;
+    var r = 1n; base = base % mod;
     while (exp > 0n) {
       if (exp & 1n) r = (r * base) % mod;
       base = (base * base) % mod;

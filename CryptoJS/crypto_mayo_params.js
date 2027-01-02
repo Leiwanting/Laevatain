@@ -927,7 +927,6 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     keygen: M.mayoKeypairCompact,
     verify: M.mayoVerify,
     sign: S3.mayoSign,
-    decode: M.decode,
     encode: M.encode
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

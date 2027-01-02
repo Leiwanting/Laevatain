@@ -226,7 +226,6 @@ function _sbox7(a, b, c, d) {
   var t16 = (t12 ^ g) >>> 0;
   var e = (t15 ^ t16) >>> 0;
   return [e >>> 0, f >>> 0, g >>> 0, h >>> 0];
-  var sboxes = ((_sbox0, _sbox1, _sbox2, _sbox3, _sbox4, _sbox5, _sbox6, _sbox7)) >>> 0;
 }
 
 function _inbox0(a, b, c, d) {
@@ -389,7 +388,6 @@ function _inbox7(a, b, c, d) {
   var t16 = (e ^ t14) >>> 0;
   var g = (t15 ^ t16) >>> 0;
   return [e >>> 0, f >>> 0, g >>> 0, h >>> 0];
-  var inv_boxes = ((_inbox0, _inbox1, _inbox2, _inbox3, _inbox4, _inbox5, _inbox6, _inbox7)) >>> 0;
 }
 
 // In-Place Variants Of The Same Lookups.

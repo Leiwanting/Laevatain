@@ -4434,7 +4434,7 @@ while (carry) { digits.push(carry & 255); carry >>= 8; }
 }
 var out = new Uint8Array(zeros + digits.length);
 for (var i = 0; i < digits.length; i++) out[zeros + i] = digits[digits.length - 1 - i];
-return out;return out;
+return out;
 }
 
 function bytesToAscii85(bytes) {
@@ -5689,17 +5689,6 @@ function ariaRoundInto(x, ek, which, o) {
 
 function ariaFO(x){return ariaA(ariaSL(x,1));}
 function ariaFE(x){return ariaA(ariaSL(x,2));}
-var ARIA_ROT=[19,31,67,97,109];
-function ariaRoundKeys(W,nRounds){
-  var ek=[],nk=nRounds+1;
-  for(var i=0;i<nk;i++){
-    var g=Math.floor(i/4), j=i%4;
-    var r=(g<4)?ARIA_ROT[g]:ARIA_ROT[4];
-    ek.push(ariaXor(W[j],ariaRotR(W[(j+1)%4],r)));
-  }
-  return ek;
-}
-
 function ariaKeySchedule(keyBytes){
   var KL=new Uint8Array(16),KR=new Uint8Array(16);
   KL.set(keyBytes.subarray(0,Math.min(16,keyBytes.length)),0);
@@ -6204,7 +6193,6 @@ function ff1DecryptText(text, keyBytes, tweakBytes, radix) {
 reg({ id:'ff1', name:'FF1 格式保留加密', group:'对称加密', key:true, param:true,
   keyLabel:'密钥（口令，走当前 KDF 派生 AES-256 密钥）',
   paramLabel:'radix（进制，默认 10；36 表示 0-9a-z）',
-  param:true,
   info:'FF1（NIST SP 800-38G）：格式保留加密，密文与明文【同长度、同字符集】。' +
        '16 位卡号加密后仍是 16 位数字，适合无法改动字段类型的遗留系统。' +
        '已通过 NIST 官方样本验证（AES-128/192，radix 10 与 36，含带 tweak 的样本）。' +

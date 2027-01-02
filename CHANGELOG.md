@@ -31,6 +31,42 @@
 | b257 | 4.8.11 | CryptoJS 全目录输入语义收口、清理尾巴与半成品交付补全 |
 | b258 | 4.8.12 | CryptoJS 通读前 50 文件：静默降级与非法参数收口 |
 | b259 | 4.8.13 | CryptoJS 通读第 6–7 批（51–70）：输入契约与边界收口 |
+| b260 | 4.8.14 | Auto Deno Lint 16 项清零（重复键 / 死代码 / 自赋值等） |
+
+---
+
+# b260 · Auto Deno Lint 16 项清零：重复键、死代码与声明修正（2027-01-02，635 → 635）
+
+类别 **PATCH**（`4.8.14`，批次 `b260`）：把 issue #4「Auto Deno Lint: 16 JS issues found」列出的 16 项全部修掉，
+并按 `build/_bundle_manifest.json` 重建 `bundle-algo.js`。无算法条目增删、无官方向量口径变化、无输出字节变化。
+
+## 修复明细
+
+- **no-dupe-keys（6）**：`CryptoJS/crypto_mayo_params.js` 的 `API` 里 `decode` 写了两遍（删后一个）；
+  `CryptoJS/crypto_ntru.js` 返回对象里 `RMBYTES` 写了两遍（删后一个）；
+  `Encryption_and_decryption_logic.js` 的 `els` 里 `btnDownload` 写了两遍（删后一个）；
+  `crypto_core.js` 的 `ff1` `reg({...})` 里 `param: true` 写了两遍（删后一个）。
+- **no-self-assign（2）**：`CryptoJS/crypto_jose.js` 的 `modPow` 里 `exp = exp;` 删掉。
+- **no-func-assign（2）**：`CryptoJS/crypto_obf_names.js` 的 `shTransform` 原先是函数声明后又被重新赋值，
+  改成 `var shTransform = function (...) {...};`（行为不变）。
+- **no-fallthrough（2）**：`CryptoJS/luaparse.js` 的 `case 38/124` 分支加 `// falls through` 注释。
+- **no-unreachable（3）**：`crypto_core.js` 的 `return out;return out;` 删掉重复的一次；
+  `crypto_tables.js` 两处 `return` 之后的死变量（`sboxes` / `inv_boxes`）删掉。
+- **adjacent-overload-signatures（1）**：`crypto_core.js` 里 `ariaRoundKeys`（及 `ARIA_ROT`）定义了两遍，
+  删掉前面重复的那份（两份内容相同）。
+
+## 验收
+
+- 同一条 lint 命令（`find . -name "*.js" -print0 | xargs -0 deno lint --json`）：
+  修复前 **16** 项 → 修复后 **0** 项（deno 2.9.10 本地复跑确认）。
+- `bundle-algo.js` 按 manifest 的 156 个成员重新拼接（2,430,230 → 2,430,206 字节），bundle 里的 5 条同类问题一并消失。
+
+## 如实说明
+
+- 仓库里没有 `dist/` 的生成器（`_build_bundle.js` / `_sync_html_bundle.js` / `_ver.js`），
+  所以本次只重建了 `bundle-algo.js`、更新了 `VERSION` 与 `version.js`；
+  `version.md` 与 LFS 交付 zip 没有重生成。
+- 只做了静态 lint 修复，没有跑 `dist/testscript` 下的运行期回归。
 
 ---
 

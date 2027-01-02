@@ -264,7 +264,7 @@
     while ((z = rx.exec(src))) if (!inAny(h, z.index, z.index + 2)) x.push([z.index, z.index + 2]);
     return { h: h, q1: q1, q2: q2, x: x, hd: hd };
   }
-  function shTransform(src, v) {
+  var shTransform = function (src, v) {
     var C = shContext(src), e = [], m, m2, hx, k, a, b;
     if (v === 'noop') {
       var lines = src.split('\n'), out = [], off = 0;
@@ -305,7 +305,7 @@
       }
     }
     return editsApply(src, e);
-  }
+  };
 
   
   function readUleb(b, p) {
