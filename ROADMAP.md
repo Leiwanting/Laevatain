@@ -159,11 +159,39 @@ PCBC / LRW / CTS-CS1 / CTS-CS2 / CTS-CS3 / CFB8 / CFB1 / **IGE** / **biIGE** / K
 - **协议形式化**：关键算法 KAT 自动对拍扩展（Python/Node/浏览器三端）
 - **WebCrypto 兼容层**：把常用条目映射到 SubtleCrypto
 
-### 明确不做
+### 已破 / 已淘汰算法（**可以做**，但必须打 Warning）
 
-SIKE、Rainbow、GeMSS、BIG FOOT 系（已破/无定论）；不做「无向量、无来源」的手抄常量。
+约定：条目名 / info 第一句写「⚠️ 已破解（谁 + 哪年）」，UI 安全提示同步；
+KAT 用官方原值、不删不改；照常计入 ALGOS 与 算法清单。
+
+- **SIKE**（2022 Castryck–Decru）
+- **Rainbow**（2022 Beullens）
+- **GeMSS**（2022 同批淘汰）
+- 已有条目里的旧算法（MD5 / SHA-1 / DES / RC4 等）：检查是否都写了警告，缺的补文案
+- 可补的「已破 / 退役」候选：RC2、RC5、RC6、SHA-0、MD4（若还没有）、TEA / XTEA、Skipjack 已做等
+
+> 只做「有官方向量、有明确来源」的已破算法；不做「无向量、无来源」的手抄常量。
+> BIG FOOT 系等无定论对象不算已破，仍不做。
 
 ---
+
+## 四、改动前必读（防破坏清单）
+
+1. **加载顺序（index.html 的 12 个 `<script>`）**：`version.js → Encryption_and_decryption_logic.js → crypto_tables.js → crypto_core.js → crypto_modes.js → bundle-algo.js → CryptoJS/{spake2p,bip39,blake2p}.js → UI/ui_morph.js → bundle-i18n.js → bundle-ui.js`。
+   `build/_script_order.json` 是 226 项的完整顺序表（CryptoJS 159 + Multilingual 55 + UI 7 + 其它 5）。
+2. **ALGOS 是唯一注册表**：`Encryption_and_decryption_logic.js:1909 var ALGOS = []`，各文件用 `reg(...)` 往里 push。加载完 **ALGOS.length 必须是 635**，id 必须唯一（我已用 Node 最小桩冒烟确认：635/635 唯一，与 `算法清单.txt` 的 635 个【id】逐一对应）。
+3. **bundle-*.js 是生成物，别手改**：
+   - `bundle-algo.js` = 头部注释 + 每个成员 `/* ===== 源文件：<path> ===== */` + 文件原文 + 空行（最后一个成员不带尾部空行）；
+   - 成员与顺序取 `build/_bundle_manifest.json` 的 `bundles[].members`（algo 156 / i18n 55 / ui 6）；
+   - 改了 `CryptoJS/*.js` 必须重建 bundle（旧工作区是 `node _build_bundle.js && node _sync_html_bundle.js`，**这两个脚本不在本仓库里**，我这次是用同一格式的 Python 重拼，并先验证过「公式重建 == 原 bundle」）。
+4. **CryptoJS 有 6 个文件不在任何 bundle 里**：3 个是 keepAlone（`crypto_spake2p.js` / `crypto_bip39.js` / `crypto_blake2p.js`，由 index.html 单独 `<script>` 加载）；
+   3 个是孤儿：`crypto_det_sig.js`（RFC 6979，**待接线**）、`crypto_falcon_const.js`、`crypto_falcon_const2.js`（Falcon 常量表已内嵌进 `crypto_falcon_kg.js` 后的残留）。
+5. **版本三件套**：`VERSION`（3 行：版本 / b批次 / 日期）→ `version.js`（window.APP_VERSION）；`version.md` 是生成物。
+6. **算法清单**：新增/删除条目必须同步 `算法清单.txt`，末尾 `TOTAL|635` 与分类计数要对。
+7. **改动后的最小验收**：Node 桩加载 635 条 + id 唯一 + 清单一一对应（可用 `/tmp/lsct_smoke.js` 这套桩）；再做对应条目的 KAT 对拍。
+
+---
+
 
 ## 三、建议开工顺序
 
@@ -180,3 +208,5 @@ SIKE、Rainbow、GeMSS、BIG FOOT 系（已破/无定论）；不做「无向量
 
 > 版本规则提醒：新增算法条目 = **MINOR**（4.9.0）；只修 bug / 文档 / 路线图 = **PATCH**。
 > 改动 CryptoJS 源文件后必须：`cd dist && node _build_bundle.js && node _sync_html_bundle.js`，再跑验收。
+
+> ⚠️ 已破算法「可做但要打 Warning」——见 §二「已破 / 已淘汰算法」。
