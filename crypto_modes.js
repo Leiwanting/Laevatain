@@ -1820,6 +1820,7 @@ function bcryptDerive(password, saltBytes, cost, keyLen) {
 var WEAK_HASH_RULES = [
   { id: 'hash.md45', test: /^(md4|md5)$/, why: '已被完全攻破：可在数秒内构造碰撞（MD5）甚至原像（MD4），不能用于任何安全场景。', use: '改用 SHA-256 / SHA-3 / BLAKE2b。' },
   { id: 'hash.sha1', test: /^sha-?1$/, why: 'SHAttered 与 SHA-1 选前缀碰撞攻击已证实可行，证书与签名场景已被全面淘汰。', use: '改用 SHA-256 或以上。' },
+  { id: 'sha0', test: /^sha-?0$/, why: 'SHA-0 是 1993 年 FIPS 180 的初版（与 SHA-1 只差消息扩展少一次旋转），1996 年被 NIST 撤回；1998 年 Chabaud–Joux 的碰撞攻击（2^61，后改进到 2^40 量级）已实际给出全 SHA-0 碰撞。仅教学/考古用。', use: '改用 SHA-256 / SHA-3 / BLAKE2b。' },
   { id: 'hash.ripemd', test: /^ripemd-?160$/, why: '160 位输出，碰撞强度仅约 80 位，且缺乏现代的广泛使用与审计。', use: '改用 SHA-256。' }
 ];
 var WEAK_ASYM_RULES = [

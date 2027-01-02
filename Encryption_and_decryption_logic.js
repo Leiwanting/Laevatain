@@ -3387,7 +3387,7 @@ function mainWarmIdle() {
   } catch (e) { setTimeout(step, 300); }
 }
 // Worker Scheduling: Eligibility, Budgets, Fallback And Cancellation.
-var WW_STATELESS = /^(md5|sha1|sha224|sha256|sha384|sha512|sha3-256|sha3-512|sha512-224|sha512-256|blake2b|blake2s|blake3|sm3|ripemd160|streebog256|streebog512|shake128|shake256|cshake128|cshake256|md4|crc32|crc32c|adler32|pbkdf2|hkdf|scrypt|argon2id|argon2i|argon2d|hmac|cmac|kmac128|kmac256|poly1305)$/;
+var WW_STATELESS = /^(md5|sha0|sha1|sha224|sha256|sha384|sha512|sha3-256|sha3-512|sha512-224|sha512-256|blake2b|blake2s|blake3|sm3|ripemd160|streebog256|streebog512|shake128|shake256|cshake128|cshake256|md4|crc32|crc32c|adler32|pbkdf2|hkdf|scrypt|argon2id|argon2i|argon2d|hmac|cmac|kmac128|kmac256|poly1305)$/;
 var WW_CME = /^mceliece\d+-keygen$/;
 function wwEligible(a) { return !!(a && a.oneway && (WW_STATELESS.test(a.id) || WW_CME.test(a.id))); }
 var WW_BOOT_MS = 8000;

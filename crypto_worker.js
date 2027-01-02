@@ -90,11 +90,17 @@ function wwCancelPoint(ctx) {
   if (WW_WARM.running && WW_WARM.cancel && (!j || c.warm)) throw new Error('__CANCELLED__');
 }
 // Progress Reporter; Also A Cancellation Check-Point.
+var wwProgPid = -1, wwProgAt = 0;
 self.__LSCT_PROGRESS = function (done, total) {
   var ctx = WW_CTX || wwActiveCtx();
   wwCancelPoint(ctx);
   if (WW_WARM.running && (!ctx || ctx.warm)) { WW_WARM.progress++; return; }
   var pid = ctx ? ctx.id : wwCurId;
+  // 节流：同一任务 30ms 内只发一条进度（首条与末条必发），
+  // 避免 McEliece 逐块回调把 postMessage 塞满主线程的 setMsg / DOM 更新。
+  var now = Date.now();
+  if (done !== 0 && done !== total && pid === wwProgPid && now - wwProgAt < 30) return;
+  wwProgPid = pid; wwProgAt = now;
   self.postMessage({ id: pid, progress: done + '/' + total });
 };
 
@@ -125,60 +131,82 @@ if (LOAD_OK) wwCaps();
 
 // Encoding Helpers; Manual Utf-8 Fallback When Textencoder Unavailable.
 function wwUtf8(s) {
-  var out = [], i, c, c2, u, n = String(s).length;
+  var n = String(s).length, out = new Uint8Array(n * 3), j = 0, i, c, c2, u;
   for (i = 0; i < n; i++) {
     c = s.charCodeAt(i);
-    if (c < 0x80) out.push(c);
-    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    if (c < 0x80) out[j++] = c;
+    else if (c < 0x800) { out[j++] = 0xC0 | (c >> 6); out[j++] = 0x80 | (c & 63); }
     else if (c >= 0xD800 && c <= 0xDBFF) {
       if (i + 1 < n) {
         c2 = s.charCodeAt(i + 1);
         if (c2 >= 0xDC00 && c2 <= 0xDFFF) {
           i++;
           u = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
-          out.push(0xF0 | (u >> 18), 0x80 | ((u >> 12) & 63), 0x80 | ((u >> 6) & 63), 0x80 | (u & 63));
+          out[j++] = 0xF0 | (u >> 18);
+          out[j++] = 0x80 | ((u >> 12) & 63);
+          out[j++] = 0x80 | ((u >> 6) & 63);
+          out[j++] = 0x80 | (u & 63);
           continue;
         }
       }
-      out.push(0xEF, 0xBF, 0xBD);
+      out[j++] = 0xEF; out[j++] = 0xBF; out[j++] = 0xBD;
     }
-    else if (c >= 0xDC00 && c <= 0xDFFF) out.push(0xEF, 0xBF, 0xBD);
-    else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else if (c >= 0xDC00 && c <= 0xDFFF) { out[j++] = 0xEF; out[j++] = 0xBF; out[j++] = 0xBD; }
+    else { out[j++] = 0xE0 | (c >> 12); out[j++] = 0x80 | ((c >> 6) & 63); out[j++] = 0x80 | (c & 63); }
   }
-  return new Uint8Array(out);
+  return j === out.length ? out : out.slice(0, j);
 }
 function wwUtf8Decode(b) {
-  var s = '', i = 0, c, c2, c3, c4, u, n = b.length;
+  var n = b.length, i = 0, c, c2, c3, c4, u;
+  var units = new Uint16Array(n), j = 0;   // UTF-8 → UTF-16 的 code unit 数 <= 字节数
   while (i < n) {
     c = b[i++];
-    if (c < 0x80) { s += String.fromCharCode(c); continue; }
+    if (c < 0x80) { units[j++] = c; continue; }
     if (c >= 0xC2 && c <= 0xDF && i < n && (b[i] & 0xC0) === 0x80) {
-      s += String.fromCharCode(((c & 31) << 6) | (b[i++] & 63)); continue;
+      units[j++] = ((c & 31) << 6) | (b[i++] & 63); continue;
     }
     if (c >= 0xE0 && c <= 0xEF && i + 1 < n && (b[i] & 0xC0) === 0x80 && (b[i + 1] & 0xC0) === 0x80) {
       c2 = b[i]; c3 = b[i + 1]; i += 2;
-      if (c === 0xE0 && c2 < 0xA0) { s += '\uFFFD'; continue; }
+      if (c === 0xE0 && c2 < 0xA0) { units[j++] = 0xFFFD; continue; }
       u = ((c & 15) << 12) | ((c2 & 63) << 6) | (c3 & 63);
-      if (u >= 0xD800 && u <= 0xDFFF) { s += '\uFFFD'; continue; }
-      s += String.fromCharCode(u); continue;
+      if (u >= 0xD800 && u <= 0xDFFF) { units[j++] = 0xFFFD; continue; }
+      units[j++] = u; continue;
     }
     if (c >= 0xF0 && c <= 0xF4 && i + 2 < n && (b[i] & 0xC0) === 0x80 && (b[i + 1] & 0xC0) === 0x80 && (b[i + 2] & 0xC0) === 0x80) {
       c2 = b[i]; c3 = b[i + 1]; c4 = b[i + 2]; i += 3;
       u = ((c & 7) << 18) | ((c2 & 63) << 12) | ((c3 & 63) << 6) | (c4 & 63);
-      if (u > 0x10FFFF || u < 0x10000) { s += '\uFFFD'; continue; }
+      if (u > 0x10FFFF || u < 0x10000) { units[j++] = 0xFFFD; continue; }
       u -= 0x10000;
-      s += String.fromCharCode(0xD800 + (u >> 10), 0xDC00 + (u & 1023)); continue;
+      units[j++] = 0xD800 + (u >> 10);
+      units[j++] = 0xDC00 + (u & 1023);
+      continue;
     }
-    s += '\uFFFD';
+    units[j++] = 0xFFFD;
   }
-  return s;
+  if (j === 0) return '';
+  var parts = [];
+  for (var k = 0; k < j; k += 4096) {
+    parts.push(String.fromCharCode.apply(null, units.subarray(k, Math.min(j, k + 4096))));
+  }
+  return parts.join('');
 }
+var WW_TE = null, WW_TD = null;
 function wwEncode(s) {
-  try { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s); } catch (e) {}
+  try {
+    if (typeof TextEncoder !== 'undefined') {
+      if (!WW_TE) WW_TE = new TextEncoder();
+      return WW_TE.encode(s);
+    }
+  } catch (e) {}
   return wwUtf8(s);
 }
 function wwDecode(bytes) {
-  try { if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes); } catch (e) {}
+  try {
+    if (typeof TextDecoder !== 'undefined') {
+      if (!WW_TD) WW_TD = new TextDecoder();
+      return WW_TD.decode(bytes);
+    }
+  } catch (e) {}
   return wwUtf8Decode(bytes);
 }
 // Error Classification And Resource Guards.
@@ -201,14 +229,15 @@ function wwBudget(m) {
   if (!isFinite(x) || x < 0 || x !== Math.floor(x)) return -1;
   return x;
 }
+var WW_MCE_KB = { '348864': 2048, '460896': 3072, '6688128': 6144,
+                  '6960119': 6144, '8192128': 8192 };
 function wwMemKB(m) {
   try {
     var aid = m.algoId || '';
     var cm = /^mceliece(\d+)-keygen$/.exec(aid);
     if (cm) {
       var wantPk = /(^|[,,\s])(pk|full)($|[,,\s])/i.test(String(m.param || ''));
-      var base = { '348864': 2048, '460896': 3072, '6688128': 6144,
-                   '6960119': 6144, '8192128': 8192 }[cm[1]] || 4096;
+      var base = WW_MCE_KB[cm[1]] || 4096;
       return wantPk ? base * 2 : base;
     }
     if (/^verkle-(ipa|root|commit)/.test(aid)) return 2048;
@@ -291,27 +320,36 @@ function wwWarmRun(budgetMs) {
     wwWarmFinish(status, done, started, probe, skipped, miss, budget, t0, plan.length, run === wwWarmItem);
   }
   function step() {
-    if (WW_WARM.cancel) { stop('cancelled'); return; }
-    if (i >= plan.length) { wwWarmFinish('done', done, started, probe, skipped, miss, budget, t0, plan.length, run === wwWarmItem); return; }
-    var it = plan[i++];
-    if (it.who !== 'worker' && it.who !== 'both') { WW_WARM.timer = setTimeout(step, 0); return; }
-    var cost = (it.warmup === 'elim') ? 20 : (it.cost || 0);
-    if (Date.now() - t0 + cost > budget) { skipped.push(it.id); WW_WARM.timer = setTimeout(step, 0); return; }
-    var st = 'miss';
-    var savedCtx = WW_CTX;
-    WW_CTX = { warm: true };
-    try {
-      if (it.warmup === 'elim') { warmElimSmall(); st = 'done'; }
-      else st = run(it, lookup, wwEncode, store);
-    } catch (e) {
-      if (/__CANCELLED__/.test(String(e && e.message || e))) { stop('cancelled'); return; }
-      st = 'probe';
-    } finally { WW_CTX = savedCtx; }
-    if (st === 'done') done.push(it.id);
-    else if (st === 'started') started.push(it.id);
-    else if (st === 'miss') miss.push(it.id);
-    else probe.push(it.id);
-    WW_WARM.timer = setTimeout(step, 0);
+    WW_WARM.timer = null;
+    var sliceT0 = Date.now();
+    for (;;) {
+      if (WW_WARM.cancel) { stop('cancelled'); return; }
+      if (i >= plan.length) {
+        wwWarmFinish('done', done, started, probe, skipped, miss, budget, t0, plan.length, run === wwWarmItem);
+        return;
+      }
+      var it = plan[i++];
+      if (it.who !== 'worker' && it.who !== 'both') continue;
+      var cost = (it.warmup === 'elim') ? 20 : (it.cost || 0);
+      if (Date.now() - t0 + cost > budget) { skipped.push(it.id); continue; }
+      var st = 'miss';
+      var savedCtx = WW_CTX;
+      WW_CTX = { warm: true };
+      try {
+        if (it.warmup === 'elim') { warmElimSmall(); st = 'done'; }
+        else st = run(it, lookup, wwEncode, store);
+      } catch (e) {
+        if (/__CANCELLED__/.test(String(e && e.message || e))) { stop('cancelled'); return; }
+        st = 'probe';
+      } finally { WW_CTX = savedCtx; }
+      if (st === 'done') done.push(it.id);
+      else if (st === 'started') started.push(it.id);
+      else if (st === 'miss') miss.push(it.id);
+      else probe.push(it.id);
+      // 时间片：连续跑满 ~12ms 才让出事件循环。
+      // 原来是每处理完一项就 setTimeout(step,0)，嵌套后会被浏览器钳到 4ms → 45 项白等 ~180ms。
+      if (Date.now() - sliceT0 >= 12) { WW_WARM.timer = setTimeout(step, 0); return; }
+    }
   }
   WW_WARM.timer = setTimeout(step, 0);
 }
@@ -378,7 +416,8 @@ function wwBatch(m, t0) {
     var over = wwResource(q, cap);
     if (over) { failItem(i, over, 'mem_limit'); return; }
     try {
-      var bs = q.buf ? new Uint8Array(q.buf) : new Uint8Array(q.bytes || []);
+      var bs = q.buf ? new Uint8Array(q.buf)
+             : (q.bytes instanceof Uint8Array) ? q.bytes : new Uint8Array(q.bytes || []);
       Promise.resolve(fn.call(a, bs, q.key || '', q.param || '', q.fmt || 'base64')).then(function (rr) {
         var u = (typeof rr === 'string') ? wwEncode(rr)
               : (rr instanceof Uint8Array) ? rr : new Uint8Array(rr || []);
@@ -448,7 +487,8 @@ function wwSingle(m, t0, job) {
     if (!a) { fail('未知算法：' + m.algoId, 'unknown_algo'); return; }
     var fn = (m.op === 'dec') ? a.dec : a.enc;
     if (typeof fn !== 'function') { fail('该算法不支持此操作', 'unsupported_op'); return; }
-    var bytes = m.buf ? new Uint8Array(m.buf) : new Uint8Array(m.bytes || []);
+    var bytes = m.buf ? new Uint8Array(m.buf)
+              : (m.bytes instanceof Uint8Array) ? m.bytes : new Uint8Array(m.bytes || []);
     var arg = bytes;
     if (m.op === 'dec' && m.asText) arg = wwDecode(bytes);
     WW_CTX = job.ctx;

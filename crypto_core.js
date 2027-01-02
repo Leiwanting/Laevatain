@@ -5073,6 +5073,42 @@ function poly1305Standalone(msg, key32) {
 return poly1305Mac(msg, key32);
 }
 
+/**
+ * SHA-0（FIPS 180, 1993）—— SHA-1 的前身，仅差消息扩展里的循环左移 1 位。
+ * 已被 Chabaud–Joux (1998) 等碰撞攻击攻破（1996 年被 NIST 撤回），
+ * 只用于学习与旧数据兼容；不要用于任何安全场景。
+ */
+function sha0Digest(input) {
+var h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
+var padded = concatBytes(input, mdPad(input.length, false));
+for (var off = 0; off < padded.length; off += 64) {
+  var w = new Array(80), i, j;
+  for (j = 0; j < 16; j++) {
+    w[j] = ((padded[off + j * 4] << 24) | (padded[off + j * 4 + 1] << 16) |
+            (padded[off + j * 4 + 2] << 8) | padded[off + j * 4 + 3]) >>> 0;
+  }
+  for (j = 16; j < 80; j++) w[j] = (w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16]) >>> 0;
+  var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
+  for (j = 0; j < 80; j++) {
+    var f, k;
+    if (j < 20) { f = ((b & c) | ((~b) & d)) >>> 0; k = 0x5a827999; }
+    else if (j < 40) { f = (b ^ c ^ d) >>> 0; k = 0x6ed9eba1; }
+    else if (j < 60) { f = ((b & c) | (b & d) | (c & d)) >>> 0; k = 0x8f1bbcdc; }
+    else { f = (b ^ c ^ d) >>> 0; k = 0xca62c1d6; }
+    var t = (rotl(a, 5) + f + e + k + w[j]) >>> 0;
+    e = d; d = c; c = rotl(b, 30); b = a; a = t;
+  }
+  h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0;
+  h[3] = (h[3] + d) >>> 0; h[4] = (h[4] + e) >>> 0;
+}
+var out = new Uint8Array(20);
+for (i = 0; i < 5; i++) {
+  out[i * 4] = (h[i] >>> 24) & 0xff; out[i * 4 + 1] = (h[i] >>> 16) & 0xff;
+  out[i * 4 + 2] = (h[i] >>> 8) & 0xff; out[i * 4 + 3] = h[i] & 0xff;
+}
+return out;
+}
 function md4Digest(input) {
 var h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
 function f(x, y, z) { return ((x & y) | (~x & z)) >>> 0; }
@@ -5344,6 +5380,9 @@ dec: function () { throw new Error('Poly1305 是单向认证码，无法解密�
 oneway({ id: 'md4', name: 'MD4（已不安全）', group: '单向哈希', key: false, param: false,
 info: 'RFC 1320，128 位摘要。已严重不安全（可在数秒内构造碰撞），仅供兼容旧系统或学习使用，不要用于任何安全场景。',
 enc: function (b, k, p, fmt) { return bytesOut(md4Digest(b), fmt); } });
+oneway({ id: 'sha0', name: 'SHA-0（已破解）', group: '单向哈希', key: false, param: false,
+info: 'FIPS 180（1993）最初的 SHA，与 SHA-1 只差消息扩展里省掉的循环左移 1 位。1996 年被 NIST 撤回，1998 年 Chabaud–Joux 给出碰撞攻击（2^61，后改进到 2^40 量级）。仅供学习与旧数据兼容。\n【验证】FreeBSD libmd sha0.ref 官方向量 3/3（空串 f96cea19…、abc 0164b8a9…、message digest c1b0f222…）。',
+enc: function (b, k, p, fmt) { return bytesOut(sha0Digest(b), fmt); } });
 oneway({ id: 'sha512-224', name: 'SHA-512/224', group: '单向哈希', key: false, param: false,
 info: 'FIPS 180-4 定义的 SHA-512 截短变体，224 位摘要。在 64 位平台上比 SHA-224 更快，且抗长度扩展攻击。',
 enc: function (b, k, p, fmt) { return bytesOut(sha512_224Digest(b), fmt); } });

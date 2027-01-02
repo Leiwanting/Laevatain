@@ -32,6 +32,47 @@
 | b258 | 4.8.12 | CryptoJS 通读前 50 文件：静默降级与非法参数收口 |
 | b259 | 4.8.13 | CryptoJS 通读第 6–7 批（51–70）：输入契约与边界收口 |
 | b260 | 4.8.14 | Auto Deno Lint 16 项清零（重复键 / 死代码 / 自赋值等） |
+| b261 | 4.9.0 | 已破解算法 SHA-0 + crypto_worker.js 性能优化（UTF-8 / 进度节流 / 预热时间片） |
+
+---
+
+# b261 · 已破解算法 SHA-0 + crypto_worker.js 优化（2027-01-02，635 → 636）
+
+类别 **MINOR**（`4.9.0`，批次 `b261`）：按「已破解也可以做，但必须打 Warning」口径新增 **SHA-0**；
+并集中优化 `crypto_worker.js`（UTF-8 编解码、进度节流、预热时间片等）。重建 `bundle-i18n.js`，`bundle-algo.js` 未动（CryptoJS 源未改）。
+
+## 新增 · SHA-0（已破解，打 Warning）
+
+- `crypto_core.js` 新增 `sha0Digest` 纯 JS 实现：FIPS 180（1993）最初的 SHA，与 SHA-1 只差
+  消息扩展里省掉的循环左移 1 位。
+- `oneway` 注册 `sha0`，名称「SHA-0（已破解）」；info 写明 1996 年 NIST 撤回、
+  1998 年 Chabaud–Joux 碰撞攻击（2^61，后改进到 2^40 量级）。
+- 安全警告：`crypto_modes.js` 的 `WEAK_HASH_RULES` 增加 `sec.hash.sha0`；`Multilingual/i18n_sec.js`
+  + `i18n_algo_hash.js` 补 8 语言文案。
+- `WW_STATELESS` 白名单补 `sha0`（可走 Worker）。
+- 官方向量 3/3：`""` → `f96cea198ad1dd5617ac084a3d92c6107708c0ef`、
+  `abc` → `0164b8a914cd2a5e74c4f7ff082c4d97f1edf880`、
+  `message digest` → `c1b0f222d150ebb9aa36a40cafdc8bcbed830b14`（FreeBSD libmd sha0.ref）。
+
+## crypto_worker.js 优化
+
+- **UTF-8 编解码重写**：`wwUtf8` 预分配 `Uint8Array(n*3)`（不再 push 数组）；
+  `wwUtf8Decode` 用 `Uint16Array` 收集再按 4096 分块 `String.fromCharCode.apply`
+  （不再逐字符 `+=`）。440KB 中文+emoji 实测：encode 451→70ms，decode 2070→95ms；
+  208 个随机样本与旧实现逐字节一致。
+- **TextEncoder / TextDecoder 实例缓存**（`WW_TE` / `WW_TD`），不再每次 new。
+- **进度节流**：`__LSCT_PROGRESS` 同任务 30ms 内只发一条（首条/末条必发），
+  避免 McEliece 逐块回调把 postMessage 和主线程 DOM 更新塞满。
+- **预热时间片**：`wwWarmRun` 的 step 由「每处理一项就 setTimeout(0)」改为
+  循环跑满 ~12ms 才让出事件循环（省掉浏览器 4ms 钳制）。本地 warm 460→389ms。
+- 输入 bytes 已是 `Uint8Array` 时直接用视图（少一次拷贝）；McEliece 内存表 hoist 为 `WW_MCE_KB`。
+
+## 验收
+
+- Node 最小桩加载全量脚本：ALGOS 636，id 636/636 唯一，`算法清单.txt` 636 条一一对应；sha0 3/3 向量通过。
+- Deno lint：0（本地复跑）。
+- `bundle-i18n.js` 按 `build/_bundle_manifest.json` 55 个成员重拼（1,686,693 → 1,690,618 B）；`bundle-algo.js` 未动。
+- `VERSION` → 4.9.0 / b261；`version.js` 同步。
 
 ---
 

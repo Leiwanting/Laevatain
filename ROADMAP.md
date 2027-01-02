@@ -161,6 +161,8 @@ PCBC / LRW / CTS-CS1 / CTS-CS2 / CTS-CS3 / CFB8 / CFB1 / **IGE** / **biIGE** / K
 
 ### 已破 / 已淘汰算法（**可以做**，但必须打 Warning）
 
+- ✅ **已做：SHA-0**（b261 / 4.9.0，`sha0`，带 `sec.hash.sha0` 警告）
+
 约定：条目名 / info 第一句写「⚠️ 已破解（谁 + 哪年）」，UI 安全提示同步；
 KAT 用官方原值、不删不改；照常计入 ALGOS 与 算法清单。
 

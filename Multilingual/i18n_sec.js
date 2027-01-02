@@ -338,6 +338,19 @@
       use: ['改用 SHA-256 / SHA-3 / BLAKE2b。', '改用 SHA-256 / SHA-3 / BLAKE2b。', 'Use SHA-256 / SHA-3 / BLAKE2b.', 'SHA-256 / SHA-3 / BLAKE2b を使用してください。', 'SHA-256 / SHA-3 / BLAKE2b를 사용하세요.', 'Utilisez SHA-256 / SHA-3 / BLAKE2b.', 'Verwenden Sie SHA-256 / SHA-3 / BLAKE2b.', 'Используйте SHA-256 / SHA-3 / BLAKE2b.']
     },
 
+    'sec.hash.sha0': {
+      title: ['哈希算法不安全', '雜湊演算法不安全', 'Hash algorithm insecure', 'ハッシュアルゴリズムが安全ではありません', '해시 알고리즘이 안전하지 않습니다', 'Algorithme de hachage non sûr', 'Hash-Algorithmus unsicher', 'Хэш-алгоритм небезопасен'],
+      why: ['SHA-0 是 1993 年 FIPS 180 的初版，1996 年被 NIST 撤回；1998 年 Chabaud–Joux 碰撞攻击（2^61，后改进到 2^40 量级）已实际给出全 SHA-0 碰撞。仅教学/考古用。',
+            'SHA-0 是 1993 年 FIPS 180 的初版，1996 年被 NIST 撤回；1998 年 Chabaud–Joux 碰撞攻擊（2^61，後改進到 2^40 量級）已實際給出全 SHA-0 碰撞。僅教學/考古用。',
+            'SHA-0 is the original 1993 FIPS 180 SHA, withdrawn by NIST in 1996; the Chabaud–Joux collision attack (2^61, later ~2^40) produced actual full SHA-0 collisions. For study/archaeology only.',
+            'SHA-0 は 1993 年の FIPS 180 初版で、1996 年に NIST が撤回しました。1998 年の Chabaud–Joux 衝突攻撃（2^61、後に 2^40 程度）で実際の完全衝突が示されています。学習・考古学用途のみ。',
+            'SHA-0는 1993년 FIPS 180의 초판으로 1996년 NIST가 철회했습니다. 1998년 Chabaud–Joux 충돌 공격(2^61, 이후 2^40 수준)으로 실제 완전 충돌이 제시되었습니다. 학습/고고학용.',
+            'SHA-0 est la version initiale de FIPS 180 (1993), retirée par le NIST en 1996 ; l’attaque par collision de Chabaud–Joux (2^61, puis ~2^40) a produit de véritables collisions complètes. Étude/archéologie uniquement.',
+            'SHA-0 ist die ursprüngliche FIPS-180-Fassung von 1993, 1996 vom NIST zurückgezogen; die Chabaud–Joux-Kollisionsattacke (2^61, später ~2^40) lieferte echte Vollkollisionen. Nur für Studium/Archäologie.',
+            'SHA-0 — исходная версия FIPS 180 (1993), отозванная NIST в 1996 г.; атака на коллизии Chabaud–Joux (2^61, затем ~2^40) дала реальные полные коллизии. Только для изучения/археологии.'],
+      use: ['改用 SHA-256 或以上。', '改用 SHA-256 或以上。', 'Use SHA-256 or above.', 'SHA-256 以上を使用してください。', 'SHA-256 이상을 사용하세요.', 'Utilisez SHA-256 ou mieux.', 'Verwenden Sie SHA-256 oder höher.', 'Используйте SHA-256 или выше.']
+    },
+
     'sec.hash.sha1': {
       title: ['哈希算法不安全', '雜湊演算法不安全', 'Hash algorithm insecure', 'ハッシュアルゴリズムが安全ではありません', '해시 알고리즘이 안전하지 않습니다', 'Algorithme de hachage non sûr', 'Hash-Algorithmus unsicher', 'Хэш-алгоритм небезопасен'],
       why: ['SHAttered 与 SHA-1 选前缀碰撞攻击已证实可行，证书与签名场景已被全面淘汰。',

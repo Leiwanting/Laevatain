@@ -32,9 +32,10 @@
   JCS（RFC 8785 JSON 规范化）  【jcs】
   ASN.1 DER 结构解析（只读）  【asn1-der】
   BIP-39 助记词  【bip39-mnemonic】
-【单向哈希】(108)
+【单向哈希】(109)
   MD5  【md5】
   SHA-1  【sha1】
+  SHA-0（已破解）  【sha0】
   SHA-224  【sha224】
   SHA-256  【sha256】
   SHA-384  【sha384】
@@ -665,4 +666,4 @@
   Cmt 行注释擦除  【sed-obf-cmt】
   Cls 单字符类改写  【sed-obf-cls】
   Del 替换分隔符改写  【sed-obf-del】
-TOTAL|635
+TOTAL|636

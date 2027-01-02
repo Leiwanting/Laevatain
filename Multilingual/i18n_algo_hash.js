@@ -41,6 +41,15 @@
     'md5': ['128 位摘要。', '128 位元摘要。', '128-bit digest.', '128 ビットダイジェスト。',
       '128비트 다이제스트.', 'Condensé de 128 bits.', '128-Bit-Digest.', '128-битный дайджест.'],
 
+    'sha0': ['FIPS 180（1993）最初的 SHA，与 SHA-1 只差消息扩展里省掉的循环左移 1 位。1996 年被 NIST 撤回；1998 年 Chabaud–Joux 碰撞攻击（2^61，后改进到 2^40 量级）已给出全 SHA-0 碰撞。仅供学习/考古。\\n【验证】FreeBSD libmd sha0.ref 官方向量 3/3。',
+      'FIPS 180（1993）最初的 SHA，與 SHA-1 只差訊息擴展裡省掉的循環左移 1 位。1996 年被 NIST 撤回；1998 年 Chabaud–Joux 碰撞攻擊（2^61，後改進到 2^40 量級）已給出全 SHA-0 碰撞。僅供學習/考古。\\n【驗證】FreeBSD libmd sha0.ref 官方向量 3/3。',
+      'The original FIPS 180 (1993) SHA; it differs from SHA-1 only by the missing 1-bit rotation in the message schedule. Withdrawn by NIST in 1996; Chabaud–Joux (1998) collision attacks (2^61, later ~2^40) produced full SHA-0 collisions. Study/archaeology only.\\n[Verified] 3/3 FreeBSD libmd sha0.ref official vectors.',
+      'FIPS 180（1993）の最初の SHA。SHA-1 との違いはメッセージ拡張で 1 ビット回転が省かれている点だけ。1996 年に NIST が撤回。1998 年の Chabaud–Joux 衝突攻撃（2^61、後に 2^40 程度）で完全衝突が示されました。学習・考古学用のみ。\\n【検証】FreeBSD libmd sha0.ref 公式ベクタ 3/3。',
+      '1993년 FIPS 180의 최초 SHA. SHA-1과는 메시지 확장에서 1비트 회전이 빠진 것만 다릅니다. 1996년 NIST가 철회; 1998년 Chabaud–Joux 충돌 공격(2^61, 이후 2^40 수준)으로 완전 충돌이 제시되었습니다. 학습/고고학용.\\n[검증] FreeBSD libmd sha0.ref 공식 벡터 3/3.',
+      'Le SHA original de FIPS 180 (1993), qui ne diffère de SHA-1 que par la rotation de 1 bit absente dans l’expansion du message. Retiré par le NIST en 1996 ; les attaques de Chabaud–Joux (1998, 2^61 puis ~2^40) ont produit de vraies collisions complètes. Étude/archéologie uniquement.\\n[Vérifié] 3/3 vecteurs officiels FreeBSD libmd sha0.ref.',
+      'Der ursprüngliche SHA aus FIPS 180 (1993), der sich von SHA-1 nur durch die fehlende 1-Bit-Rotation in der Nachrichtenexpansion unterscheidet. 1996 vom NIST zurückgezogen; Chabaud–Joux (1998, 2^61, später ~2^40) lieferte volle SHA-0-Kollisionen. Nur für Studium/Archäologie.\\n[Verifiziert] 3/3 offizielle Vektoren FreeBSD libmd sha0.ref.',
+      'Исходный SHA из FIPS 180 (1993), отличающийся от SHA-1 только отсутствующим 1-битным вращением в расписании сообщения. Отозван NIST в 1996 г.; атаки Chabaud–Joux (1998, 2^61, затем ~2^40) дали полные коллизии SHA-0. Только для изучения/археологии.\\n[Проверено] 3/3 официальных вектора FreeBSD libmd sha0.ref.'],
+
     'sha1': ['160 位摘要。', '160 位元摘要。', '160-bit digest.', '160 ビットダイジェスト。',
       '160비트 다이제스트.', 'Condensé de 160 bits.', '160-Bit-Digest.', '160-битный дайджест.'],
 
