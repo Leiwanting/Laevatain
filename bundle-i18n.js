@@ -3605,6 +3605,24 @@
       use: ['改用 SHA-256 或以上。', '改用 SHA-256 或以上。', 'Use SHA-256 or above.', 'SHA-256 以上を使用してください。', 'SHA-256 이상을 사용하세요.', 'Utilisez SHA-256 ou mieux.', 'Verwenden Sie SHA-256 oder höher.', 'Используйте SHA-256 или выше.']
     },
 
+    'sec.weak.sike': {
+      title: ['算法已被破解', '演算法已被破解', 'Algorithm broken', 'アルゴリズムが破られています', '알고리즘이 깨졌습니다', 'Algorithme cassé', 'Algorithmus gebrochen', 'Алгоритм взломан'],
+      why: ['2022 年 Castryck–Decru 的辅助点攻击几分钟即可恢复 SIKE 私钥，NIST 已淘汰 SIKE。', '2022 年 Castryck–Decru 的輔助點攻擊幾分鐘即可恢復 SIKE 私鑰，NIST 已淘汰 SIKE。', 'The 2022 Castryck–Decru auxiliary-point attack recovers the SIKE private key in minutes; NIST dropped SIKE.', '2022 年の Castryck–Decru の補助点攻撃で SIKE の秘密鍵は数分で復元でき、NIST は SIKE を除外しました。', '2022년 Castryck–Decru 보조점 공격으로 SIKE 개인키가 몇 분 만에 복원되어 NIST가 SIKE를 제외했습니다.', 'L’attaque par points auxiliaires de Castryck–Decru (2022) retrouve la clé privée SIKE en quelques minutes ; le NIST a écarté SIKE.', 'Der Hilfspunkt-Angriff von Castryck–Decru (2022) stellt den SIKE-Privatschlüssel in Minuten wieder her; NIST hat SIKE verworfen.', 'Атака по вспомогательным точкам Кастрика–Декрю (2022) восстанавливает закрытый ключ SIKE за минуты; NIST исключил SIKE.'],
+      use: ['改用 ML-KEM / HQC 或 ML-DSA。', '改用 ML-KEM / HQC 或 ML-DSA。', 'Use ML-KEM / HQC or ML-DSA.', 'ML-KEM / HQC または ML-DSA を使用してください。', 'ML-KEM / HQC 또는 ML-DSA를 사용하세요.', 'Utilisez ML-KEM / HQC ou ML-DSA.', 'Verwenden Sie ML-KEM / HQC oder ML-DSA.', 'Используйте ML-KEM / HQC или ML-DSA.']
+    },
+
+    'sec.weak.rainbow': {
+      title: ['算法已被破解', '演算法已被破解', 'Algorithm broken', 'アルゴリズムが破られています', '알고리즘이 깨졌습니다', 'Algorithme cassé', 'Algorithmus gebrochen', 'Алгоритм взломан'],
+      why: ['2022 年 Beullens 的结构攻击（Rainbow Band Separation）可在数小时内恢复 Round-3 Rainbow 私钥，NIST 已淘汰。', '2022 年 Beullens 的結構攻擊（Rainbow Band Separation）可在數小時內恢復 Round-3 Rainbow 私鑰，NIST 已淘汰。', 'Beullens’ 2022 structural attack (Rainbow Band Separation) recovers Round-3 Rainbow keys in hours; NIST dropped it.', '2022 年の Beullens の構造攻撃（Rainbow Band Separation）で Round-3 Rainbow の鍵が数時間で復元され、NIST は除外しました。', '2022년 Beullens의 구조 공격(Rainbow Band Separation)으로 Round-3 Rainbow 키가 몇 시간 만에 복원되어 NIST가 제외했습니다.', 'L’attaque structurelle de Beullens (2022, Rainbow Band Separation) retrouve les clés Rainbow Round-3 en quelques heures ; le NIST l’a écarté.', 'Beullens’ Strukturangriff (2022, Rainbow Band Separation) findet Rainbow-Round-3-Schlüssel in Stunden; NIST hat Rainbow verworfen.', 'Структурная атака Белленса (2022, Rainbow Band Separation) восстанавливает ключи Rainbow Round-3 за часы; NIST исключил Rainbow.'],
+      use: ['改用 ML-DSA / SLH-DSA / Falcon。', '改用 ML-DSA / SLH-DSA / Falcon。', 'Use ML-DSA / SLH-DSA / Falcon.', 'ML-DSA / SLH-DSA / Falcon を使用してください。', 'ML-DSA / SLH-DSA / Falcon을 사용하세요.', 'Utilisez ML-DSA / SLH-DSA / Falcon.', 'Verwenden Sie ML-DSA / SLH-DSA / Falcon.', 'Используйте ML-DSA / SLH-DSA / Falcon.']
+    },
+
+    'sec.weak.gemss': {
+      title: ['算法已被破解', '演算法已被破解', 'Algorithm broken', 'アルゴリズムが破られています', '알고리즘이 깨졌습니다', 'Algorithme cassé', 'Algorithmus gebrochen', 'Алгоритм взломан'],
+      why: ['2022 年 Beullens 的 Support-Minors 攻击使 GeMSS 被 NIST 淘汰。', '2022 年 Beullens 的 Support-Minors 攻擊使 GeMSS 被 NIST 淘汰。', 'Beullens’ 2022 Support-Minors attack led NIST to drop GeMSS.', '2022 年の Beullens の Support-Minors 攻撃により GeMSS は NIST に除外されました。', '2022년 Beullens의 Support-Minors 공격으로 GeMSS가 NIST에서 제외되었습니다.', 'L’attaque Support-Minors de Beullens (2022) a conduit le NIST à écarter GeMSS.', 'Der Support-Minors-Angriff von Beullens (2022) führte zum Ausschluss von GeMSS durch NIST.', 'Атака Support-Minors Белленса (2022) привела к исключению GeMSS из NIST.'],
+      use: ['改用 ML-DSA / SLH-DSA / Falcon。', '改用 ML-DSA / SLH-DSA / Falcon。', 'Use ML-DSA / SLH-DSA / Falcon.', 'ML-DSA / SLH-DSA / Falcon を使用してください。', 'ML-DSA / SLH-DSA / Falcon을 사용하세요.', 'Utilisez ML-DSA / SLH-DSA / Falcon.', 'Verwenden Sie ML-DSA / SLH-DSA / Falcon.', 'Используйте ML-DSA / SLH-DSA / Falcon.']
+    },
+
     'sec.hash.sha1': {
       title: ['哈希算法不安全', '雜湊演算法不安全', 'Hash algorithm insecure', 'ハッシュアルゴリズムが安全ではありません', '해시 알고리즘이 안전하지 않습니다', 'Algorithme de hachage non sûr', 'Hash-Algorithmus unsicher', 'Хэш-алгоритм небезопасен'],
       why: ['SHAttered 与 SHA-1 选前缀碰撞攻击已证实可行，证书与签名场景已被全面淘汰。',

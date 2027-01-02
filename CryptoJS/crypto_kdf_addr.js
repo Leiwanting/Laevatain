@@ -43,7 +43,8 @@
     return new Uint8Array(b);
   }
   function h2b(h) {
-    var c = String(h).replace(/[^0-9a-fA-F]/g, '');
+    var c = String(h == null ? '' : h).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(c)) throw new Error('Hex 含非十六进制字符');
     if (c.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + c.length + ' 位）');
     var o = new Uint8Array(c.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(c.substr(i * 2, 2), 16);
@@ -355,8 +356,7 @@
     enc: function (b, k, p) {
       var pw = k || '';
       var parts = String(p || '').split(',');
-      var cost = parseInt(String(parts[0] || '').trim(), 10);
-      if (isNaN(cost)) cost = 6;
+      var cost = String(parts[0] || '').trim() === '' ? 6 : lsctStrictInt(parts[0], 'bcrypt cost', 4, 16);
       if (cost < 4 || cost > 16) throw new Error('cost 需在 4..16（默认 6；每 +1 耗时翻倍）');
       var salt = String(parts[1] || '').trim();
       if (!salt) {
@@ -411,9 +411,9 @@
     info: SSS_INFO, dec: false,
     enc: function (b, k, p) {
       var parts = String(p || '').split(',');
-      var t = parseInt(String(parts[0] || '').trim(), 10);
-      var n = parseInt(String(parts[1] || '').trim(), 10);
-      if (isNaN(t) || isNaN(n)) throw new Error('参数栏需填「t,n」，如 3,5');
+      if (String(parts[0] || '').trim() === '' || String(parts[1] || '').trim() === '') throw new Error('参数栏需填「t,n」，如 3,5');
+      var t = lsctStrictInt(parts[0], '门限 t', 1, 255);
+      var n = lsctStrictInt(parts[1], '份数 n', 1, 255);
       /* Shares are indexed by a GF(256) element, so the whole fan-out must
          fit in one byte and the threshold cannot exceed the share count. */
       if (!(t >= 1 && n >= t && n <= 255)) throw new Error('门限需满足 1 ≤ t ≤ n ≤ 255（当前 t=' + t + ', n=' + n + '）');
@@ -432,8 +432,7 @@
     info: 'Shamir 秘密共享还原（GF(256)）。输入区粘贴份额，每行一条「编号:Hex」，参数栏填门限 t。⚠ 份数不足时不会报错，只会给出错误结果。',
     enc: false,
     dec: function (input, k, p) {
-      var t = parseInt(String(p || '').trim(), 10);
-      if (!(t >= 1 && t <= 255)) throw new Error('参数栏需填门限 t（1~255）');
+      var t = lsctStrictInt(p, '门限 t', 1, 255);
       var sh = parseShares(toStr(input));
       var out = sssRecover(sh, t);
       var s = '';

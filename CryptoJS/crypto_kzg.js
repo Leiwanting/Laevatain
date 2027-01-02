@@ -46,7 +46,14 @@ function kzgG1ToBytes(P) {
 function kzgG1FromBytes(b) {
   if (b.length !== 64) throw new Error('G1 点需 64 字节，当前 ' + b.length);
   if (bytesToHex(b) === '00'.repeat(64)) return null;
-  return [kzgH2B(bytesToHex(b.subarray(0, 32))), kzgH2B(bytesToHex(b.subarray(32, 64)))];
+  var P = [kzgH2B(bytesToHex(b.subarray(0, 32))), kzgH2B(bytesToHex(b.subarray(32, 64)))];
+  if (P[0] >= KZG_R || P[1] >= KZG_R || !bnG1IsOn(P)) throw new Error('G1 点不在 BN254 曲线上');
+  return P;
+}
+function kzgG2IsOn(P) {
+  if (P === null) return true;
+  var x = P[0], y = P[1];
+  return bn2eq(bn2mul(y, y), bn2add(bn2mul(bn2mul(x, x), x), BN_B2));
 }
 function kzgG2ToBytes(P) {
   var o = new Uint8Array(128);
@@ -57,9 +64,12 @@ function kzgG2ToBytes(P) {
 }
 function kzgG2FromBytes(b) {
   if (b.length !== 128) throw new Error('G2 点需 128 字节，当前 ' + b.length);
+  if (bytesToHex(b) === '00'.repeat(128)) return null;
   var w = [];
   for (var i = 0; i < 4; i++) w.push(kzgH2B(bytesToHex(b.subarray(i * 32, i * 32 + 32))));
-  return [[w[0], w[1]], [w[2], w[3]]];
+  var P = [[w[0], w[1]], [w[2], w[3]]];
+  if (w[0] >= KZG_R || w[1] >= KZG_R || w[2] >= KZG_R || w[3] >= KZG_R || !kzgG2IsOn(P)) throw new Error('G2 点不在 BN254 扭曲曲线上');
+  return P;
 }
 
 function kzgEval(f, x) {
@@ -180,6 +190,7 @@ reg({ id: 'kzg-pairing', name: 'BN254 配对', group: '椭圆曲线与高级代�
   enc: function (b, k, p, fmt) {
     var Q = kzgG2FromBytes(hexToBytes(String(k).trim()));
     var P = kzgG1FromBytes(hexToBytes(String(p).trim()));
+    if (Q === null || P === null) throw new Error('配对点不能是零元（全零编码）');
     return bytesOut(bnF12ToBytes(bnPairing(Q, P)), fmt);
   },
   dec: function (b, k, p, fmt) { return this.enc(b, k, p, fmt); } });

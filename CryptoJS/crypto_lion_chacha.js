@@ -34,7 +34,13 @@
   var hmacSha256 = G('hmacSha256');
   var chacha20Stream = G('chacha20Stream');
 
-  function hexB(s) { return G('hexToBytes')(String(s || '').replace(/\s/g, '')); }
+  function hexB(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(t) || t.length % 2) throw new Error('Hex 需偶数位十六进制字符');
+    var o = new Uint8Array(t.length / 2);
+    for (var i = 0; i < o.length; i++) o[i] = parseInt(t.substr(i * 2, 2), 16);
+    return o;
+  }
   function out(b, fmt) { return G('bytesOut')(b, fmt); }
 
   function xor(a, b) {
@@ -65,6 +71,7 @@
   var LION_BS = 64, LION_LEFT = 20, LION_RIGHT = 44;
 
   function lionSplitKey(key) {
+    if (key.length < 2 || key.length > 40 || (key.length & 1)) throw new Error('LION 密钥需 2~40 字节且为偶数长度（当前 ' + key.length + ' 字节）');
     var half = key.length >> 1;
     var k1 = new Uint8Array(LION_LEFT), k2 = new Uint8Array(LION_LEFT);
     var n = Math.min(half, LION_LEFT);
@@ -157,8 +164,7 @@
       if (!ent.length) throw new Error('请填 EntropyInput（Hex）');
       var ps = String(p || '').split(',');
       var reseed = hexB(ps[0] || '');
-      var len = parseInt(ps[1], 10); if (isNaN(len) || len < 1) len = 64;
-      if (len > 65536) throw new Error('输出长度过大（上限 64 KB）');
+      var len = String(ps[1] == null ? '' : ps[1]).trim() === '' ? 64 : lsctStrictInt(ps[1], '输出字节数', 1, 65536);
       var ai1 = hexB(ps[2] || ''), ai2 = hexB(ps[3] || '');
       var r = new CRNG();
       r.upd(ent);

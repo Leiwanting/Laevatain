@@ -263,9 +263,62 @@
     return !!DANGER[a + b];
   }
 
-  function collectRenames(toks, rnd, ban) {
-    
+  function annotateBlocks(toks) {
+    var stack = [0], nextId = 1, i, t, pend = 0;
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      t._i = i;
+      t._blk = stack.slice();
+      if (t.t !== 'keyword') continue;
+      if (t.v === 'for') { pend++; stack.push(nextId++); }
+      else if (t.v === 'do') { if (pend > 0) pend--; else stack.push(nextId++); }
+      else if (t.v === 'function' || t.v === 'if' || t.v === 'repeat') stack.push(nextId++);
+      else if (t.v === 'end' || t.v === 'until') { if (stack.length > 1) stack.pop(); }
+    }
+  }
+  function isPrefixBlk(pre, arr) {
+    if (pre.length > arr.length) return false;
+    for (var i = 0; i < pre.length; i++) if (pre[i] !== arr[i]) return false;
+    return true;
+  }
+  function canEndExpr(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.t === 'number' || tk.t === 'string') return true;
+    if (tk.t === 'keyword') return tk.v === 'true' || tk.v === 'false' || tk.v === 'nil' || tk.v === 'end';
+    return tk.v === ')' || tk.v === ']' || tk.v === '}';
+  }
+  function canStartStmt(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.v === '(') return true;
+    if (tk.t !== 'keyword') return false;
+    return /^(local|function|if|for|while|repeat|return|do|goto|break)$/.test(tk.v);
+  }
+  function localSelfRef(toks, d, name) {
+    var eq = -1, i, tk;
+    for (i = d + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '=') { eq = i; break; }
+      if (tk.t === 'name' || tk.v === ',') continue;
+      return false;
+    }
+    if (eq < 0) return false;
+    var depth = 0, prev = toks[eq];
+    for (i = eq + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '(' || tk.v === '{' || tk.v === '[') depth++;
+      else if (tk.v === ')' || tk.v === '}' || tk.v === ']') { if (depth === 0) break; depth--; }
+      if (depth === 0) {
+        if (tk.v === ';') break;
+        if (tk.t === 'keyword' && /^(local|function|if|for|while|repeat|return|do|end|else|elseif|until|break|goto)$/.test(tk.v)) break;
+        if (i > eq + 1 && tk.line > prev.line && canEndExpr(prev) && canStartStmt(tk)) break;
+      }
+      if (tk.t === 'name' && tk.v === name) return true;
+      prev = tk;
+    }
+    return false;
+  }
 
+  function collectRenames(toks, rnd, ban) {
     if (!rnd) {
       var h = 2166136261 >>> 0, ti, tj, tv;
       for (ti = 0; ti < toks.length; ti++) {
@@ -281,20 +334,29 @@
         return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
       };
     }
+    annotateBlocks(toks);
     var NC = 'abcdefghijkmnpqrstuvwxyz', ND = '0123456789';
-    var byName = Object.create(null), i;   
+    var byName = Object.create(null), i;
+    var tdepth = new Array(toks.length), dd = 0;
     for (i = 0; i < toks.length; i++) {
-      if (toks[i].t !== 'name') continue;
-      var n = toks[i].v;
-      (byName[n] || (byName[n] = [])).push(i);
+      if (toks[i].v === '}') dd = dd > 0 ? dd - 1 : 0;
+      tdepth[i] = dd;
+      if (toks[i].v === '{') dd++;
+      if (toks[i].t === 'name') {
+        var n = toks[i].v;
+        (byName[n] || (byName[n] = [])).push(i);
+      }
     }
-    var decls = Object.create(null);
+    var decls = Object.create(null), fnDecl = Object.create(null);
     for (i = 0; i < toks.length - 1; i++) {
       if (toks[i].t !== 'keyword' || toks[i].v !== 'local') continue;
       var j = i + 1;
       if (toks[j] && toks[j].t === 'keyword' && toks[j].v === 'function') {
         j++;
-        if (toks[j] && toks[j].t === 'name') (decls[toks[j].v] || (decls[toks[j].v] = [])).push(j);
+        if (toks[j] && toks[j].t === 'name') {
+          (decls[toks[j].v] || (decls[toks[j].v] = [])).push(j);
+          fnDecl[j] = 1;
+        }
         continue;
       }
       while (toks[j] && toks[j].t === 'name') {
@@ -308,25 +370,20 @@
     if (ban) Object.keys(ban).forEach(function (k) { used[k] = 1; });
     Object.keys(decls).forEach(function (n) {
       if (KW[n] || GLOBALS[n] || n === 'self') return;
-      var occ = byName[n] || [], ds = decls[n], first = Math.min.apply(null, ds), bad = false, k;
+      var occ = byName[n] || [], ds = decls[n], bad = false, k, q;
       for (k = 0; k < occ.length; k++) {
-        var idx = occ[k];
-        if (idx < first) { bad = true; break; }                         
-        var p = toks[idx - 1];
-        if (p && (p.v === '.' || p.v === ':')) { bad = true; break; }   
+        var idx = occ[k], p = toks[idx - 1], cov = false;
+        if (p && (p.v === '.' || p.v === ':')) { bad = true; break; }
+        if (tdepth[idx] > 0 && toks[idx + 1] && toks[idx + 1].v === '=') { bad = true; break; }
+        for (q = 0; q < ds.length; q++) {
+          if (ds[q] <= idx && isPrefixBlk(toks[ds[q]]._blk, toks[idx]._blk)) { cov = true; break; }
+        }
+        if (!cov) { bad = true; break; }
       }
       if (bad) return;
-      
       for (k = 0; k < ds.length && !bad; k++) {
-        var d = ds[k], ln = toks[d].line;
-        for (var q = d + 1; q < toks.length && toks[q].line === ln; q++) {
-          if (toks[q].v === '=') {
-            for (var z = q + 1; z < toks.length && toks[z].line === ln; z++) {
-              if (toks[z].t === 'name' && toks[z].v === n) { bad = true; break; }
-            }
-            break;
-          }
-        }
+        if (fnDecl[ds[k]]) continue;
+        if (localSelfRef(toks, ds[k], n)) bad = true;
       }
       if (bad) return;
       var nn, gi, pool;
@@ -343,7 +400,6 @@
     return map;
   }
 
-  
   function emit(toks, renames, doRename) {
     var out = [], prevTxt = null, prevType = null;
     for (var i = 0; i < toks.length; i++) {
@@ -429,7 +485,7 @@
 
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.8.7 b253';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version LsCT (build unknown)';
   }
   function headerBytes(label) {
     return utf8(HEAD + String(label || '') + '算法混淆\n--- By LsCT(' +
@@ -468,7 +524,7 @@
 
   if (root.OBF && typeof root.OBF.registerEngine === 'function') {
     root.OBF.registerEngine('lua', {
-      obfuscate: API.obfuscate,
+      obfuscate: function (b, v, l, sd) { return API.obfuscate(b, v, l, sd); },
       LABEL: LABEL,
       ext: 'lua',
       group: 'Lua 混淆',

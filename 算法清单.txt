@@ -375,7 +375,7 @@
   CRC64-XZ（Go ECMA）  【crc64xz】
   FNV-1a 32  【fnv1a32】
   CRC-24（OpenPGP，RFC 4880）  【crc24】
-【后量子密码】(71)
+【后量子密码】(80)
   ML-KEM-512（后量子 KEM）  【mlkem512】
   ML-KEM-768（后量子 KEM）  【mlkem768】
   ML-KEM-1024（后量子 KEM）  【mlkem1024】
@@ -447,6 +447,15 @@
   LMS 密钥生成（RFC 8554，公钥）  【lms-keygen】
   LMS 签名（RFC 8554）  【lms-sign】
   LMS 验签（RFC 8554）  【lms-verify】
+  SIKE 密钥生成（已破解，缩比 SIDH）  【sike-keygen】
+  SIKE 封装（已破解，缩比 SIDH）  【sike-encaps】
+  SIKE 解封装（已破解，缩比 SIDH）  【sike-decaps】
+  Rainbow 密钥生成（已破解，Rainbow-I-Classic）  【rainbow-keygen】
+  Rainbow 签名（已破解，Rainbow-I-Classic）  【rainbow-sign】
+  Rainbow 验签（已破解，Rainbow-I-Classic）  【rainbow-verify】
+  GeMSS 密钥生成（已破解，缩比 HFEv-）  【gemss-keygen】
+  GeMSS 签名（已破解，缩比 HFEv-）  【gemss-sign】
+  GeMSS 验签（已破解，缩比 HFEv-）  【gemss-verify】
 【椭圆曲线与高级代数】(29)
   BLS 签名（BLS12-381）  【bls_sig】
   BLS12-381 配对 e(P,Q)  【bls_pair】
@@ -666,4 +675,4 @@
   Cmt 行注释擦除  【sed-obf-cmt】
   Cls 单字符类改写  【sed-obf-cls】
   Del 替换分隔符改写  【sed-obf-del】
-TOTAL|636
+TOTAL|645

@@ -141,18 +141,53 @@
     .split(' ').forEach(function (k) { GLOBALS[k] = 1; });
 
   function annotate(toks) {
-    var stack = [0], nextId = 1, i, t;
+    var stack = [0], nextId = 1, i, t, pend = 0;
     for (i = 0; i < toks.length; i++) {
       t = toks[i];
       t._i = i;
       t._blk = stack.slice();
-      if (t.t === 'keyword' && (t.v === 'function' || t.v === 'if' || t.v === 'do' || t.v === 'repeat')) {
-        stack.push(nextId++);
-        t._opened = stack[stack.length - 1];
-      } else if (t.t === 'keyword' && (t.v === 'end' || t.v === 'until')) {
-        if (stack.length > 1) stack.pop();
-      }
+      if (t.t !== 'keyword') continue;
+      if (t.v === 'for') { pend++; stack.push(nextId++); }
+      else if (t.v === 'do') { if (pend > 0) pend--; else stack.push(nextId++); }
+      else if (t.v === 'function' || t.v === 'if' || t.v === 'repeat') stack.push(nextId++);
+      else if (t.v === 'end' || t.v === 'until') { if (stack.length > 1) stack.pop(); }
     }
+  }
+  function canEndExpr(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.t === 'number' || tk.t === 'string') return true;
+    if (tk.t === 'keyword') return tk.v === 'true' || tk.v === 'false' || tk.v === 'nil' || tk.v === 'end';
+    return tk.v === ')' || tk.v === ']' || tk.v === '}';
+  }
+  function canStartStmt(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.v === '(') return true;
+    if (tk.t !== 'keyword') return false;
+    return /^(local|function|if|for|while|repeat|return|do|goto|break)$/.test(tk.v);
+  }
+  function localSelfRef(toks, d, name) {
+    var eq = -1, i, tk;
+    for (i = d + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '=') { eq = i; break; }
+      if (tk.t === 'name' || tk.v === ',') continue;
+      return false;
+    }
+    if (eq < 0) return false;
+    var depth = 0, prev = toks[eq];
+    for (i = eq + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '(' || tk.v === '{' || tk.v === '[') depth++;
+      else if (tk.v === ')' || tk.v === '}' || tk.v === ']') { if (depth === 0) break; depth--; }
+      if (depth === 0) {
+        if (tk.v === ';') break;
+        if (tk.t === 'keyword' && /^(local|function|if|for|while|repeat|return|do|end|else|elseif|until|break|goto)$/.test(tk.v)) break;
+        if (i > eq + 1 && tk.line > prev.line && canEndExpr(prev) && canStartStmt(tk)) break;
+      }
+      if (tk.t === 'name' && tk.v === name) return true;
+      prev = tk;
+    }
+    return false;
   }
   function isPrefix(pre, arr) {
     if (pre.length > arr.length) return false;
@@ -195,9 +230,15 @@
       }
     }
     var byName = Object.create(null), used = Object.create(null);
-    for (i = 0; i < toks.length; i++) if (toks[i].t === 'name') {
-      n = toks[i].v; used[n] = 1;
-      (byName[n] || (byName[n] = [])).push(toks[i]);
+    var tdepth = new Array(toks.length), dd = 0;
+    for (i = 0; i < toks.length; i++) {
+      if (toks[i].v === '}') dd = dd > 0 ? dd - 1 : 0;
+      tdepth[i] = dd;
+      if (toks[i].v === '{') dd++;
+      if (toks[i].t === 'name') {
+        n = toks[i].v; used[n] = 1;
+        (byName[n] || (byName[n] = [])).push(toks[i]);
+      }
     }
     if (ban) Object.keys(ban).forEach(function (k) { used[k] = 1; });
     var groups = Object.create(null);
@@ -209,18 +250,13 @@
       
       for (k = 0; k < ds.length && ok; k++) {
         if (!ds[k].local) continue;
-        var line = toks[ds[k].i] && toks[ds[k].i].line, eq = -1;
-        for (q = ds[k].i + 1; q < toks.length && toks[q].line === line; q++) {
-          if (toks[q].v === '=') { eq = q; break; }
-        }
-        if (eq >= 0) for (q = eq + 1; q < toks.length && toks[q].line === line; q++) {
-          if (toks[q].t === 'name' && toks[q].v === name) { ok = false; break; }
-        }
+        if (localSelfRef(toks, ds[k].i, name)) ok = false;
       }
       if (!ok) return;
       for (k = 0; k < occ.length && ok; k++) {
         var o = occ[k], prev = o._i > 0 ? toks[o._i - 1] : null;
-        if (prev && (prev.v === '.' || prev.v === ':')) { ok = false; break; }  
+        if (prev && (prev.v === '.' || prev.v === ':')) { ok = false; break; }
+        if (tdepth[o._i] > 0 && toks[o._i + 1] && toks[o._i + 1].v === '=') { ok = false; break; }
         var covered = false;
         for (q = 0; q < ds.length; q++) {
           if (ds[q].i <= o._i && isPrefix(ds[q].blk, o._blk)) { covered = true; break; }
@@ -291,7 +327,14 @@
       var text = src.slice(s.range[0], s.range[1]);
       var strip = lifting && (s.type === 'LocalStatement' ||
         (s.type === 'FunctionDeclaration' && s.isLocal));
-      if (strip) text = stripLocal(text);
+      if (strip) {
+        text = stripLocal(text);
+        if (s.type === 'LocalStatement' && (!s.init || !s.init.length)) {
+          var vn = (s.variables || []).length || 1, nils = [];
+          for (var zi = 0; zi < vn; zi++) nils.push('nil');
+          text += ' = ' + nils.join(', ');
+        }
+      }
       var pre = '';
       
       if (cfg.opaque) pre += deadBranch(ctx.rnd);
@@ -476,9 +519,8 @@
   
 
   function dotFieldSafe(toks, dotIdx) {
-    var j = dotIdx - 1, ln = toks[dotIdx].line;
-    while (j >= 0 && toks[j].line === ln &&
-      (toks[j].t === 'name' || toks[j].v === '.' || toks[j].v === ':')) j--;
+    var j = dotIdx - 1;
+    while (j >= 0 && (toks[j].t === 'name' || toks[j].v === '.' || toks[j].v === ':')) j--;
     return !(j >= 0 && toks[j].t === 'keyword' && toks[j].v === 'function');
   }
   function render(toks, fn) {

@@ -1,5 +1,5 @@
 /* bundle-algo.js —— 自动生成，请勿手工编辑
- * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 156 个源文件：
+ * 由 _build_bundle.js 按 index.html 的加载顺序拼接，共 159 个源文件：
  *   CryptoJS/crypto_salsa20.js
  *   CryptoJS/crypto_outfmt.js
  *   CryptoJS/crypto_curve448.js
@@ -156,6 +156,9 @@
  *   CryptoJS/crypto_blake2x.js
  *   CryptoJS/crypto_paillier.js
  *   CryptoJS/crypto_xts_multi.js
+ *   CryptoJS/crypto_sike.js
+ *   CryptoJS/crypto_rainbow.js
+ *   CryptoJS/crypto_gemss.js
  * 改了其中任一源文件后必须重新运行：node _build_bundle.js && node _sync_html_bundle.js
  */
 
@@ -4851,7 +4854,14 @@ function kzgG1ToBytes(P) {
 function kzgG1FromBytes(b) {
   if (b.length !== 64) throw new Error('G1 点需 64 字节，当前 ' + b.length);
   if (bytesToHex(b) === '00'.repeat(64)) return null;
-  return [kzgH2B(bytesToHex(b.subarray(0, 32))), kzgH2B(bytesToHex(b.subarray(32, 64)))];
+  var P = [kzgH2B(bytesToHex(b.subarray(0, 32))), kzgH2B(bytesToHex(b.subarray(32, 64)))];
+  if (P[0] >= KZG_R || P[1] >= KZG_R || !bnG1IsOn(P)) throw new Error('G1 点不在 BN254 曲线上');
+  return P;
+}
+function kzgG2IsOn(P) {
+  if (P === null) return true;
+  var x = P[0], y = P[1];
+  return bn2eq(bn2mul(y, y), bn2add(bn2mul(bn2mul(x, x), x), BN_B2));
 }
 function kzgG2ToBytes(P) {
   var o = new Uint8Array(128);
@@ -4862,9 +4872,12 @@ function kzgG2ToBytes(P) {
 }
 function kzgG2FromBytes(b) {
   if (b.length !== 128) throw new Error('G2 点需 128 字节，当前 ' + b.length);
+  if (bytesToHex(b) === '00'.repeat(128)) return null;
   var w = [];
   for (var i = 0; i < 4; i++) w.push(kzgH2B(bytesToHex(b.subarray(i * 32, i * 32 + 32))));
-  return [[w[0], w[1]], [w[2], w[3]]];
+  var P = [[w[0], w[1]], [w[2], w[3]]];
+  if (w[0] >= KZG_R || w[1] >= KZG_R || w[2] >= KZG_R || w[3] >= KZG_R || !kzgG2IsOn(P)) throw new Error('G2 点不在 BN254 扭曲曲线上');
+  return P;
 }
 
 function kzgEval(f, x) {
@@ -4985,6 +4998,7 @@ reg({ id: 'kzg-pairing', name: 'BN254 配对', group: '椭圆曲线与高级代�
   enc: function (b, k, p, fmt) {
     var Q = kzgG2FromBytes(hexToBytes(String(k).trim()));
     var P = kzgG1FromBytes(hexToBytes(String(p).trim()));
+    if (Q === null || P === null) throw new Error('配对点不能是零元（全零编码）');
     return bytesOut(bnF12ToBytes(bnPairing(Q, P)), fmt);
   },
   dec: function (b, k, p, fmt) { return this.enc(b, k, p, fmt); } });
@@ -22969,7 +22983,8 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
     return new Uint8Array(b);
   }
   function h2b(h) {
-    var c = String(h).replace(/[^0-9a-fA-F]/g, '');
+    var c = String(h == null ? '' : h).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(c)) throw new Error('Hex 含非十六进制字符');
     if (c.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + c.length + ' 位）');
     var o = new Uint8Array(c.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(c.substr(i * 2, 2), 16);
@@ -23281,8 +23296,7 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
     enc: function (b, k, p) {
       var pw = k || '';
       var parts = String(p || '').split(',');
-      var cost = parseInt(String(parts[0] || '').trim(), 10);
-      if (isNaN(cost)) cost = 6;
+      var cost = String(parts[0] || '').trim() === '' ? 6 : lsctStrictInt(parts[0], 'bcrypt cost', 4, 16);
       if (cost < 4 || cost > 16) throw new Error('cost 需在 4..16（默认 6；每 +1 耗时翻倍）');
       var salt = String(parts[1] || '').trim();
       if (!salt) {
@@ -23337,9 +23351,9 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
     info: SSS_INFO, dec: false,
     enc: function (b, k, p) {
       var parts = String(p || '').split(',');
-      var t = parseInt(String(parts[0] || '').trim(), 10);
-      var n = parseInt(String(parts[1] || '').trim(), 10);
-      if (isNaN(t) || isNaN(n)) throw new Error('参数栏需填「t,n」，如 3,5');
+      if (String(parts[0] || '').trim() === '' || String(parts[1] || '').trim() === '') throw new Error('参数栏需填「t,n」，如 3,5');
+      var t = lsctStrictInt(parts[0], '门限 t', 1, 255);
+      var n = lsctStrictInt(parts[1], '份数 n', 1, 255);
       /* Shares are indexed by a GF(256) element, so the whole fan-out must
          fit in one byte and the threshold cannot exceed the share count. */
       if (!(t >= 1 && n >= t && n <= 255)) throw new Error('门限需满足 1 ≤ t ≤ n ≤ 255（当前 t=' + t + ', n=' + n + '）');
@@ -23358,8 +23372,7 @@ var HIGHT_F1=[0x00,0x58,0xb0,0xe8,0x61,0x39,0xd1,0x89,0xc2,0x9a,0x72,0x2a,0xa3,0
     info: 'Shamir 秘密共享还原（GF(256)）。输入区粘贴份额，每行一条「编号:Hex」，参数栏填门限 t。⚠ 份数不足时不会报错，只会给出错误结果。',
     enc: false,
     dec: function (input, k, p) {
-      var t = parseInt(String(p || '').trim(), 10);
-      if (!(t >= 1 && t <= 255)) throw new Error('参数栏需填门限 t（1~255）');
+      var t = lsctStrictInt(p, '门限 t', 1, 255);
       var sh = parseShares(toStr(input));
       var out = sssRecover(sh, t);
       var s = '';
@@ -31913,7 +31926,8 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
   }
   function hexB(s) {
-    s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
+    s = String(s === undefined || s === null ? '' : s).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(s)) throw new Error('Hex 含非十六进制字符');
     if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
@@ -32040,8 +32054,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     info: 'NIST SP 800-56A §5.8.1 单步 KDF：每轮 Aux(计数器4字节大端‖Z‖OtherInfo)，逐轮拼接取前 N 字节。hash 模式 Aux 即哈希（忽略 salt），hmac 模式 Aux=HMAC(key=salt)。输入是共享秘密 Z 的 Hex，口令派生请用 PBKDF2。Botan 全量向量通过。',
     enc: function (b, k, p, fmt) {
       var a = String(p === undefined || p === null ? '' : p).split(',').map(function (x) { return x.trim(); });
-      var hn = a[0] || 'SHA-256', len = parseInt(a[1] || '32', 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0] || 'SHA-256', len = a[1] ? lsctStrictInt(a[1], '输出字节数', 1, 1024) : 32;
       var mode = String(a[2] || 'hmac').toLowerCase();
       if (mode !== 'hash' && mode !== 'hmac') throw new Error('mode 只能是 hash 或 hmac');
       var secret = inHex(b), label = hexB(a[3] || '');
@@ -32057,8 +32070,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     info: 'SP 800-56C 两步 KDF：先用 KDK=HMAC(salt,Z) 提取随机性，再展开。【关键】展开步不是 SP 800-56A，而是 SP 800-108 Feedback（Botan kdf.cpp 写死），且展开步 salt 传空、不沿用提取步。Botan 四组向量全通过。',
     enc: function (b, k, p, fmt) {
       var a = String(p === undefined || p === null ? '' : p).split(',').map(function (x) { return x.trim(); });
-      var hn = a[0] || 'SHA-256', len = parseInt(a[1] || '32', 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0] || 'SHA-256', len = a[1] ? lsctStrictInt(a[1], '输出字节数', 1, 1024) : 32;
       var secret = inHex(b), label = hexB(a[2] || '');
       return G('bytesOut')(sp56c(secret, hexB(k), label, len, hn), fmt);
     }
@@ -32072,8 +32084,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     info: 'TLS 1.2 PRF：P_hash(secret, label‖seed) 单哈希迭代，A(0)=seed′，A(i)=HMAC(A(i-1))，第 i 块=HMAC(A(i)‖seed′)。默认 SHA-256，仅 SHA-384 套件用 SHA-384。Botan 四组向量全通过。TLS 1.0/1.1 另见 tls-prf。',
     enc: function (b, k, p, fmt) {
       var a = p3(p, 'SHA-256', '48', '');
-      var hn = a[0], len = parseInt(a[1], 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0], len = lsctStrictInt(a[1], '输出字节数', 1, 1024);
       if (hn === 'MD5' || hn === 'SHA-160') throw new Error('TLS 1.2 PRF 用的是 SHA-256/384 等，TLS1.0/1.1 请用 tls-prf');
       var secret = inHex(b);
       var label = a[2] ? hexB(a[2]) : new Uint8Array(0);
@@ -32089,8 +32100,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     info: 'TLS 1.0/1.1 的 PRF（RFC 5246 §5 之前版本）：把预主密钥切成两半，S1 用 HMAC-MD5、S2 用 HMAC-SHA-1，两个 P_hash 输出【逐字节异或】。\n【已废弃】MD5 已不安全，仅用于兼容旧协议与验证历史数据，新系统请用 TLS 1.2 PRF。\n【验证】Botan kdf/tls_prf.vec 的 [TLS-PRF] 分节全部通过。',
     enc: function (b, k, p, fmt) {
       var a = p3(p, '48', '', '');
-      var len = parseInt(a[0], 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var len = lsctStrictInt(a[0], '输出字节数', 1, 1024);
       var secret = inHex(b);
       var label = a[1] ? hexB(a[1]) : new Uint8Array(0);
       return G('bytesOut')(tlsPrfOld(secret, label, hexB(k), len), fmt);
@@ -32107,8 +32117,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       var a = p3(p, 'des3', '24', '');
       var oid = OID_DER[a[0]];
       if (!oid) throw new Error('密钥包装算法只能是 des3 或 3.7');
-      var len = parseInt(a[1], 10);
-      if (!(len >= 1 && len <= 255)) throw new Error('输出字节数需在 1..255（X9.42 用单字节表示位数）');
+      var len = lsctStrictInt(a[1], '输出字节数', 1, 255);
       var secret = inHex(b);
       return G('bytesOut')(x942(oid, secret, new Uint8Array(0), hexB(k), len), fmt);
     }
@@ -32456,7 +32465,13 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
   var hmacSha256 = G('hmacSha256');
   var chacha20Stream = G('chacha20Stream');
 
-  function hexB(s) { return G('hexToBytes')(String(s || '').replace(/\s/g, '')); }
+  function hexB(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(t) || t.length % 2) throw new Error('Hex 需偶数位十六进制字符');
+    var o = new Uint8Array(t.length / 2);
+    for (var i = 0; i < o.length; i++) o[i] = parseInt(t.substr(i * 2, 2), 16);
+    return o;
+  }
   function out(b, fmt) { return G('bytesOut')(b, fmt); }
 
   function xor(a, b) {
@@ -32487,6 +32502,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
   var LION_BS = 64, LION_LEFT = 20, LION_RIGHT = 44;
 
   function lionSplitKey(key) {
+    if (key.length < 2 || key.length > 40 || (key.length & 1)) throw new Error('LION 密钥需 2~40 字节且为偶数长度（当前 ' + key.length + ' 字节）');
     var half = key.length >> 1;
     var k1 = new Uint8Array(LION_LEFT), k2 = new Uint8Array(LION_LEFT);
     var n = Math.min(half, LION_LEFT);
@@ -32579,8 +32595,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       if (!ent.length) throw new Error('请填 EntropyInput（Hex）');
       var ps = String(p || '').split(',');
       var reseed = hexB(ps[0] || '');
-      var len = parseInt(ps[1], 10); if (isNaN(len) || len < 1) len = 64;
-      if (len > 65536) throw new Error('输出长度过大（上限 64 KB）');
+      var len = String(ps[1] == null ? '' : ps[1]).trim() === '' ? 64 : lsctStrictInt(ps[1], '输出字节数', 1, 65536);
       var ai1 = hexB(ps[2] || ''), ai2 = hexB(ps[3] || '');
       var r = new CRNG();
       r.upd(ent);
@@ -34598,7 +34613,6 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     var u = Math.ceil(8 * n / w), v, p, ls, lg = 0, t = (1 << w) - 1;
     
     var m = t * u; while (m > 1) { m = m >> 1; lg++; }
-    if (t * u !== (1 << lg)) lg = lg - 0; 
     v = Math.ceil((lg + 1) / w);
     ls = 16 - v * w; if (ls < 0) ls = 0;
     p = u + v;
@@ -34612,15 +34626,15 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
   }
 
   
-  function lmotsPriv(I, q, i, SEED) {
-    return sha256(cat(I, u32(q), u16(i), u8(0xff), SEED)).subarray(0, I.length === 16 ? 32 : 24);
+  function lmotsPriv(I, q, i, SEED, n) {
+    return sha256(cat(I, u32(q), u16(i), u8(0xff), SEED)).subarray(0, n);
   }
-  function chainStep(I, q, i, j, t) { return sha256(cat(I, u32(q), u16(i), u8(j), t)); }
+  function chainStep(I, q, i, j, t, n) { return sha256(cat(I, u32(q), u16(i), u8(j), t)).subarray(0, n); }
   function lmotsPub(I, q, SEED, ots) {
     var P = params(ots.n, ots.w), i, j, t, zs = [], z = new Uint8Array(P.p * ots.n);
     for (i = 0; i < P.p; i++) {
-      t = lmotsPriv(I, q, i, SEED);
-      for (j = 0; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t);
+      t = lmotsPriv(I, q, i, SEED, ots.n);
+      for (j = 0; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t, ots.n);
       z.set(t.subarray(0, ots.n), i * ots.n);
     }
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, ots.n);
@@ -34635,8 +34649,8 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     var y = new Uint8Array(P.p * n);
     for (i = 0; i < P.p; i++) {
       a = coef(S, i, ots.w);
-      t = lmotsPriv(I, q, i, SEED);
-      for (j = 0; j < a; j++) t = chainStep(I, q, i, j, t);
+      t = lmotsPriv(I, q, i, SEED, n);
+      for (j = 0; j < a; j++) t = chainStep(I, q, i, j, t, n);
       y.set(t.subarray(0, n), i * n);
     }
     return { C: C, y: y, S: S };
@@ -34652,7 +34666,7 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
     for (i = 0; i < P.p; i++) {
       a = coef(S, i, ots.w);
       t = y.subarray(i * n, i * n + n);
-      for (j = a; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t);
+      for (j = a; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t, n);
       z.set(t.subarray(0, n), i * n);
     }
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, n);
@@ -34819,12 +34833,12 @@ if(typeof globalThis!=='undefined'){globalThis.tigerHash=tiger;}
       var a = splitP(p, '');
       var I = hexToBytes(a[0] || 'd08fabd4a2091ff0a8cb4ed834e74534');
       var q = parseInt(a[1] || '0', 10);
-      var lmsT = parseInt(a[3] || '6', 10), otsT = parseInt(a[2] && a[2].length > 2 ? '3' : '3', 10);
-      var otsT2 = parseInt(a[4] || '3', 10);
+      var lmsT = parseInt(a[3] || '6', 10), otsT = parseInt(a[4] || '3', 10);
+      if (!LMS[lmsT] || !OTS[otsT]) throw new Error('未知 LMS/LMOTS 类型：' + lmsT + '/' + otsT);
       var seed = hexToBytes(k);
       var C = null;
-      if (a[2] && a[2].length >= 2 * OTS[otsT2].n) { try { C = hexToBytes(a[2]); } catch (e) { C = null; } }
-      var r = LMSAPI.sign(I, seed, q, C, b, lmsT, otsT2);
+      if (a[2] && a[2].length >= 2 * OTS[otsT].n) { try { C = hexToBytes(a[2]); } catch (e) { C = null; } }
+      var r = LMSAPI.sign(I, seed, q, C, b, lmsT, otsT);
       return {
         text: '签名（' + r.sig.length + ' 字节）:\n' + toHex(r.sig) +
           '\n\n使用叶子 q = ' + r.q + '，下次请用 q = ' + (r.q + 1)
@@ -45576,9 +45590,62 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     return !!DANGER[a + b];
   }
 
-  function collectRenames(toks, rnd, ban) {
-    
+  function annotateBlocks(toks) {
+    var stack = [0], nextId = 1, i, t, pend = 0;
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      t._i = i;
+      t._blk = stack.slice();
+      if (t.t !== 'keyword') continue;
+      if (t.v === 'for') { pend++; stack.push(nextId++); }
+      else if (t.v === 'do') { if (pend > 0) pend--; else stack.push(nextId++); }
+      else if (t.v === 'function' || t.v === 'if' || t.v === 'repeat') stack.push(nextId++);
+      else if (t.v === 'end' || t.v === 'until') { if (stack.length > 1) stack.pop(); }
+    }
+  }
+  function isPrefixBlk(pre, arr) {
+    if (pre.length > arr.length) return false;
+    for (var i = 0; i < pre.length; i++) if (pre[i] !== arr[i]) return false;
+    return true;
+  }
+  function canEndExpr(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.t === 'number' || tk.t === 'string') return true;
+    if (tk.t === 'keyword') return tk.v === 'true' || tk.v === 'false' || tk.v === 'nil' || tk.v === 'end';
+    return tk.v === ')' || tk.v === ']' || tk.v === '}';
+  }
+  function canStartStmt(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.v === '(') return true;
+    if (tk.t !== 'keyword') return false;
+    return /^(local|function|if|for|while|repeat|return|do|goto|break)$/.test(tk.v);
+  }
+  function localSelfRef(toks, d, name) {
+    var eq = -1, i, tk;
+    for (i = d + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '=') { eq = i; break; }
+      if (tk.t === 'name' || tk.v === ',') continue;
+      return false;
+    }
+    if (eq < 0) return false;
+    var depth = 0, prev = toks[eq];
+    for (i = eq + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '(' || tk.v === '{' || tk.v === '[') depth++;
+      else if (tk.v === ')' || tk.v === '}' || tk.v === ']') { if (depth === 0) break; depth--; }
+      if (depth === 0) {
+        if (tk.v === ';') break;
+        if (tk.t === 'keyword' && /^(local|function|if|for|while|repeat|return|do|end|else|elseif|until|break|goto)$/.test(tk.v)) break;
+        if (i > eq + 1 && tk.line > prev.line && canEndExpr(prev) && canStartStmt(tk)) break;
+      }
+      if (tk.t === 'name' && tk.v === name) return true;
+      prev = tk;
+    }
+    return false;
+  }
 
+  function collectRenames(toks, rnd, ban) {
     if (!rnd) {
       var h = 2166136261 >>> 0, ti, tj, tv;
       for (ti = 0; ti < toks.length; ti++) {
@@ -45594,20 +45661,29 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
         return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
       };
     }
+    annotateBlocks(toks);
     var NC = 'abcdefghijkmnpqrstuvwxyz', ND = '0123456789';
-    var byName = Object.create(null), i;   
+    var byName = Object.create(null), i;
+    var tdepth = new Array(toks.length), dd = 0;
     for (i = 0; i < toks.length; i++) {
-      if (toks[i].t !== 'name') continue;
-      var n = toks[i].v;
-      (byName[n] || (byName[n] = [])).push(i);
+      if (toks[i].v === '}') dd = dd > 0 ? dd - 1 : 0;
+      tdepth[i] = dd;
+      if (toks[i].v === '{') dd++;
+      if (toks[i].t === 'name') {
+        var n = toks[i].v;
+        (byName[n] || (byName[n] = [])).push(i);
+      }
     }
-    var decls = Object.create(null);
+    var decls = Object.create(null), fnDecl = Object.create(null);
     for (i = 0; i < toks.length - 1; i++) {
       if (toks[i].t !== 'keyword' || toks[i].v !== 'local') continue;
       var j = i + 1;
       if (toks[j] && toks[j].t === 'keyword' && toks[j].v === 'function') {
         j++;
-        if (toks[j] && toks[j].t === 'name') (decls[toks[j].v] || (decls[toks[j].v] = [])).push(j);
+        if (toks[j] && toks[j].t === 'name') {
+          (decls[toks[j].v] || (decls[toks[j].v] = [])).push(j);
+          fnDecl[j] = 1;
+        }
         continue;
       }
       while (toks[j] && toks[j].t === 'name') {
@@ -45621,25 +45697,20 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     if (ban) Object.keys(ban).forEach(function (k) { used[k] = 1; });
     Object.keys(decls).forEach(function (n) {
       if (KW[n] || GLOBALS[n] || n === 'self') return;
-      var occ = byName[n] || [], ds = decls[n], first = Math.min.apply(null, ds), bad = false, k;
+      var occ = byName[n] || [], ds = decls[n], bad = false, k, q;
       for (k = 0; k < occ.length; k++) {
-        var idx = occ[k];
-        if (idx < first) { bad = true; break; }                         
-        var p = toks[idx - 1];
-        if (p && (p.v === '.' || p.v === ':')) { bad = true; break; }   
+        var idx = occ[k], p = toks[idx - 1], cov = false;
+        if (p && (p.v === '.' || p.v === ':')) { bad = true; break; }
+        if (tdepth[idx] > 0 && toks[idx + 1] && toks[idx + 1].v === '=') { bad = true; break; }
+        for (q = 0; q < ds.length; q++) {
+          if (ds[q] <= idx && isPrefixBlk(toks[ds[q]]._blk, toks[idx]._blk)) { cov = true; break; }
+        }
+        if (!cov) { bad = true; break; }
       }
       if (bad) return;
-      
       for (k = 0; k < ds.length && !bad; k++) {
-        var d = ds[k], ln = toks[d].line;
-        for (var q = d + 1; q < toks.length && toks[q].line === ln; q++) {
-          if (toks[q].v === '=') {
-            for (var z = q + 1; z < toks.length && toks[z].line === ln; z++) {
-              if (toks[z].t === 'name' && toks[z].v === n) { bad = true; break; }
-            }
-            break;
-          }
-        }
+        if (fnDecl[ds[k]]) continue;
+        if (localSelfRef(toks, ds[k], n)) bad = true;
       }
       if (bad) return;
       var nn, gi, pool;
@@ -45656,7 +45727,6 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     return map;
   }
 
-  
   function emit(toks, renames, doRename) {
     var out = [], prevTxt = null, prevType = null;
     for (var i = 0; i < toks.length; i++) {
@@ -45742,7 +45812,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
 
   function lsctVersion() {
     var V = root.APP_VERSION || (root.window && root.window.APP_VERSION);
-    return V ? ('Version' + V.core + ' ' + V.build) : 'Version4.8.7 b253';
+    return V ? ('Version' + V.core + ' ' + V.build) : 'Version LsCT (build unknown)';
   }
   function headerBytes(label) {
     return utf8(HEAD + String(label || '') + '算法混淆\n--- By LsCT(' +
@@ -45781,7 +45851,7 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
 
   if (root.OBF && typeof root.OBF.registerEngine === 'function') {
     root.OBF.registerEngine('lua', {
-      obfuscate: API.obfuscate,
+      obfuscate: function (b, v, l, sd) { return API.obfuscate(b, v, l, sd); },
       LABEL: LABEL,
       ext: 'lua',
       group: 'Lua 混淆',
@@ -48736,18 +48806,53 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
     .split(' ').forEach(function (k) { GLOBALS[k] = 1; });
 
   function annotate(toks) {
-    var stack = [0], nextId = 1, i, t;
+    var stack = [0], nextId = 1, i, t, pend = 0;
     for (i = 0; i < toks.length; i++) {
       t = toks[i];
       t._i = i;
       t._blk = stack.slice();
-      if (t.t === 'keyword' && (t.v === 'function' || t.v === 'if' || t.v === 'do' || t.v === 'repeat')) {
-        stack.push(nextId++);
-        t._opened = stack[stack.length - 1];
-      } else if (t.t === 'keyword' && (t.v === 'end' || t.v === 'until')) {
-        if (stack.length > 1) stack.pop();
-      }
+      if (t.t !== 'keyword') continue;
+      if (t.v === 'for') { pend++; stack.push(nextId++); }
+      else if (t.v === 'do') { if (pend > 0) pend--; else stack.push(nextId++); }
+      else if (t.v === 'function' || t.v === 'if' || t.v === 'repeat') stack.push(nextId++);
+      else if (t.v === 'end' || t.v === 'until') { if (stack.length > 1) stack.pop(); }
     }
+  }
+  function canEndExpr(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.t === 'number' || tk.t === 'string') return true;
+    if (tk.t === 'keyword') return tk.v === 'true' || tk.v === 'false' || tk.v === 'nil' || tk.v === 'end';
+    return tk.v === ')' || tk.v === ']' || tk.v === '}';
+  }
+  function canStartStmt(tk) {
+    if (!tk) return false;
+    if (tk.t === 'name' || tk.v === '(') return true;
+    if (tk.t !== 'keyword') return false;
+    return /^(local|function|if|for|while|repeat|return|do|goto|break)$/.test(tk.v);
+  }
+  function localSelfRef(toks, d, name) {
+    var eq = -1, i, tk;
+    for (i = d + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '=') { eq = i; break; }
+      if (tk.t === 'name' || tk.v === ',') continue;
+      return false;
+    }
+    if (eq < 0) return false;
+    var depth = 0, prev = toks[eq];
+    for (i = eq + 1; i < toks.length; i++) {
+      tk = toks[i];
+      if (tk.v === '(' || tk.v === '{' || tk.v === '[') depth++;
+      else if (tk.v === ')' || tk.v === '}' || tk.v === ']') { if (depth === 0) break; depth--; }
+      if (depth === 0) {
+        if (tk.v === ';') break;
+        if (tk.t === 'keyword' && /^(local|function|if|for|while|repeat|return|do|end|else|elseif|until|break|goto)$/.test(tk.v)) break;
+        if (i > eq + 1 && tk.line > prev.line && canEndExpr(prev) && canStartStmt(tk)) break;
+      }
+      if (tk.t === 'name' && tk.v === name) return true;
+      prev = tk;
+    }
+    return false;
   }
   function isPrefix(pre, arr) {
     if (pre.length > arr.length) return false;
@@ -48790,9 +48895,15 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
       }
     }
     var byName = Object.create(null), used = Object.create(null);
-    for (i = 0; i < toks.length; i++) if (toks[i].t === 'name') {
-      n = toks[i].v; used[n] = 1;
-      (byName[n] || (byName[n] = [])).push(toks[i]);
+    var tdepth = new Array(toks.length), dd = 0;
+    for (i = 0; i < toks.length; i++) {
+      if (toks[i].v === '}') dd = dd > 0 ? dd - 1 : 0;
+      tdepth[i] = dd;
+      if (toks[i].v === '{') dd++;
+      if (toks[i].t === 'name') {
+        n = toks[i].v; used[n] = 1;
+        (byName[n] || (byName[n] = [])).push(toks[i]);
+      }
     }
     if (ban) Object.keys(ban).forEach(function (k) { used[k] = 1; });
     var groups = Object.create(null);
@@ -48804,18 +48915,13 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
       
       for (k = 0; k < ds.length && ok; k++) {
         if (!ds[k].local) continue;
-        var line = toks[ds[k].i] && toks[ds[k].i].line, eq = -1;
-        for (q = ds[k].i + 1; q < toks.length && toks[q].line === line; q++) {
-          if (toks[q].v === '=') { eq = q; break; }
-        }
-        if (eq >= 0) for (q = eq + 1; q < toks.length && toks[q].line === line; q++) {
-          if (toks[q].t === 'name' && toks[q].v === name) { ok = false; break; }
-        }
+        if (localSelfRef(toks, ds[k].i, name)) ok = false;
       }
       if (!ok) return;
       for (k = 0; k < occ.length && ok; k++) {
         var o = occ[k], prev = o._i > 0 ? toks[o._i - 1] : null;
-        if (prev && (prev.v === '.' || prev.v === ':')) { ok = false; break; }  
+        if (prev && (prev.v === '.' || prev.v === ':')) { ok = false; break; }
+        if (tdepth[o._i] > 0 && toks[o._i + 1] && toks[o._i + 1].v === '=') { ok = false; break; }
         var covered = false;
         for (q = 0; q < ds.length; q++) {
           if (ds[q].i <= o._i && isPrefix(ds[q].blk, o._blk)) { covered = true; break; }
@@ -48886,7 +48992,14 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
       var text = src.slice(s.range[0], s.range[1]);
       var strip = lifting && (s.type === 'LocalStatement' ||
         (s.type === 'FunctionDeclaration' && s.isLocal));
-      if (strip) text = stripLocal(text);
+      if (strip) {
+        text = stripLocal(text);
+        if (s.type === 'LocalStatement' && (!s.init || !s.init.length)) {
+          var vn = (s.variables || []).length || 1, nils = [];
+          for (var zi = 0; zi < vn; zi++) nils.push('nil');
+          text += ' = ' + nils.join(', ');
+        }
+      }
       var pre = '';
       
       if (cfg.opaque) pre += deadBranch(ctx.rnd);
@@ -49071,9 +49184,8 @@ module.exports = { mayoSign, expandSK, computeMandVPV, computeMandVPVImplicit, m
   
 
   function dotFieldSafe(toks, dotIdx) {
-    var j = dotIdx - 1, ln = toks[dotIdx].line;
-    while (j >= 0 && toks[j].line === ln &&
-      (toks[j].t === 'name' || toks[j].v === '.' || toks[j].v === ':')) j--;
+    var j = dotIdx - 1;
+    while (j >= 0 && (toks[j].t === 'name' || toks[j].v === '.' || toks[j].v === ':')) j--;
     return !(j >= 0 && toks[j].t === 'keyword' && toks[j].v === 'function');
   }
   function render(toks, fn) {
@@ -55572,3 +55684,805 @@ function cofbDec(k,n,a,ct){
   }
   G.__xtsMultiTest = { multi: multi, parseKey: parseKey, parseP: parseP };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== 源文件：CryptoJS/crypto_sike.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+(function () {
+  'use strict';
+  if (typeof reg !== 'function') return;
+
+  // SIKE 缩比参数：p = 2^33·3^19 − 1（64 位），E0: y² = x³ − 11x + 14（由 A=6 的 SIKE 起始曲线变换而来）
+  var EA = 33, EB = 19, P = (1n << 33n) * 1162261467n - 1n; // 3^19 = 1162261467
+  var R2 = 1n << 33n, R3 = 1162261467n, R3M1 = 387420489n; // 3^18 = 387420489
+
+  function mod(a) { a %= P; return a < 0n ? a + P : a; }
+  function inv(a) {
+    a = mod(a);
+    var b = P, x0 = 1n, x1 = 0n;
+    while (b) {
+      var q = a / b, t = a - q * b; a = b; b = t;
+      t = x0 - q * x1; x0 = x1; x1 = t;
+    }
+    if (a !== 1n) throw new Error('F_p 求逆失败');
+    return mod(x0);
+  }
+  function f2add(x, y) { return [mod(x[0] + y[0]), mod(x[1] + y[1])]; }
+  function f2sub(x, y) { return [mod(x[0] - y[0]), mod(x[1] - y[1])]; }
+  function f2neg(x) { return [mod(-x[0]), mod(-x[1])]; }
+  function f2mul(x, y) { return [mod(x[0] * y[0] - x[1] * y[1]), mod(x[0] * y[1] + x[1] * y[0])]; }
+  function f2sq(x) { return f2mul(x, x); }
+  function f2smul(x, k) { k = mod(k); return [mod(x[0] * k), mod(x[1] * k)]; }
+  function f2inv(x) { var n = mod(x[0] * x[0] + x[1] * x[1]); var ni = inv(n); return [mod(x[0] * ni), mod(-x[1] * ni)]; }
+  function f2div(x, y) { return f2mul(x, f2inv(y)); }
+  function f2is0(x) { return x[0] === 0n && x[1] === 0n; }
+  function f2eq(x, y) { return x[0] === y[0] && x[1] === y[1]; }
+
+  function ptAdd(A, B, a) {
+    if (A === null) return B;
+    if (B === null) return A;
+    var x1 = A[0], y1 = A[1], x2 = B[0], y2 = B[1], m;
+    if (f2eq(x1, x2)) {
+      if (!f2eq(y1, y2) || f2is0(y1)) return null;
+      m = f2div(f2add(f2smul(f2sq(x1), 3n), a), f2smul(y1, 2n));
+      var nx = f2sub(f2sq(m), f2smul(x1, 2n));
+      return [nx, f2sub(f2mul(m, f2sub(x1, nx)), y1)];
+    }
+    m = f2div(f2sub(y2, y1), f2sub(x2, x1));
+    var x3 = f2sub(f2sub(f2sq(m), x1), x2);
+    return [x3, f2sub(f2mul(m, f2sub(x1, x3)), y1)];
+  }
+  function ptMul(Q, k, a) {
+    var R = null;
+    while (k > 0n) { if (k & 1n) R = ptAdd(R, Q, a); Q = ptAdd(Q, Q, a); k >>= 1n; }
+    return R;
+  }
+  function ptNeg(Q) { return Q === null ? null : [Q[0], f2neg(Q[1])]; }
+  function ptOn(Q, E) {
+    if (Q === null) return true;
+    return f2eq(f2sq(Q[1]), f2add(f2murp(Q[0], E.a), E.b));
+  }
+  function f2murp(x, a) { return f2add(f2mul(f2sq(x), x), f2mul(a, x)); }
+
+  // Vélu 公式（短 Weierstrass），kernel 点列表 S 为全部非零核点
+  function velu(E, S) {
+    var a = E.a, b = E.b, alpha = [0n, 0n], beta = [0n, 0n], i;
+    for (i = 0; i < S.length; i++) {
+      var Q = S[i], x = Q[0];
+      alpha = f2add(alpha, f2add(f2smul(f2sq(x), 3n), a));
+      beta = f2add(beta, f2add(f2add(f2smul(f2mul(f2sq(x), x), 5n), f2smul(f2mul(a, x), 3n)), f2smul(b, 2n)));
+    }
+    var E2 = { a: f2sub(a, f2smul(alpha, 5n)), b: f2sub(b, f2smul(beta, 7n)) };
+    function evalPt(Q) {
+      if (Q === null) return null;
+      for (var j = 0; j < S.length; j++) if (f2eq(Q[0], S[j][0]) && f2eq(Q[1], S[j][1])) return null;
+      var x = Q[0], y = Q[1], nx = x, ny = y;
+      for (j = 0; j < S.length; j++) {
+        var T = ptAdd(Q, S[j], a);
+        if (T === null) return null;
+        nx = f2add(nx, f2sub(T[0], S[j][0]));
+        ny = f2add(ny, f2sub(T[1], S[j][1]));
+      }
+      return [nx, ny];
+    }
+    return { E: E2, eval: evalPt };
+  }
+  function powBig(ell, e) { var k = 1n; for (var i = 0; i < e; i++) k *= BigInt(ell); return k; }
+  var P2 = [], P3 = [];
+  (function () { P2[0] = 1n; for (var i = 1; i <= EA; i++) P2[i] = P2[i - 1] * 2n; P3[0] = 1n; for (i = 1; i <= EB; i++) P3[i] = P3[i - 1] * 3n; })();
+
+  function walk(E, R, others, e, ell) {
+    var pw = ell === 2 ? P2 : P3;
+    for (var step = 0; step < e; step++) {
+      var K = ptMul(R, pw[e - 1 - step], E.a);
+      if (K === null) throw new Error('核点退化');
+      var S = ell === 2 ? [K] : [K, ptAdd(K, K, E.a)];
+      var v = velu(E, S);
+      R = v.eval(R);
+      var no = [];
+      for (var j = 0; j < others.length; j++) no.push(others[j] === null ? null : v.eval(others[j]));
+      others = no; E = v.E;
+    }
+    return { E: E, others: others };
+  }
+
+  function h2b(s) {
+    s = String(s == null ? '' : s).trim().replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(s) || s.length % 2) throw new Error('Hex 需偶数位十六进制字符');
+    var o = new Uint8Array(s.length / 2);
+    for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
+    return o;
+  }
+  function b2h(b) { var s = ''; for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2); return s; }
+  function hx64(z) { return z.toString(16).padStart(16, '0'); }
+  function pt4(s) {
+    var v = [], i;
+    for (i = 0; i < 4; i++) v.push(BigInt('0x' + s.substr(i * 16, 16)));
+    return [[v[0], v[1]], [v[2], v[3]]];
+  }
+  var BAS = {
+    PA0: pt4('565ad62d8aab772f3db8cde71b0f80bc842ff1f4ed697b436216be351c906b7c'),
+    QA: pt4('39c431817638a5af09ae0328ec68ae2e3b50e230cb0c905040dee4512eb7c727'),
+    PB0: pt4('35dc1cb9ef82af9233f707965b29d4bb2375ef526b22a2a160a12e8b55103605'),
+    QB: pt4('14a49a65e5c40c4408c822a04832d1f22883ae75b8beda3b21271b295d530b87')
+  };
+  var E0 = { a: [P - 11n, 0n], b: [14n, 0n] };
+
+  function f2ToHex(z) { return hx64(z[0]) + hx64(z[1]); }
+  function ptToHex(Q) { return Q === null ? '00'.repeat(32) : f2ToHex(Q[0]) + f2ToHex(Q[1]); }
+  function pkHex(E, Q1, Q2) { return f2ToHex(E.a) + f2ToHex(E.b) + ptToHex(Q1) + ptToHex(Q2); }
+  function pkParse(hex) {
+    hex = String(hex).trim().replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== 192) throw new Error('公钥/密文必须 96 字节（192 个十六进制字符），当前 ' + hex.length + ' 字符');
+    var E = { a: [BigInt('0x' + hex.slice(0, 16)), BigInt('0x' + hex.slice(16, 32))], b: [BigInt('0x' + hex.slice(32, 48)), BigInt('0x' + hex.slice(48, 64))] };
+    var Q1 = pt4(hex.slice(64, 128)), Q2 = pt4(hex.slice(128, 192));
+    if (!f2lt(E.a) || !f2lt(E.b)) throw new Error('曲线系数超出 F_p');
+    if (Q1 === null || Q2 === null) throw new Error('公钥点无效');
+    if (!ptOn(Q1, E) || !ptOn(Q2, E)) throw new Error('公钥点不在曲线上');
+    return { E: E, q1: Q1, q2: Q2 };
+  }
+  function f2lt(z) { return z[0] < P && z[1] < P && z[0] >= 0n && z[1] >= 0n; }
+  function jF2(E) {
+    var a3 = f2mul(f2sq(E.a), E.a), b2 = f2sq(E.b);
+    var num = f2smul(a3, 4n), den = f2add(num, f2smul(b2, 27n));
+    return f2smul(f2div(num, den), 1728n);
+  }
+  function randScalar(lim) {
+    var rb = lsctRandomBytes(8), v = 0n;
+    for (var i = 0; i < 8; i++) v = (v << 8n) | BigInt(rb[i]);
+    return (v % (lim - 1n)) + 1n;
+  }
+  function keygenB(sB) {
+    var RB = ptAdd(BAS.PB0, ptMul(BAS.QB, sB, E0.a), E0.a);
+    var w = walk(E0, RB, [BAS.PA0, BAS.QA], EB, 3);
+    return pkHex(w.E, w.others[0], w.others[1]);
+  }
+  function ephA(sA) {
+    var RA = ptAdd(BAS.PA0, ptMul(BAS.QA, sA, E0.a), E0.a);
+    var w = walk(E0, RA, [BAS.PB0, BAS.QB], EA, 2);
+    return pkHex(w.E, w.others[0], w.others[1]);
+  }
+  function sharedFromPk(pkHexStr, sA) {
+    var K = pkParse(pkHexStr);
+    var R = ptAdd(K.q1, ptMul(K.q2, sA, K.E.a), K.E.a);
+    var w = walk(K.E, R, [], EA, 2);
+    return f2ToHex(jF2(w.E));
+  }
+  function sharedFromCt(ctHex, sB) {
+    var K = pkParse(ctHex);
+    var R = ptAdd(K.q1, ptMul(K.q2, sB, K.E.a), K.E.a);
+    var w = walk(K.E, R, [], EB, 3);
+    return f2ToHex(jF2(w.E));
+  }
+  function kdf(jHex, ctHex, pkHexStr) {
+    var a = h2b(jHex), c = h2b(ctHex), p = h2b(pkHexStr);
+    var buf = new Uint8Array(a.length + c.length + p.length);
+    buf.set(a, 0); buf.set(c, a.length); buf.set(p, a.length + c.length);
+    return b2h(shake256Digest(buf, 32));
+  }
+  var WARN = '⚠ 已破解：2022 年 Castryck–Decru 用「辅助点攻击」（基于扭点同源）在数分钟内恢复 SIKE 私钥，NIST 已淘汰 SIKE。本条为缩比教学实现（p = 2^33·3^19 − 1，64 位；eA=33 / eB=19），非官方 SIKEp434 等参数，不可用于任何真实场景。';
+
+  reg({ id: 'sike-keygen', name: 'SIKE 密钥生成（已破解，缩比 SIDH）', group: '后量子密码',
+    key: false, param: true, paramOptional: true, paramLabel: '可选：sk_B（16 位 Hex，留空随机）',
+    info: 'SIKE（SIDH 型 KEM）缩比实现：p=2^33·3^19−1，E0: y²=x³−11x+14，基点为 E0(Fp²) 上 2^33 与 3^19 阶独立点。密钥对用 3^19 阶同源走 19 步 3-isogeny 生成，输出 96 字节公钥 + 16 字节私钥（8 字节 Hex）。\n' + WARN,
+    enc: function (b, k, p) {
+      var sB;
+      if (p && String(p).trim()) {
+        var h = String(p).trim();
+        if (!/^[0-9a-fA-F]{1,16}$/.test(h)) throw new Error('sk_B 需 1..16 位 Hex');
+        sB = BigInt('0x' + h) % (R3 - 1n) + 1n;
+      } else sB = randScalar(R3);
+      var t0 = Date.now(), pk = keygenB(sB), ms = Date.now() - t0;
+      return { text: 'SIKE（缩比 SIDH）密钥对\n' +
+        'sk_B（16 字节 Hex）= ' + b2h(new Uint8Array(8).map(function (_, i) { return Number((sB >> BigInt(8 * (7 - i))) & 255n); })) + '\n' +
+        'pk_B（96 字节 Hex）= ' + pk + '\n' +
+        '耗时 = ' + ms + ' ms\n\n' + WARN };
+    } });
+
+  reg({ id: 'sike-encaps', name: 'SIKE 封装（已破解，缩比 SIDH）', group: '后量子密码',
+    key: true, keyLabel: '接收方公钥 pk_B（96 字节 Hex = 192 字符）',
+    info: 'SIKE 封装：随机 s_A∈[1,2^33) 生成临时的 2^33 阶同源公钥 ct（96 字节），再用 s_A 在 pk_B 上走 2-isogeny 链求共享 j-不变量，ss=SHAKE256(j‖ct‖pk_B,32)。输出 ct 与 ss（各 96 / 32 字节）。\n' + WARN,
+    enc: function (b, k, p, fmt) {
+      var pk = String(k || '').trim();
+      if (!pk) throw new Error('请在密钥栏填入 pk_B（96 字节 Hex）');
+      pkParse(pk);
+      var sA = randScalar(R2 - 0n);
+      var t0 = Date.now(), ct = ephA(sA);
+      var j = sharedFromPk(pk, sA);
+      var ss = kdf(j, ct, pk);
+      var ms = Date.now() - t0;
+      return { text: 'SIKE（缩比 SIDH）封装\n' +
+        'ct（96 字节 Hex）= ' + ct + '\n' +
+        'ss（32 字节 Hex）= ' + ss + '\n' +
+        '耗时 = ' + ms + ' ms\n\n' + WARN };
+    } });
+
+  reg({ id: 'sike-decaps', name: 'SIKE 解封装（已破解，缩比 SIDH）', group: '后量子密码',
+    key: true, keyLabel: '私钥 sk_B（16 位 Hex）',
+    param: true, paramLabel: '密文 ct（96 字节 Hex = 192 字符）',
+    info: 'SIKE 解封装：参数栏填 ct（96 字节 Hex），用 sk_B 在 ct 曲线上走 3-isogeny 链求共享 j-不变量，重算 ss=SHAKE256(j‖ct‖pk_B,32)。\n' + WARN,
+    enc: function (b, k, p) {
+      var skh = String(k || '').trim();
+      if (!/^[0-9a-fA-F]{1,16}$/.test(skh)) throw new Error('sk_B 需 1..16 位 Hex');
+      var sB = BigInt('0x' + skh);
+      if (sB < 1n || sB >= R3) throw new Error('sk_B 需在 1..3^19−1 内');
+      var ct = String(p == null ? '' : p).trim().replace(/\s+/g, '').toLowerCase();
+      if (!/^[0-9a-f]+$/.test(ct) || ct.length !== 192) throw new Error('ct 需 96 字节（192 个十六进制字符），当前 ' + ct.length + ' 字符');
+      var pk = keygenB(sB);
+      var t0 = Date.now(), j = sharedFromCt(ct, sB), ss = kdf(j, ct, pk), ms = Date.now() - t0;
+      return { text: 'SIKE（缩比 SIDH）解封装\n共享密钥 ss（32 字节 Hex）= ' + ss + '\n耗时 = ' + ms + ' ms\n\n' + WARN };
+    } });
+
+  if (typeof globalThis !== 'undefined') globalThis.SIKE = {
+    EA: EA, EB: EB, P: P, BAS: BAS, E0: E0, keygenB: keygenB, ephA: ephA,
+    sharedFromPk: sharedFromPk, sharedFromCt: sharedFromCt, pkHex: pkHex, jF2: jF2, f2ToHex: f2ToHex
+  };
+})();
+
+/* ===== 源文件：CryptoJS/crypto_rainbow.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+(function () {
+  'use strict';
+  if (typeof reg !== 'function') return;
+
+  var V1 = 36, O1 = 32, O2 = 32, V2 = V1 + O1, N = V2 + O2, M = O1 + O2, NC = N * (N + 1) / 2;
+  var OFF = new Uint32Array(N);
+  (function () { var o = 0; for (var i = 0; i < N; i++) { OFF[i] = o; o += N - i; } })();
+
+  var EXP = new Uint8Array(30), LOG = new Uint8Array(16), MUL = new Uint8Array(256);
+  (function () {
+    var x = 1, i;
+    for (i = 0; i < 15; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 16) x ^= 0x13; }
+    for (i = 15; i < 30; i++) EXP[i] = EXP[i - 15];
+    for (i = 0; i < 256; i++) {
+      var a = i >> 4, b = i & 15;
+      MUL[i] = (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+    }
+  })();
+
+  function cat() {
+    var n = 0, i;
+    for (i = 0; i < arguments.length; i++) n += arguments[i].length;
+    var o = new Uint8Array(n), p = 0;
+    for (i = 0; i < arguments.length; i++) { o.set(arguments[i], p); p += arguments[i].length; }
+    return o;
+  }
+  function Stream(seed) { this.seed = seed; this.ctr = 0; this.buf = null; this.pos = 0; }
+  Stream.prototype.byte = function () {
+    if (!this.buf || this.pos >= this.buf.length) {
+      var c = new Uint8Array(4), v = this.ctr++;
+      c[0] = (v >>> 24) & 255; c[1] = (v >>> 16) & 255; c[2] = (v >>> 8) & 255; c[3] = v & 255;
+      this.buf = shake256Digest(cat(this.seed, c), 512);
+      this.pos = 0;
+    }
+    return this.buf[this.pos++];
+  };
+  Stream.prototype.nib = function () { return this.byte() & 15; };
+  function randMat(st, n) {
+    var a = new Uint8Array(n * n);
+    for (var i = 0; i < a.length; i++) a[i] = st.nib();
+    return a;
+  }
+  function matInv(A, n) {
+    var w = 2 * n, m = new Uint8Array(n * w), r, c, i;
+    for (r = 0; r < n; r++) {
+      m.set(A.subarray(r * n, r * n + n), r * w);
+      m[r * w + n + r] = 1;
+    }
+    for (c = 0; c < n; c++) {
+      var p = -1;
+      for (r = c; r < n; r++) if (m[r * w + c]) { p = r; break; }
+      if (p < 0) return null;
+      if (p !== c) for (i = 0; i < w; i++) { var t = m[c * w + i]; m[c * w + i] = m[p * w + i]; m[p * w + i] = t; }
+      var iv = EXP[15 - LOG[m[c * w + c]]];
+      if (iv !== 1) for (i = 0; i < w; i++) m[c * w + i] = MUL[(m[c * w + i] << 4) | iv];
+      for (r = 0; r < n; r++) {
+        if (r === c) continue;
+        var f = m[r * w + c];
+        if (!f) continue;
+        for (i = 0; i < w; i++) m[r * w + i] ^= MUL[(f << 4) | m[c * w + i]];
+      }
+    }
+    var out = new Uint8Array(n * n);
+    for (r = 0; r < n; r++) out.set(m.subarray(r * w + n, r * w + w), r * n);
+    return out;
+  }
+  function randInvMat(st, n) {
+    for (var k = 0; k < 64; k++) {
+      var A = randMat(st, n), B = matInv(A, n);
+      if (B) return { A: A, B: B };
+    }
+    throw new Error('矩阵采样失败（不可逆）');
+  }
+  function matVec(A, x, n) {
+    var y = new Uint8Array(n), r, c;
+    for (r = 0; r < n; r++) {
+      var acc = 0, base = r * n;
+      for (c = 0; c < n; c++) { var a = A[base + c]; if (a && x[c]) acc ^= MUL[(a << 4) | x[c]]; }
+      y[r] = acc;
+    }
+    return y;
+  }
+  function solveLinear(A, b, n) {
+    var w = n + 1, m = new Uint8Array(n * w), r, c, i;
+    for (r = 0; r < n; r++) { m.set(A.subarray(r * n, r * n + n), r * w); m[r * w + n] = b[r]; }
+    for (c = 0; c < n; c++) {
+      var p = -1;
+      for (r = c; r < n; r++) if (m[r * w + c]) { p = r; break; }
+      if (p < 0) return null;
+      if (p !== c) for (i = 0; i < w; i++) { var t = m[c * w + i]; m[c * w + i] = m[p * w + i]; m[p * w + i] = t; }
+      var iv = EXP[15 - LOG[m[c * w + c]]];
+      if (iv !== 1) for (i = c; i < w; i++) m[c * w + i] = MUL[(m[c * w + i] << 4) | iv];
+      for (r = 0; r < n; r++) {
+        if (r === c) continue;
+        var f = m[r * w + c];
+        if (!f) continue;
+        for (i = c; i < w; i++) m[r * w + i] ^= MUL[(f << 4) | m[c * w + i]];
+      }
+    }
+    var out = new Uint8Array(n);
+    for (r = 0; r < n; r++) out[r] = m[r * w + n];
+    return out;
+  }
+
+  function derive(seed) {
+    var st = new Stream(seed), k;
+    var s = randInvMat(st, M), t = randInvMat(st, N);
+    var F = new Uint8Array(M * NC);
+    for (var l = 0; l < M; l++) {
+      var base = l * NC;
+      for (var i = 0; i < N; i++) {
+        var off = base + OFF[i];
+        for (var j = i; j < N; j++) {
+          var ok = l < O1 ? (i < V1 && j < V2) : (i < V2);
+          if (ok) F[off + j - i] = st.nib();
+        }
+      }
+    }
+    return { S: s.A, Sinv: s.B, T: t.A, Tinv: t.B, F: F };
+  }
+
+  function evalF(D, x) {
+    var y = new Uint8Array(M);
+    for (var l = 0; l < M; l++) {
+      var base = l * NC, acc = 0;
+      for (var i = 0; i < N; i++) {
+        var xi = x[i];
+        if (!xi) continue;
+        var off = base + OFF[i];
+        for (var j = i; j < N; j++) {
+          var c = D.F[off + j - i];
+          if (!c) continue;
+          var p = MUL[(xi << 4) | x[j]];
+          if (p) acc ^= MUL[(c << 4) | p];
+        }
+      }
+      y[l] = acc;
+    }
+    return y;
+  }
+  function solveLayer(D, x, l0, l1, u0, u1, hp) {
+    var o = u1 - u0, A = new Uint8Array(o * o), b = new Uint8Array(o), l, i, j, acc;
+    for (l = l0; l < l1; l++) {
+      var base = l * NC, cv = 0;
+      for (i = 0; i < u0; i++) {
+        var xi = x[i];
+        if (!xi) continue;
+        var off = base + OFF[i];
+        for (j = i; j < u0; j++) {
+          var c0 = D.F[off + j - i];
+          if (c0) { var p0 = MUL[(xi << 4) | x[j]]; if (p0) cv ^= MUL[(c0 << 4) | p0]; }
+        }
+      }
+      for (j = u0; j < u1; j++) {
+        acc = 0;
+        for (i = 0; i < u0; i++) {
+          var c1 = D.F[base + OFF[i] + j - i];
+          if (c1 && x[i]) acc ^= MUL[(c1 << 4) | x[i]];
+        }
+        A[(l - l0) * o + (j - u0)] = acc;
+      }
+      b[l - l0] = hp[l] ^ cv;
+    }
+    return solveLinear(A, b, o);
+  }
+  function digestNib(seed, msg, salt) {
+    var dig = sha256Bytes(cat(msg, salt)), h = new Uint8Array(M);
+    for (var i = 0; i < M; i++) {
+      var b = dig[i >> 1];
+      h[i] = (i & 1) ? (b >> 4) : (b & 15);
+    }
+    return h;
+  }
+  function check(D, z, h) {
+    var y = evalF(D, matVec(D.T, z, N)), ys = matVec(D.S, y, M);
+    for (var i = 0; i < M; i++) if (ys[i] !== h[i]) return false;
+    return true;
+  }
+  function signWith(D, msg, salt) {
+    var h = digestNib(null, msg, salt), hp = matVec(D.Sinv, h, M);
+    for (var at = 0; at < 128; at++) {
+      var x = new Uint8Array(N), rb = lsctRandomBytes((V1 + 1) >> 1), i;
+      for (i = 0; i < V1; i++) x[i] = (i & 1) ? (rb[i >> 1] >> 4) : (rb[i >> 1] & 15);
+      var s1 = solveLayer(D, x, 0, O1, V1, V2, hp);
+      if (!s1) continue;
+      for (i = 0; i < O1; i++) x[V1 + i] = s1[i];
+      var s2 = solveLayer(D, x, O1, M, V2, N, hp);
+      if (!s2) continue;
+      for (i = 0; i < O2; i++) x[V2 + i] = s2[i];
+      var z = matVec(D.Tinv, x, N);
+      if (check(D, z, h)) return { z: z, tries: at + 1 };
+    }
+    throw new Error('Rainbow 签名失败：128 次尝试内未能解出线性系统');
+  }
+  function packSig(z, salt) {
+    var sig = new Uint8Array(N / 2 + 16);
+    for (var i = 0; i < N / 2; i++) sig[i] = z[2 * i] | (z[2 * i + 1] << 4);
+    sig.set(salt, N / 2);
+    return sig;
+  }
+
+  var strim = function (s) { return String(s == null ? '' : s).trim(); };
+  function h2b(t) {
+    var s = strim(t).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(s) || s.length % 2) throw new Error('Hex 需偶数位十六进制字符');
+    var o = new Uint8Array(s.length / 2);
+    for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
+    return o;
+  }
+  function b2h(b) { var s = ''; for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2); return s; }
+  function toBytes(b) {
+    if (b instanceof Uint8Array) return b;
+    if (typeof b === 'string') return new TextEncoder().encode(b);
+    return new Uint8Array(b || []);
+  }
+  var WARN = '⚠ 已破解：2022 年 Beullens 的「结构攻击」（Rainbow Band Separation / Kipnis-Shamir 改进）完全攻破 Round-3 Rainbow，NIST 淘汰该候选。仅供学习与考古，禁止用于任何真实安全场景。';
+
+  reg({ id: 'rainbow-keygen', name: 'Rainbow 密钥生成（已破解，Rainbow-I-Classic）', group: '后量子密码',
+    key: true, keyOptional: true, keyLabel: '可选：sk_seed（32 字节 Hex，留空随机）',
+    info: 'Rainbow 多变量签名，Round-3 I-Classic 官方参数：GF(16)，v1=36，o1=32，o2=32（n=100，m=64），签名 66 字节（50 字节 z + 16 字节 salt），公钥 161,600 字节（nibble 打包，未在网页展开）。私钥以 32 字节 sk_seed 作句柄，签名/验签按需由 seed 复现 S/T/中心映射。\n' + WARN,
+    enc: function (b, k) {
+      var seed = strim(k) ? h2b(strim(k)) : lsctRandomBytes(32);
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var D = derive(seed);
+      return { text: 'Rainbow-I-Classic 密钥对\n' +
+        'sk_seed  = ' + b2h(seed) + '\n' +
+        '参数     = GF(16), v1=36, o1=32, o2=32 (n=100, m=64)\n' +
+        '签名长度 = 66 字节（z 50 + salt 16）\n' +
+        '公钥长度 = 161,600 字节（nibble 打包，省略传输）\n' +
+        '中心映射 = ' + M + ' × ' + NC + ' 系数\n\n' + WARN };
+    } });
+
+  reg({ id: 'rainbow-sign', name: 'Rainbow 签名（已破解，Rainbow-I-Classic）', group: '后量子密码',
+    key: true, keyLabel: 'sk_seed（32 字节 Hex，来自「Rainbow 密钥生成」）',
+    param: true, paramOptional: true, paramLabel: '可选：salt（16 字节 Hex，留空随机）',
+    info: '用 sk_seed 复现私钥并对消息签名：随机 salt → h=SHA-256(消息‖salt) 的 64 个 nibble → S⁻¹h → 随机第一层 vinegar → 解 32×32 GF(16) 线性系统得 O1 → 解第二层 32×32 得 O2 → z=T⁻¹x → 输出 z(50 字节)‖salt(16 字节)=66 字节。\n' + WARN,
+    enc: function (b, k, p) {
+      var seed = h2b(strim(k));
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var salt = strim(p) ? h2b(strim(p)) : lsctRandomBytes(16);
+      if (salt.length !== 16) throw new Error('salt 必须 16 字节（32 个十六进制字符），当前 ' + salt.length + ' 字节');
+      var D = derive(seed), t0 = Date.now();
+      var r = signWith(D, toBytes(b), salt), sig = packSig(r.z, salt);
+      return { text: 'Rainbow-I-Classic 签名\n' +
+        '消息长度 = ' + toBytes(b).length + ' 字节\n' +
+        'salt     = ' + b2h(salt) + '\n' +
+        '尝试次数 = ' + r.tries + ' · 耗时 ' + (Date.now() - t0) + ' ms\n' +
+        '签名长度 = ' + sig.length + ' 字节\n\n签名（Hex）=\n' + b2h(sig) };
+    } });
+
+  reg({ id: 'rainbow-verify', name: 'Rainbow 验签（已破解，Rainbow-I-Classic）', group: '后量子密码',
+    key: true, keyLabel: 'sk_seed（32 字节 Hex，来自「Rainbow 密钥生成」）',
+    param: true, paramLabel: '签名（66 字节 Hex = 132 字符）',
+    info: '验证 Rainbow 签名：拆出 z(50B) 与 salt(16B) → 由 sk_seed 复现中心映射与 S/T → 计算 y=S·F(T·z) → 与 SHA-256(消息‖salt) 的 64 个 nibble 比对。\n' + WARN,
+    enc: function (b, k, p) {
+      var seed = h2b(strim(k));
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var sig = h2b(strim(p));
+      if (sig.length !== N / 2 + 16) throw new Error('签名必须 ' + (N / 2 + 16) + ' 字节（' + (N + 32) + ' 个十六进制字符），当前 ' + sig.length + ' 字节');
+      var z = new Uint8Array(N), i;
+      for (i = 0; i < N / 2; i++) { z[2 * i] = sig[i] & 15; z[2 * i + 1] = sig[i] >> 4; }
+      var salt = sig.subarray(N / 2);
+      var D = derive(seed), h = digestNib(null, toBytes(b), salt);
+      var ok = check(D, z, h);
+      return { text: 'Rainbow-I-Classic 验签\n' +
+        (ok ? '✓ 签名有效' : '✗ 签名无效') + '\n' +
+        'salt     = ' + b2h(salt) + '\n' +
+        '签名长度 = ' + sig.length + ' 字节' };
+    } });
+
+  if (typeof globalThis !== 'undefined') globalThis.RAINBOW = {
+    derive: derive, evalF: evalF, signWith: signWith, check: check, solveLayer: solveLayer, solveLinear: solveLinear,
+    matInv: matInv, matVec: matVec, V1: V1, O1: O1, O2: O2, N: N, M: M, NC: NC
+  };
+})();
+
+/* ===== 源文件：CryptoJS/crypto_gemss.js ===== */
+/* ============================================================
+ * LsCT · Laevatain_sky's Cryptography Toolbox
+ * Copyright (C) 2026 Laevatain_sky (Laevatian); AI-assisted development.
+ *
+ * This file is part of LsCT and is licensed under the
+ * GNU Affero General Public License, version 3 (AGPL-3.0) ONLY.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of version 3 of the GNU Affero General Public License
+ * as published by the Free Software Foundation.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * Network use (AGPL-3.0 Section 13): if you modify this program and let
+ * users interact with it over a network, you must offer them the
+ * Corresponding Source of your modified version.
+ *
+ * The full text of AGPL-3.0 is in the LICENSE file at the project root.
+ * No commercial dual-license is offered at present; see README.md.
+ * Third-party components keep their own licenses: see
+ * THIRD_PARTY_NOTICES.md.
+ * ============================================================ */
+
+(function () {
+  'use strict';
+  if (typeof reg !== 'function') return;
+
+  // GeMSS 缩比参数：GF(2^16)，v=2，Δ=2，m=14，n=16，N=18；HFE 项 X^{2^i+2^j}（i,j≤4）
+  var NB = 16, VV = 2, DELTA = 2, M = NB - DELTA, NN = NB + VV, D4 = 4;
+  var POLY = 0x1100B; // x^16 + x^12 + x^3 + x + 1
+  var ORD = 65535;
+
+  var EXP = new Uint16Array(ORD * 2 + 2), LOG = new Int32Array(65536).fill(-1);
+  (function () {
+    var x = 1, i;
+    for (i = 0; i < ORD; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x10000) x ^= POLY; }
+    for (i = ORD; i < EXP.length; i++) EXP[i] = EXP[i - ORD];
+  })();
+  function gmul(a, b) { return (a && b) ? EXP[LOG[a] + LOG[b]] : 0; }
+  function gsq(a) { return a ? EXP[(LOG[a] << 1) % ORD] : 0; }
+  function popcnt(x) { var c = 0; while (x) { x &= x - 1n; c++; } return c; }
+  function applyMat(rows, x, n) {
+    var y = 0n;
+    for (var i = 0; i < n; i++) if (popcnt(rows[i] & x) & 1) y |= 1n << BigInt(i);
+    return y;
+  }
+  function matInv2(rows, n) {
+    var a = rows.slice(), inv = [], i;
+    for (i = 0; i < n; i++) inv.push(1n << BigInt(i));
+    for (var c = 0; c < n; c++) {
+      var p = -1;
+      for (i = c; i < n; i++) if ((a[i] >> BigInt(c)) & 1n) { p = i; break; }
+      if (p < 0) return null;
+      if (p !== c) { var t = a[p]; a[p] = a[c]; a[c] = t; t = inv[p]; inv[p] = inv[c]; inv[c] = t; }
+      for (i = 0; i < n; i++) if (i !== c && ((a[i] >> BigInt(c)) & 1n)) { a[i] ^= a[c]; inv[i] ^= inv[c]; }
+    }
+    return inv;
+  }
+  function cat() {
+    var n = 0, i;
+    for (i = 0; i < arguments.length; i++) n += arguments[i].length;
+    var o = new Uint8Array(n), p = 0;
+    for (i = 0; i < arguments.length; i++) { o.set(arguments[i], p); p += arguments[i].length; }
+    return o;
+  }
+  function Stream(seed) { this.seed = seed; this.ctr = 0; this.buf = null; this.pos = 0; }
+  Stream.prototype.byte = function () {
+    if (!this.buf || this.pos >= this.buf.length) {
+      var c = new Uint8Array(4), v = this.ctr++;
+      c[0] = (v >>> 24) & 255; c[1] = (v >>> 16) & 255; c[2] = (v >>> 8) & 255; c[3] = v & 255;
+      this.buf = shake256Digest(cat(this.seed, c), 512); this.pos = 0;
+    }
+    return this.buf[this.pos++];
+  };
+  Stream.prototype.u16 = function () { return (this.byte() | (this.byte() << 8)) & 0xFFFF; };
+  function randRows(st, n, cnt) {
+    var lim = 1n << BigInt(n), rows = [];
+    for (var i = 0; i < cnt; i++) {
+      var v = 0n;
+      for (var k = 0; k < n; k += 8) v |= BigInt(st.byte()) << BigInt(k);
+      rows.push(v & (lim - 1n));
+    }
+    return rows;
+  }
+  function randInv2(st, n) {
+    for (var k = 0; k < 64; k++) {
+      var A = randRows(st, n, n), B = matInv2(A, n);
+      if (B) return { A: A, B: B };
+    }
+    throw new Error('GF(2) 矩阵采样失败（不可逆）');
+  }
+
+  function derive(seed) {
+    var st = new Stream(seed), s = randInv2(st, M), t = randInv2(st, NN), i, j;
+    var cf = [];
+    for (i = 0; i <= D4; i++) for (j = i; j <= D4; j++) cf.push(st.u16());
+    var a0 = [], a1 = [];
+    for (i = 0; i <= D4; i++) a0.push(st.u16());
+    for (i = 0; i <= D4; i++) a1.push(st.u16());
+    var c0 = st.u16();
+    return { S: s.A, Sinv: s.B, T: t.A, Tinv: t.B, cf: cf, a0: a0, a1: a1, c0: c0, pm: null };
+  }
+
+  function centralF(D, X, vb) {
+    var z = [X & 0xFFFF, 0, 0, 0, 0], i, j, k = 0, out;
+    for (i = 1; i <= D4; i++) z[i] = gsq(z[i - 1]);
+    out = D.c0;
+    for (i = 0; i <= D4; i++) for (j = i; j <= D4; j++) {
+      var c = D.cf[k++];
+      if (c) { var p = gmul(z[i], z[j]); if (p) out ^= gmul(c, p); }
+    }
+    if (vb & 1) for (i = 0; i <= D4; i++) { var q0 = gmul(D.a0[i], z[i]); if (q0) out ^= q0; }
+    if (vb & 2) for (i = 0; i <= D4; i++) { var q1 = gmul(D.a1[i], z[i]); if (q1) out ^= q1; }
+    return out & 0xFFFF;
+  }
+  function pubEval(D, z) {
+    var u = applyMat(D.T, z, NN);
+    var X = Number(u & 0xFFFFn);
+    var vb = Number((u >> BigInt(NB)) & 3n);
+    var o = centralF(D, X, vb) & 0x3FFF;
+    return applyMat(D.S, BigInt(o), M);
+  }
+  function publicMap(D) {
+    if (D.pm) return D.pm;
+    var c = pubEval(D, 0n), lin = [], cross = [], i, j, ex = [];
+    for (i = 0; i < NN; i++) {
+      var e = 1n << BigInt(i);
+      ex.push(e);
+      lin.push(pubEval(D, e) ^ c);
+    }
+    for (i = 0; i < NN; i++) {
+      cross.push([]);
+      for (j = 0; j < NN; j++) cross[i].push(0n);
+      for (j = i + 1; j < NN; j++) cross[i][j] = pubEval(D, ex[i] | ex[j]) ^ pubEval(D, ex[i]) ^ pubEval(D, ex[j]) ^ c;
+    }
+    D.pm = { c: c, lin: lin, cross: cross };
+    return D.pm;
+  }
+  function pubCoef(pm, z) {
+    var y = pm.c, i, j;
+    for (i = 0; i < NN; i++) if ((z >> BigInt(i)) & 1n) {
+      y ^= pm.lin[i];
+      for (j = i + 1; j < NN; j++) if ((z >> BigInt(j)) & 1n) y ^= pm.cross[i][j];
+    }
+    return y;
+  }
+  function digestBits(msg, salt) {
+    var d = sha256Bytes(cat(msg, salt)), h = 0n;
+    for (var i = 0; i < M; i++) if ((d[i >> 3] >> (i & 7)) & 1) h |= 1n << BigInt(i);
+    return h;
+  }
+  function signWith(D, msg, salt) {
+    var h = digestBits(msg, salt), yt = Number(applyMat(D.Sinv, h, M));
+    var lim = 1 << NN;
+    for (var at = 0; at < 64; at++) {
+      var rb = lsctRandomBytes(3), st = ((rb[0] << 16) | (rb[1] << 8) | rb[2]) & (lim - 1), k;
+      for (k = 0; k < lim; k++) {
+        var u = (st + k) & (lim - 1);
+        if ((centralF(D, u & 0xFFFF, (u >> NB) & 3) & 0x3FFF) === yt) {
+          return { z: applyMat(D.Tinv, BigInt(u), NN), tries: k + 1 };
+        }
+      }
+    }
+    throw new Error('GeMSS 签名失败：未找到原像');
+  }
+  function packSig(z, salt) {
+    var sig = new Uint8Array(8 + 3);
+    sig.set(salt, 0);
+    for (var i = 0; i < 3; i++) sig[8 + 2 - i] = Number((z >> BigInt(8 * i)) & 0xFFn);
+    return sig;
+  }
+
+  function h2b(t) {
+    var s = String(t == null ? '' : t).trim().replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(s) || s.length % 2) throw new Error('Hex 需偶数位十六进制字符');
+    var o = new Uint8Array(s.length / 2);
+    for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
+    return o;
+  }
+  function b2h(b) { var s = ''; for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2); return s; }
+  function toBytes(b) { return b instanceof Uint8Array ? b : (typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b || [])); }
+  var WARN = '⚠ 已破解：2022 年 Beullens 的 Support-Minors 攻击使 GeMSS 被 NIST 淘汰。本条为教学缩比参数（GF(2^16)，n=16，v=2，Δ=2，m=14），非官方 GeMSS128（n=174，D=513），不可用于任何真实场景。';
+
+  reg({ id: 'gemss-keygen', name: 'GeMSS 密钥生成（已破解，缩比 HFEv-）', group: '后量子密码',
+    key: true, keyOptional: true, keyLabel: '可选：sk_seed（32 字节 Hex，留空随机）',
+    info: 'GeMSS（HFEv- 多变量签名）的缩比教学实现：GF(2^16)，n=16，v=2，Δ=2，m=14，HFE 项 X^{2^i+2^j}（i,j≤4），公钥 301 字节（14×172 bit），签名 11 字节（salt 8 + z 3）。私钥用 32 字节 sk_seed 作句柄，S/T/中心映射由 SHAKE256 展开。\n' + WARN,
+    enc: function (b, k) {
+      var seed = String(k == null ? '' : k).trim() ? h2b(k) : lsctRandomBytes(32);
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var D = derive(seed), t0 = Date.now(), pm = publicMap(D), ms = Date.now() - t0;
+      if (!pm) throw new Error('公钥展开失败');
+      return { text: 'GeMSS（缩比 HFEv-）密钥对\n' +
+        'sk_seed  = ' + b2h(seed) + '\n' +
+        '参数     = GF(2^16), n=16, v=2, Δ=2, m=14 (N=18)\n' +
+        '公钥长度 = 301 字节（14 × 172 bit）\n' +
+        '签名长度 = 11 字节（salt 8 + z 3）\n' +
+        '公钥展开 = ' + ms + ' ms\n\n' + WARN };
+    } });
+
+  reg({ id: 'gemss-sign', name: 'GeMSS 签名（已破解，缩比 HFEv-）', group: '后量子密码',
+    key: true, keyLabel: 'sk_seed（32 字节 Hex，来自「GeMSS 密钥生成」）',
+    param: true, paramOptional: true, paramLabel: '可选：salt（8 字节 Hex，留空随机）',
+    info: 'GeMSS 签名：h = SHA-256(消息‖salt) 低 14 位 → S⁻¹h → 穷举 F2^18 的 (X,vinegar) 让中心映射 F 低 14 位命中（期望约 16 个解）→ z = T⁻¹u → 输出 salt(8)‖z(3)。\n' + WARN,
+    enc: function (b, k, p) {
+      var seed = h2b(k);
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var salt = String(p == null ? '' : p).trim() ? h2b(p) : lsctRandomBytes(8);
+      if (salt.length !== 8) throw new Error('salt 必须 8 字节（16 个十六进制字符），当前 ' + salt.length + ' 字节');
+      var D = derive(seed), t0 = Date.now(), r = signWith(D, toBytes(b), salt), sig = packSig(r.z, salt);
+      return { text: 'GeMSS（缩比 HFEv-）签名\n' +
+        '消息长度 = ' + toBytes(b).length + ' 字节\n' +
+        'salt     = ' + b2h(salt) + '\n' +
+        '穷举步数 = ' + r.tries + ' · 耗时 ' + (Date.now() - t0) + ' ms\n' +
+        '签名长度 = ' + sig.length + ' 字节\n\n签名（Hex）=\n' + b2h(sig) };
+    } });
+
+  reg({ id: 'gemss-verify', name: 'GeMSS 验签（已破解，缩比 HFEv-）', group: '后量子密码',
+    key: true, keyLabel: 'sk_seed（32 字节 Hex，来自「GeMSS 密钥生成」）',
+    param: true, paramLabel: '签名（11 字节 Hex = 22 字符）',
+    info: 'GeMSS 验签：拆 salt(8B) 与 z(3B) → 由 sk_seed 展开公钥二次型（301 字节）→ 计算 P(z) 与 SHA-256(消息‖salt) 低 14 位比对。\n' + WARN,
+    enc: function (b, k, p) {
+      var seed = h2b(k);
+      if (seed.length !== 32) throw new Error('sk_seed 必须 32 字节（64 个十六进制字符），当前 ' + seed.length + ' 字节');
+      var sig = h2b(p);
+      if (sig.length !== 11) throw new Error('签名必须 11 字节（22 个十六进制字符），当前 ' + sig.length + ' 字节');
+      var z = (BigInt(sig[8]) << 16n) | (BigInt(sig[9]) << 8n) | BigInt(sig[10]);
+      if (z >> BigInt(NN)) throw new Error('签名 z 超出 18 位范围');
+      var salt = sig.subarray(0, 8);
+      var D = derive(seed), pm = publicMap(D);
+      var ok = pubCoef(pm, z) === digestBits(toBytes(b), salt);
+      return { text: 'GeMSS（缩比 HFEv-）验签\n' + (ok ? '✓ 签名有效' : '✗ 签名无效') +
+        '\nsalt     = ' + b2h(salt) + '\n签名长度 = ' + sig.length + ' 字节' };
+    } });
+
+  if (typeof globalThis !== 'undefined') globalThis.GEMSS = { derive: derive, centralF: centralF, pubEval: pubEval, publicMap: publicMap, signWith: signWith, NB: NB, M: M, NN: NN };
+})();

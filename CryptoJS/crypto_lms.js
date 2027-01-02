@@ -79,7 +79,6 @@
     var u = Math.ceil(8 * n / w), v, p, ls, lg = 0, t = (1 << w) - 1;
     
     var m = t * u; while (m > 1) { m = m >> 1; lg++; }
-    if (t * u !== (1 << lg)) lg = lg - 0; 
     v = Math.ceil((lg + 1) / w);
     ls = 16 - v * w; if (ls < 0) ls = 0;
     p = u + v;
@@ -93,15 +92,15 @@
   }
 
   
-  function lmotsPriv(I, q, i, SEED) {
-    return sha256(cat(I, u32(q), u16(i), u8(0xff), SEED)).subarray(0, I.length === 16 ? 32 : 24);
+  function lmotsPriv(I, q, i, SEED, n) {
+    return sha256(cat(I, u32(q), u16(i), u8(0xff), SEED)).subarray(0, n);
   }
-  function chainStep(I, q, i, j, t) { return sha256(cat(I, u32(q), u16(i), u8(j), t)); }
+  function chainStep(I, q, i, j, t, n) { return sha256(cat(I, u32(q), u16(i), u8(j), t)).subarray(0, n); }
   function lmotsPub(I, q, SEED, ots) {
     var P = params(ots.n, ots.w), i, j, t, zs = [], z = new Uint8Array(P.p * ots.n);
     for (i = 0; i < P.p; i++) {
-      t = lmotsPriv(I, q, i, SEED);
-      for (j = 0; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t);
+      t = lmotsPriv(I, q, i, SEED, ots.n);
+      for (j = 0; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t, ots.n);
       z.set(t.subarray(0, ots.n), i * ots.n);
     }
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, ots.n);
@@ -116,8 +115,8 @@
     var y = new Uint8Array(P.p * n);
     for (i = 0; i < P.p; i++) {
       a = coef(S, i, ots.w);
-      t = lmotsPriv(I, q, i, SEED);
-      for (j = 0; j < a; j++) t = chainStep(I, q, i, j, t);
+      t = lmotsPriv(I, q, i, SEED, n);
+      for (j = 0; j < a; j++) t = chainStep(I, q, i, j, t, n);
       y.set(t.subarray(0, n), i * n);
     }
     return { C: C, y: y, S: S };
@@ -133,7 +132,7 @@
     for (i = 0; i < P.p; i++) {
       a = coef(S, i, ots.w);
       t = y.subarray(i * n, i * n + n);
-      for (j = a; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t);
+      for (j = a; j < (1 << ots.w) - 1; j++) t = chainStep(I, q, i, j, t, n);
       z.set(t.subarray(0, n), i * n);
     }
     return sha256(cat(I, u32(q), u16(D_PBLC), z)).subarray(0, n);
@@ -300,12 +299,12 @@
       var a = splitP(p, '');
       var I = hexToBytes(a[0] || 'd08fabd4a2091ff0a8cb4ed834e74534');
       var q = parseInt(a[1] || '0', 10);
-      var lmsT = parseInt(a[3] || '6', 10), otsT = parseInt(a[2] && a[2].length > 2 ? '3' : '3', 10);
-      var otsT2 = parseInt(a[4] || '3', 10);
+      var lmsT = parseInt(a[3] || '6', 10), otsT = parseInt(a[4] || '3', 10);
+      if (!LMS[lmsT] || !OTS[otsT]) throw new Error('未知 LMS/LMOTS 类型：' + lmsT + '/' + otsT);
       var seed = hexToBytes(k);
       var C = null;
-      if (a[2] && a[2].length >= 2 * OTS[otsT2].n) { try { C = hexToBytes(a[2]); } catch (e) { C = null; } }
-      var r = LMSAPI.sign(I, seed, q, C, b, lmsT, otsT2);
+      if (a[2] && a[2].length >= 2 * OTS[otsT].n) { try { C = hexToBytes(a[2]); } catch (e) { C = null; } }
+      var r = LMSAPI.sign(I, seed, q, C, b, lmsT, otsT);
       return {
         text: '签名（' + r.sig.length + ' 字节）:\n' + toHex(r.sig) +
           '\n\n使用叶子 q = ' + r.q + '，下次请用 q = ' + (r.q + 1)

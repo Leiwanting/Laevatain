@@ -33,6 +33,66 @@
 | b259 | 4.8.13 | CryptoJS 通读第 6–7 批（51–70）：输入契约与边界收口 |
 | b260 | 4.8.14 | Auto Deno Lint 16 项清零（重复键 / 死代码 / 自赋值等） |
 | b261 | 4.9.0 | 已破解算法 SHA-0 + crypto_worker.js 性能优化（UTF-8 / 进度节流 / 预热时间片） |
+| b262 | 4.10.0 | CryptoJS 通读第 8 批（71–80）修复 + 新增已破解 SIKE / Rainbow / GeMSS（打 Warning） |
+
+---
+
+# b262 · CryptoJS 通读第 8 批（71–80）修复 + SIKE / Rainbow / GeMSS（2027-01-02，636 → 645）
+
+类别 **MINOR**（`4.10.0`，批次 `b262`）：修掉第 8 批（文件 71–80）通读确认的 bug，并按
+「已破解也可以做，但必须打 Warning」口径新增 **SIKE / Rainbow / GeMSS** 三个条目组（9 条，均打 Warning）。
+
+## 修复 · Lua 混淆器（79 crypto_luaobf.js / 80 crypto_luaobf_adv.js）
+
+- **OBF 引擎注册不再捕获旧函数**：`registerEngine('lua', { obfuscate: API.obfuscate, … })` 在 adv 覆盖
+  `O.obfuscate` 之前就把旧引用存了下来，UI 里选 xor / mba / flatten / fsm / scope / armor / ultra 全报
+  「未知混淆档位」。改为动态转发 `function (b,v,l,sd) { return API.obfuscate(b,v,l,sd); }`。
+- **`local x` 无初值不再产出语法错误**：flatten / fsm / ultra 提升时 `stripLocal` 会把 `local x` 剥成裸 `x`，
+  已改写为 `x = nil`（多变量同理补 `nil, …`）。
+- **标识符重命名收口**：core 与 scope 两条 rename 路径都补上
+  —— 块作用域覆盖检查（`do local n=… end` 之后的同名全局不再被改）；
+  —— 表构造器键 `{x = …}` 不再被改名（花括号深度内 `name =` 一律跳过）；
+  —— 多行 `local x =
+ x` 也纳入检查（原先只看同一行）。
+- **scope 重命名的 `for` 变量作用域**：`annotate()` 原先只在 `do` 开块，`for` 变量落入外层块导致循环后的同名全局被改；
+  改为在 `for` 开块并让 `do` 不再重复开块。
+- **`dotFieldSafe` 跨行识别**：`function t\n.m()` 的字段名不再被加密成下标（否则产出 `function t[...]()` 语法错误）。
+- `lsctVersion()` 兜底常量由过期的 `Version4.8.7 b253` 改为 `Version LsCT (build unknown)`（与 obf_common 一致）。
+
+## 修复 · 其它第 8 批条目
+
+- **77 crypto_lms.js**：LM-OTS 私钥/链函数补 `n` 参数截断（N24 类型 5–8 / LMS 9–12 原按 32 字节跑链，不符 RFC 8554）；
+  `lms-sign` 死代码 `otsT`/`otsT2` 清理并补 `LMS[.] / OTS[.]` 存在性校验；删 `params()` 空操作。
+- **74 crypto_kzg.js**：`kzgG1FromBytes` / `kzgG2FromBytes` 补 on-curve 校验（G2 用 BN_B2 扭曲式）与坐标范围检查；
+  全零 G2 编码解析为 null，`kzg-pairing` 对零元直接报错。
+- **71 crypto_kdf_addr.js / 72 crypto_kdf_nist3.js**：hex 解析改严格（仅允许空白分隔，其它字符报错）；
+  `parseInt` 吞尾随垃圾改 `lsctStrictInt`（bcrypt cost、SSS t/n、SP800-56A/56C、TLS PRF、X9.42 输出长度）。
+- **76 crypto_lion_chacha.js**：本地 `hexB` 改严格；`lionSplitKey` 校验 2~40 字节偶数长度；`chacha-rng` 长度用 `lsctStrictInt`。
+
+## 新增 · 已破解算法（打 Warning）
+
+- **SIKE 缩比 SIDH KEM**（`sike-keygen / sike-encaps / sike-decaps`）：p = 2^33·3^19 − 1（64 位），
+  E0: y² = x³ − 11x + 14，Fp² 上 2^33 / 3^19 同源链 + Vélu 公式；pk/ct 96 字节（覆盖 `sike` 前缀安全提示）。
+- **Rainbow-I-Classic 官方参数**（`rainbow-keygen / rainbow-sign / rainbow-verify`）：GF(16)，v1=36，o1=32，o2=32
+  （n=100，m=64），签名 66 字节（50 z + 16 salt），中心映射 64×5050 系数；签名/验签以 32 字节 sk_seed 为句柄。
+- **GeMSS 缩比 HFEv-**（`gemss-keygen / gemss-sign / gemss-verify`）：GF(2^16)，n=16，v=2，Δ=2，m=14，N=18，
+  公钥 301 字节，签名 11 字节（salt 8 + z 3）。教学缩比参数，非官方 GeMSS128（n=174, D=513）。
+- 安全警告：`crypto_modes.js` `WEAK_ALGO_RULES` 增 `sike / rainbow / gemss` 三条；
+  `Multilingual/i18n_sec.js` 补 `sec.weak.sike / sec.weak.rainbow / sec.weak.gemss` 8 语言文案。
+- 三个新文件的 info 第一句均为「⚠ 已破解：…」。
+
+## 验收
+
+- `bundle-algo.js` 按 manifest 159 成员重建（2,430,206 → 2,470,790 B）；`bundle-i18n.js` 55 成员重建（1,690,618 → 1,694,362 B）。
+- Node 最小桩：ALGOS 645，id 645/645 唯一，与 `算法清单.txt` 645 条一一对应（下节如实说明复跑情况）。
+- 新算法自检：Rainbow 签名→验签 & 篡改拒绝；GeMSS 签名→验签 & 篡改拒绝；SIKE 封装→解封装 ss 一致、篡改 ct 报点不在曲线上。
+- Lua 混淆回归（lua5.3 实跑）：`local x` 无初值、`do local` 后全局、表键、多行 `local x = x`、`for` 变量、跨行 `function t\n.m()` 全部修复且各档可编译。
+
+## 如实说明
+
+- SIKE 与 GeMSS 为**教学缩比参数**（SIKE p=2^33·3^19−1 64 位；GeMSS GF(2^16)）；Rainbow 使用 Round-3 I-Classic 官方参数（GF(16)，v1/o1/o2=36/32/32）。
+- 没有官方 KAT 对拍（SIKE/GeMSS 参数非官方；Rainbow 未拿到官方 KAT 文件），只做了实现内往返与篡改拒绝自检。
+- `version.md`（由仓库外的 `dist/_genver.js` 生成）未重生成，仍停在 b259。
 
 ---
 

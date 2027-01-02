@@ -66,7 +66,8 @@
     return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
   }
   function hexB(s) {
-    s = String(s === undefined || s === null ? '' : s).replace(/[^0-9a-fA-F]/g, '');
+    s = String(s === undefined || s === null ? '' : s).replace(/\s+/g, '');
+    if (!/^[0-9a-fA-F]*$/.test(s)) throw new Error('Hex 含非十六进制字符');
     if (s.length % 2) throw new Error('十六进制长度必须为偶数（当前 ' + s.length + ' 位）');
     var o = new Uint8Array(s.length / 2);
     for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16);
@@ -193,8 +194,7 @@
     info: 'NIST SP 800-56A §5.8.1 单步 KDF：每轮 Aux(计数器4字节大端‖Z‖OtherInfo)，逐轮拼接取前 N 字节。hash 模式 Aux 即哈希（忽略 salt），hmac 模式 Aux=HMAC(key=salt)。输入是共享秘密 Z 的 Hex，口令派生请用 PBKDF2。Botan 全量向量通过。',
     enc: function (b, k, p, fmt) {
       var a = String(p === undefined || p === null ? '' : p).split(',').map(function (x) { return x.trim(); });
-      var hn = a[0] || 'SHA-256', len = parseInt(a[1] || '32', 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0] || 'SHA-256', len = a[1] ? lsctStrictInt(a[1], '输出字节数', 1, 1024) : 32;
       var mode = String(a[2] || 'hmac').toLowerCase();
       if (mode !== 'hash' && mode !== 'hmac') throw new Error('mode 只能是 hash 或 hmac');
       var secret = inHex(b), label = hexB(a[3] || '');
@@ -210,8 +210,7 @@
     info: 'SP 800-56C 两步 KDF：先用 KDK=HMAC(salt,Z) 提取随机性，再展开。【关键】展开步不是 SP 800-56A，而是 SP 800-108 Feedback（Botan kdf.cpp 写死），且展开步 salt 传空、不沿用提取步。Botan 四组向量全通过。',
     enc: function (b, k, p, fmt) {
       var a = String(p === undefined || p === null ? '' : p).split(',').map(function (x) { return x.trim(); });
-      var hn = a[0] || 'SHA-256', len = parseInt(a[1] || '32', 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0] || 'SHA-256', len = a[1] ? lsctStrictInt(a[1], '输出字节数', 1, 1024) : 32;
       var secret = inHex(b), label = hexB(a[2] || '');
       return G('bytesOut')(sp56c(secret, hexB(k), label, len, hn), fmt);
     }
@@ -225,8 +224,7 @@
     info: 'TLS 1.2 PRF：P_hash(secret, label‖seed) 单哈希迭代，A(0)=seed′，A(i)=HMAC(A(i-1))，第 i 块=HMAC(A(i)‖seed′)。默认 SHA-256，仅 SHA-384 套件用 SHA-384。Botan 四组向量全通过。TLS 1.0/1.1 另见 tls-prf。',
     enc: function (b, k, p, fmt) {
       var a = p3(p, 'SHA-256', '48', '');
-      var hn = a[0], len = parseInt(a[1], 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var hn = a[0], len = lsctStrictInt(a[1], '输出字节数', 1, 1024);
       if (hn === 'MD5' || hn === 'SHA-160') throw new Error('TLS 1.2 PRF 用的是 SHA-256/384 等，TLS1.0/1.1 请用 tls-prf');
       var secret = inHex(b);
       var label = a[2] ? hexB(a[2]) : new Uint8Array(0);
@@ -242,8 +240,7 @@
     info: 'TLS 1.0/1.1 的 PRF（RFC 5246 §5 之前版本）：把预主密钥切成两半，S1 用 HMAC-MD5、S2 用 HMAC-SHA-1，两个 P_hash 输出【逐字节异或】。\n【已废弃】MD5 已不安全，仅用于兼容旧协议与验证历史数据，新系统请用 TLS 1.2 PRF。\n【验证】Botan kdf/tls_prf.vec 的 [TLS-PRF] 分节全部通过。',
     enc: function (b, k, p, fmt) {
       var a = p3(p, '48', '', '');
-      var len = parseInt(a[0], 10);
-      if (!(len >= 1 && len <= 1024)) throw new Error('输出字节数需在 1..1024');
+      var len = lsctStrictInt(a[0], '输出字节数', 1, 1024);
       var secret = inHex(b);
       var label = a[1] ? hexB(a[1]) : new Uint8Array(0);
       return G('bytesOut')(tlsPrfOld(secret, label, hexB(k), len), fmt);
@@ -260,8 +257,7 @@
       var a = p3(p, 'des3', '24', '');
       var oid = OID_DER[a[0]];
       if (!oid) throw new Error('密钥包装算法只能是 des3 或 3.7');
-      var len = parseInt(a[1], 10);
-      if (!(len >= 1 && len <= 255)) throw new Error('输出字节数需在 1..255（X9.42 用单字节表示位数）');
+      var len = lsctStrictInt(a[1], '输出字节数', 1, 255);
       var secret = inHex(b);
       return G('bytesOut')(x942(oid, secret, new Uint8Array(0), hexB(k), len), fmt);
     }
