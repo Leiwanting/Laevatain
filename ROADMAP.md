@@ -60,7 +60,7 @@ Base45 / Base62 / Base91 ✅、Quoted-printable ✅、Punycode ✅
 | **Picnic** | ❌ 仍未做 |
 | **SQIsign** | ❌ 未做 |
 | **SDitH / FAEST / ALTEQ / LESS** | ❌ 未做 |
-| SIKE / Rainbow / GeMSS | 不做（已破） |
+| SIKE / Rainbow / GeMSS | ⚠️ 已破，**可做但必须打 Warning**（见 §二「已破 / 已淘汰算法」） |
 
 ### 0.4 加密模式现状（24 个，上一版的 4 项指定全部已加）
 
